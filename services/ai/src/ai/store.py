@@ -1,9 +1,12 @@
-"""SQLite storage for the AI service: the cost log and judge results (spec 3 data-model.md).
+"""SQLite storage for the AI service (spec 3 and spec 4 data-model.md).
 
-judge_results is keyed by (call_id, updated_at): a new verdict for the same call version
-replaces the stored one, never adds a second row.
+Tables: the cost log, judge results, and the spec 4 saved answers (readings, takeaways, call
+summaries). judge_results is keyed by (call_id, updated_at): a new verdict for the same call
+version replaces the stored one, never adds a second row. The saved-answer tables work the same
+way on their own keys. Cost log rows are never deleted.
 """
 
+import json
 import sqlite3
 from dataclasses import dataclass
 from datetime import datetime, timezone
@@ -31,12 +34,47 @@ CREATE TABLE IF NOT EXISTS judge_results (
     at TEXT NOT NULL,
     PRIMARY KEY (call_id, updated_at)
 );
+CREATE TABLE IF NOT EXISTS saved_readings (
+    question_key TEXT NOT NULL,
+    version_mode TEXT NOT NULL,
+    data_state INTEGER NOT NULL,
+    result TEXT NOT NULL,
+    created_at TEXT NOT NULL,
+    PRIMARY KEY (question_key, version_mode, data_state)
+);
+CREATE TABLE IF NOT EXISTS takeaways (
+    page TEXT NOT NULL,
+    version_mode TEXT NOT NULL,
+    data_state INTEGER NOT NULL,
+    result TEXT NOT NULL,
+    created_at TEXT NOT NULL,
+    PRIMARY KEY (page, version_mode, data_state)
+);
+CREATE TABLE IF NOT EXISTS call_summaries (
+    call_id TEXT NOT NULL,
+    updated_at TEXT NOT NULL,
+    summary TEXT NOT NULL,
+    went_well TEXT NOT NULL,
+    could_be_better TEXT NOT NULL,
+    created_at TEXT NOT NULL,
+    PRIMARY KEY (call_id, updated_at)
+);
 """
 
 
 def now_utc() -> str:
     """Current time as ISO 8601 UTC text ending in 'Z'."""
     return datetime.now(timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ")
+
+
+def question_key(question: str) -> str:
+    """Normalise question text for the saved-reading key: lower case, single spaces, trimmed."""
+    return " ".join(question.lower().split())
+
+
+def _state(data_state: int | None) -> int:
+    """Store a null data state (nothing uploaded yet) as 0."""
+    return data_state or 0
 
 
 @dataclass(frozen=True)
@@ -146,3 +184,71 @@ class Store:
         """How many verdict rows are stored."""
         with self._connect() as conn:
             return int(conn.execute("SELECT COUNT(*) FROM judge_results").fetchone()[0])
+
+    # --- spec 4 saved answers -------------------------------------------------------
+
+    def save_reading(self, question: str, version_mode: str, data_state: int | None,
+                     result: dict) -> None:
+        """Save a question's reading for one version mode and data state, replacing any."""
+        with self._connect() as conn:
+            conn.execute(
+                "INSERT OR REPLACE INTO saved_readings (question_key, version_mode, data_state,"
+                " result, created_at) VALUES (?, ?, ?, ?, ?)",
+                (question_key(question), version_mode, _state(data_state), json.dumps(result),
+                 now_utc()),
+            )
+
+    def get_reading(self, question: str, version_mode: str, data_state: int | None,
+                    ) -> dict | None:
+        """The saved reading for this question, version mode and data state, or None."""
+        with self._connect() as conn:
+            row = conn.execute(
+                "SELECT result FROM saved_readings WHERE question_key = ? AND version_mode = ?"
+                " AND data_state = ?",
+                (question_key(question), version_mode, _state(data_state)),
+            ).fetchone()
+        return json.loads(row["result"]) if row else None
+
+    def save_takeaways(self, page: str, version_mode: str, data_state: int | None,
+                       result: dict) -> None:
+        """Save checked takeaways for a page, version mode and data state, replacing any."""
+        with self._connect() as conn:
+            conn.execute(
+                "INSERT OR REPLACE INTO takeaways (page, version_mode, data_state, result,"
+                " created_at) VALUES (?, ?, ?, ?, ?)",
+                (page, version_mode, _state(data_state), json.dumps(result), now_utc()),
+            )
+
+    def get_takeaways(self, page: str, version_mode: str, data_state: int | None,
+                      ) -> dict | None:
+        """The saved takeaways for this page, version mode and data state, or None."""
+        with self._connect() as conn:
+            row = conn.execute(
+                "SELECT result FROM takeaways WHERE page = ? AND version_mode = ?"
+                " AND data_state = ?",
+                (page, version_mode, _state(data_state)),
+            ).fetchone()
+        return json.loads(row["result"]) if row else None
+
+    def save_summary(self, call_id: str, updated_at: str, summary: str, went_well: list[str],
+                     could_be_better: list[str]) -> None:
+        """Save a call summary for one call version, replacing any."""
+        with self._connect() as conn:
+            conn.execute(
+                "INSERT OR REPLACE INTO call_summaries (call_id, updated_at, summary, went_well,"
+                " could_be_better, created_at) VALUES (?, ?, ?, ?, ?, ?)",
+                (call_id, updated_at, summary, json.dumps(went_well),
+                 json.dumps(could_be_better), now_utc()),
+            )
+
+    def get_summary(self, call_id: str, updated_at: str) -> dict | None:
+        """The saved summary for this call version, or None."""
+        with self._connect() as conn:
+            row = conn.execute(
+                "SELECT * FROM call_summaries WHERE call_id = ? AND updated_at = ?",
+                (call_id, updated_at),
+            ).fetchone()
+        if row is None:
+            return None
+        return {"summary": row["summary"], "went_well": json.loads(row["went_well"]),
+                "could_be_better": json.loads(row["could_be_better"])}

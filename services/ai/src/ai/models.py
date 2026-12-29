@@ -12,6 +12,16 @@ class Problem(BaseModel):
     details: dict[str, Any] | None = None
 
 
+# Cost-log purposes in report order, with the plain labels the AI spend page shows (spec 4 R12).
+PURPOSE_LABELS: dict[str, str] = {
+    "judge": "AI judge",
+    "rewrite": "Transcript rewrite",
+    "question": "Questions",
+    "insights": "AI takeaways",
+    "call_summary": "Call summaries",
+}
+
+
 class AiStatus(BaseModel):
     """Whether AI is on and how much has been spent. Never includes the key."""
 
@@ -22,6 +32,10 @@ class AiStatus(BaseModel):
     total_spend_usd: float = Field(description="Spend logged by the app plus the offset")
     project_cap_usd: float
     limit_reached: bool = Field(description="Judge limit or project cap reached")
+    cap_reached: bool = Field(
+        default=False,
+        description="Logged spend plus outside spend has reached the $250 cap (spec 4). Spec 4 "
+                    "buttons use this, not limit_reached, which also covers the $15 judge limit")
     message: str | None = None
 
 
@@ -67,7 +81,8 @@ class CostLogEntry(BaseModel):
     id: int
     at: str
     model: str
-    purpose: str = Field(description='"judge" or "rewrite"')
+    purpose: str = Field(
+        description='"judge", "rewrite", "question", "insights" or "call_summary"')
     input_tokens: int
     output_tokens: int
     cost_usd: float

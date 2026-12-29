@@ -19,6 +19,7 @@ from ingestion.models import (
     CallVersion,
     Campaign,
     Conversation,
+    DataState,
     FileType,
     Location,
     Severity,
@@ -223,6 +224,21 @@ class Store:
             ).fetchall()
         return [CallVersion(**{k: row[k] for k in _CALL_COLUMNS}) for row in rows]
 
+    def list_versions_of_call(self, call_id: str) -> list[CallVersion]:
+        """Return one call's versions, oldest first (spec 4 contracts/ingestion.md).
+
+        Args:
+            call_id: The call ID.
+
+        Returns:
+            That call's versions; empty when the ID is unknown.
+        """
+        with self._connect() as conn:
+            rows = conn.execute(
+                "SELECT * FROM call_versions WHERE call_id = ? ORDER BY updated_at", (call_id,)
+            ).fetchall()
+        return [CallVersion(**{k: row[k] for k in _CALL_COLUMNS}) for row in rows]
+
     # --- campaigns and locations ---------------------------------------------------
 
     def upsert_campaigns(self, conn: sqlite3.Connection, campaigns: Iterable[Campaign]) -> None:
@@ -323,6 +339,25 @@ class Store:
             for row in rows
         ]
 
+    def get_conversation(self, call_id: str) -> Conversation | None:
+        """Return one call's conversation (spec 4 contracts/ingestion.md).
+
+        Args:
+            call_id: The call ID.
+
+        Returns:
+            The conversation, or None when the call has none.
+        """
+        with self._connect() as conn:
+            row = conn.execute(
+                "SELECT * FROM conversations WHERE call_id = ?", (call_id,)
+            ).fetchone()
+        if row is None:
+            return None
+        return Conversation(call_id=row["call_id"], steps=row["steps"].split("|"),
+                            objection_raised=bool(row["objection_raised"]),
+                            transcript=row["transcript"])
+
     def upsert_agents(self, conn: sqlite3.Connection, agents: Iterable[Agent]) -> None:
         """Insert agents, overwriting any with the same agent_id.
 
@@ -412,6 +447,23 @@ class Store:
             "warnings = ? WHERE upload_id = ?",
             (rows_loaded, rows_ignored_as_repeats, rows_skipped, warnings, upload_id),
         )
+
+    def data_state(self) -> DataState:
+        """Return the latest finished upload (spec 4 research R5).
+
+        An upload row is written and finished in one transaction, so every stored row is a
+        finished upload.
+
+        Returns:
+            The latest upload's ID and time, or nulls before any upload.
+        """
+        with self._connect() as conn:
+            row = conn.execute(
+                "SELECT upload_id, uploaded_at FROM uploads ORDER BY upload_id DESC LIMIT 1"
+            ).fetchone()
+        if row is None:
+            return DataState(upload_id=None, uploaded_at=None)
+        return DataState(upload_id=row["upload_id"], uploaded_at=row["uploaded_at"])
 
     def get_upload(self, upload_id: int) -> UploadRecord:
         """Read one upload record.

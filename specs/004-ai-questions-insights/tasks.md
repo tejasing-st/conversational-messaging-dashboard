@@ -62,31 +62,31 @@ shared AI-call runner (cache → key → cap → reserve → call → log → sa
 
 **⚠️ CRITICAL**: No user story work can begin until this phase is complete
 
-- [ ] T004 [P] Write failing tests in services/ingestion/tests/test_data_state_api.py (contracts/ingestion.md):
+- [X] T004 [P] Write failing tests in services/ingestion/tests/test_data_state_api.py (contracts/ingestion.md):
   - `GET /data-state` returns data-model.md DataState.upload_id and DataState.uploaded_at. Both are null before any upload, and they change after every finished Merge or Replace, including one with 0 new rows.
   - `GET /call-versions?call_id=X` returns only that call's versions, oldest first, or `[]`.
   - `GET /conversations/{call_id}` returns one conversation, or 404 "No conversation data for this call.". Cover an ID with a space and one with a slash.
-- [ ] T005 Add `DataState` (data-model.md DataState.upload_id, DataState.uploaded_at) to services/ingestion/src/ingestion/models.py, `data_state()`, `list_call_versions(call_id)` and `get_conversation(call_id)` to services/ingestion/src/ingestion/store.py, and the three routes to services/ingestion/src/ingestion/api.py; make T004 pass
-- [ ] T006 [P] Write failing store tests in services/ai/tests/test_store_saved.py. Cover saving, reading and replacing on the same key, and that cost_log rows are never deleted:
+- [X] T005 Add `DataState` (data-model.md DataState.upload_id, DataState.uploaded_at) to services/ingestion/src/ingestion/models.py, `data_state()`, `list_call_versions(call_id)` and `get_conversation(call_id)` to services/ingestion/src/ingestion/store.py, and the three routes to services/ingestion/src/ingestion/api.py; make T004 pass
+- [X] T006 [P] Write failing store tests in services/ai/tests/test_store_saved.py. Cover saving, reading and replacing on the same key, and that cost_log rows are never deleted:
   - `saved_readings`: data-model.md SavedReading.question_key (lower-cased, whitespace collapsed, trimmed), SavedReading.version_mode, SavedReading.data_state (null upload → 0) and SavedReading.result.
   - `takeaways`: SavedTakeaways.page, SavedTakeaways.version_mode, SavedTakeaways.data_state and SavedTakeaways.result.
   - `call_summaries`: SavedSummary.call_id, SavedSummary.updated_at, SavedSummary.went_well and SavedSummary.could_be_better (stored as JSON lists).
-- [ ] T007 Add the three tables and their get and save methods to services/ai/src/ai/store.py (data-model.md SavedReading.question_key, SavedReading.version_mode, SavedReading.data_state, SavedReading.result; SavedTakeaways.page, SavedTakeaways.version_mode, SavedTakeaways.data_state, SavedTakeaways.result; SavedSummary.call_id, SavedSummary.updated_at, SavedSummary.summary, SavedSummary.went_well, SavedSummary.could_be_better); make T006 pass
-- [ ] T008 [P] Write failing client tests in services/ai/tests/test_clients_spec4.py. Each method uses the existing timeout and raises `ServiceUnavailable` naming "Analytics" or "Ingestion":
+- [X] T007 Add the three tables and their get and save methods to services/ai/src/ai/store.py (data-model.md SavedReading.question_key, SavedReading.version_mode, SavedReading.data_state, SavedReading.result; SavedTakeaways.page, SavedTakeaways.version_mode, SavedTakeaways.data_state, SavedTakeaways.result; SavedSummary.call_id, SavedSummary.updated_at, SavedSummary.summary, SavedSummary.went_well, SavedSummary.could_be_better); make T006 pass
+- [X] T008 [P] Write failing client tests in services/ai/tests/test_clients_spec4.py. Each method uses the existing timeout and raises `ServiceUnavailable` naming "Analytics" or "Ingestion":
   - Analytics: `query_options()`, `query(structured)`, `metrics_summary(version_mode)` and `metrics_spend(version_mode)`.
   - Ingestion: `data_state()`, `call_versions(call_id)`, `conversation(call_id)` (None on 404) and `agents()`.
-- [ ] T009 Add those methods to services/ai/src/ai/clients.py; make T008 pass
-- [ ] T010 [P] Write failing tests for the shared AI-call runner in services/ai/tests/test_feature_call.py (data-model.md "States"; research R12, R13):
+- [X] T009 Add those methods to services/ai/src/ai/clients.py; make T008 pass
+- [X] T010 [P] Write failing tests for the shared AI-call runner in services/ai/tests/test_feature_call.py (data-model.md "States"; research R12, R13):
   - A cache hit returns the saved result with `cached: true` and `cost_usd: 0`, with no reservation and no model call.
   - With no key, a miss raises 409 with the feature's "off" message.
   - When the cap would be passed (logged + `AI_SPEND_OFFSET_USD` + open reservations), it raises 409 "AI spend has reached the $250 cap. Nothing else will be sent.".
   - `ClaudeUnavailable` gives 502 naming "Claude", releases the reservation and saves nothing.
   - Every usage part is logged with the given data-model.md CostLogEntry.purpose (`question`, `insights` or `call_summary`).
-- [ ] T011 Create services/ai/src/ai/feature_call.py. It wraps `Budget.reserve`, `ModelClient.parse` and `Budget.record_usage` with a cache lookup and save callback, and the off and cap messages per feature. Add the purpose constants and labels (research R12) to services/ai/src/ai/models.py. Update the `CostLogEntry.purpose` description to list all five purposes. Make T010 pass
-- [ ] T012 [P] Add `apiPost(path, body)` to frontend/src/api/client.ts. It throws `ApiError` like `apiGet`. Add `formatByKind(value, kind)` (percent at 1 decimal, money to the cent, count, seconds as m:ss, ratio at 2 decimals) to frontend/src/format.ts. Write the tests first in frontend/tests/client.test.ts and frontend/tests/format.test.ts
-- [ ] T013 [P] Make the gateway's `forward` keep the backend's `Content-Disposition` header in services/gateway/src/gateway/routes.py. Write a failing test first in services/gateway/tests/test_forward_headers.py
+- [X] T011 Create services/ai/src/ai/feature_call.py. It wraps `Budget.reserve`, `ModelClient.parse` and `Budget.record_usage` with a cache lookup and save callback, and the off and cap messages per feature. Add the purpose constants and labels (research R12) to services/ai/src/ai/models.py. Update the `CostLogEntry.purpose` description to list all five purposes. Make T010 pass
+- [X] T012 [P] Add `apiPost(path, body)` to frontend/src/api/client.ts. It throws `ApiError` like `apiGet`. Add `formatByKind(value, kind)` (percent at 1 decimal, money to the cent, count, seconds as m:ss, ratio at 2 decimals) to frontend/src/format.ts. Write the tests first in frontend/tests/client.test.ts and frontend/tests/format.test.ts
+- [X] T013 [P] Make the gateway's `forward` keep the backend's `Content-Disposition` header in services/gateway/src/gateway/routes.py. Write a failing test first in services/gateway/tests/test_forward_headers.py
 
-- [ ] T014 Add `cap_reached` to `AiStatus` (data-model.md AiStatus.cap_reached: true when logged spend + `AI_SPEND_OFFSET_USD` ≥ the cap) in services/ai/src/ai/models.py and services/ai/src/ai/api.py. Write the failing test first in services/ai/tests/test_status_cap.py. The test checks that the flag is false when only the $15 judge limit is hit, and true at the cap (research R13; analysis I1)
+- [X] T014 Add `cap_reached` to `AiStatus` (data-model.md AiStatus.cap_reached: true when logged spend + `AI_SPEND_OFFSET_USD` ≥ the cap) in services/ai/src/ai/models.py and services/ai/src/ai/api.py. Write the failing test first in services/ai/tests/test_status_cap.py. The test checks that the flag is false when only the $15 judge limit is hit, and true at the cap (research R13; analysis I1)
 
 **Checkpoint**: Ingestion exposes the data state and single-call reads. The AI service can run a
 cached, guarded, logged feature call. The UI can POST and format by kind.

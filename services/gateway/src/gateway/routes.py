@@ -22,6 +22,8 @@ UNAVAILABLE_MESSAGE = "The dashboard can't reach the data right now. Please try 
 
 # Headers that describe the original connection and must not be copied across.
 _HOP_HEADERS = {"host", "content-length", "connection", "transfer-encoding", "accept-encoding"}
+# Backend response headers copied back to the UI, besides the content type.
+_PASSED_HEADERS = ("content-disposition",)
 
 
 @dataclass(frozen=True)
@@ -67,10 +69,13 @@ async def forward(request: Request, target_url: str, timeout: float, service: st
             )
     except httpx.HTTPError:
         return problem_response(502, UNAVAILABLE_MESSAGE, {"service": service})
+    # Keep a download header (spec 4 "Download report") so the browser saves the file.
+    passed = {name: backend.headers[name] for name in _PASSED_HEADERS if name in backend.headers}
     return Response(
         content=backend.content,
         status_code=backend.status_code,
         media_type=backend.headers.get("content-type"),
+        headers=passed,
     )
 
 

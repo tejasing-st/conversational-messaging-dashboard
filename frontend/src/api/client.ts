@@ -77,6 +77,20 @@ export function apiGet<T>(path: string): Promise<T> {
 }
 
 /**
+ * POST a JSON body to the gateway and decode the JSON answer (spec 4).
+ * @param path - Gateway path.
+ * @param body - Body to send as JSON.
+ * @returns The decoded JSON body.
+ */
+export function apiPost<T>(path: string, body: unknown): Promise<T> {
+  return request<T>(path, {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify(body),
+  });
+}
+
+/**
  * Upload one file to the gateway as multipart form data (field name "file").
  * @param path - Gateway path including any query string.
  * @param file - The file chosen by the marketer.

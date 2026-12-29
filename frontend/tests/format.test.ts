@@ -33,3 +33,19 @@ describe("formatPoints", () => {
     expect(formatPoints(0)).toBe("0.0 pts");
   });
 });
+
+describe("formatByKind (spec 4 T012)", () => {
+  it("formats each metric kind the way the other pages do", async () => {
+    const { formatByKind } = await import("../src/format");
+    expect(formatByKind(0.41234, "percent")).toBe("41.2%");
+    expect(formatByKind(1234.5, "money")).toBe("$1,234.50");
+    expect(formatByKind(5400, "count")).toBe("5,400");
+    expect(formatByKind(314, "seconds")).toBe("5m 14s");
+    expect(formatByKind(3.4094, "ratio")).toBe("$3.41 per $1");
+  });
+
+  it("shows a dash for a missing value", async () => {
+    const { formatByKind } = await import("../src/format");
+    expect(formatByKind(null, "money")).toBe("—");
+  });
+});

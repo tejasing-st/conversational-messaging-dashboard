@@ -42,6 +42,7 @@ def ai_status(request: Request) -> AiStatus:
         judge_spend_usd=store.spend("judge"), judge_limit_usd=settings.judge_limit_usd,
         total_spend_usd=store.spend() + settings.spend_offset_usd,
         project_cap_usd=settings.project_cap_usd, limit_reached=judge_reached or cap_reached,
+        cap_reached=cap_reached,
         message=message,
     )
 

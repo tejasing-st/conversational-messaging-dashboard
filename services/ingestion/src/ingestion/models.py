@@ -165,6 +165,16 @@ class UploadIssue(BaseModel):
     reason: str
 
 
+class DataState(BaseModel):
+    """The latest finished upload; changes on every upload (spec 4 data-model.md DataState).
+
+    The AI service keys saved readings and takeaways by upload_id (spec 4 research R5).
+    """
+
+    upload_id: int | None = Field(description="Latest finished upload; null before any upload")
+    uploaded_at: datetime | None = Field(description="When that upload finished")
+
+
 class UploadRecord(BaseModel):
     """Stored counts for one upload (data-model.md Upload)."""
 

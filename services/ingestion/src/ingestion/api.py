@@ -12,6 +12,7 @@ from ingestion.models import (
     CallVersion,
     Campaign,
     Conversation,
+    DataState,
     FileType,
     Location,
     Problem,
@@ -39,9 +40,20 @@ def _store(request: Request) -> Store:
 
 
 @router.get("/call-versions", response_model=list[CallVersion], tags=["data"])
-def list_call_versions(request: Request) -> list[CallVersion]:
-    """Return every stored call version (read by Analytics)."""
+def list_call_versions(
+    request: Request,
+    call_id: str | None = Query(default=None, description="Only this call's versions (spec 4)"),
+) -> list[CallVersion]:
+    """Return every stored call version, or one call's versions oldest first."""
+    if call_id is not None:
+        return _store(request).list_versions_of_call(call_id)
     return _store(request).list_call_versions()
+
+
+@router.get("/data-state", response_model=DataState, tags=["data"])
+def data_state(request: Request) -> DataState:
+    """Return the latest finished upload; read by the AI service to key saved answers."""
+    return _store(request).data_state()
 
 
 @router.get("/campaigns", response_model=list[Campaign], tags=["data"])
@@ -60,6 +72,20 @@ def list_locations(request: Request) -> list[Location]:
 def list_conversations(request: Request) -> list[Conversation]:
     """Return every stored conversation (read by Analytics; spec 3)."""
     return _store(request).list_conversations()
+
+
+@router.get(
+    "/conversations/{call_id:path}",
+    response_model=Conversation,
+    responses={404: {"model": Problem, "description": "The call has no conversation"}},
+    tags=["data"],
+)
+def get_conversation(request: Request, call_id: str) -> Conversation:
+    """Return one call's conversation (read by the AI service for call summaries; spec 4)."""
+    conversation = _store(request).get_conversation(call_id)
+    if conversation is None:
+        raise ProblemError(404, "No conversation data for this call.")
+    return conversation
 
 
 @router.get("/agents", response_model=list[Agent], tags=["data"])

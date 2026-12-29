@@ -108,3 +108,28 @@ export function formatPoints(points: number): string {
   const sign = points > 0 ? "+" : points < 0 ? "−" : "";
   return `${sign}${Math.abs(points).toFixed(1)} pts`;
 }
+
+/** How a metric's value is shown (spec 4 data-model.md MetricKey kind). */
+export type MetricKind = "count" | "percent" | "money" | "seconds" | "ratio";
+
+/**
+ * Format a value by its metric kind, matching the other pages (spec 4 R14).
+ * @param value - The full-precision value, or null for a dash.
+ * @param kind - The metric kind from the response.
+ * @returns The formatted value.
+ */
+export function formatByKind(value: number | null | undefined, kind: MetricKind | string): string {
+  if (value === null || value === undefined) return "—";
+  switch (kind) {
+    case "percent":
+      return formatPercent(value);
+    case "money":
+      return formatMoney(value);
+    case "seconds":
+      return formatDuration(value);
+    case "ratio":
+      return formatReturnOnSpend(value);
+    default:
+      return formatCount(value);
+  }
+}
