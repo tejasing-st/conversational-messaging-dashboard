@@ -1,12 +1,3 @@
-<!--
-Sync Impact Report (temporary; remove before commit)
-- Version change: (blank template) -> 1.0.0
-- Modified principles: none renamed (all principles newly defined)
-- Added sections: Core Principles I-VIII, Technology & Runtime Constraints,
-  Development Workflow & Quality Gates, Governance
-- Removed sections: none
-- Deferred TODOs: none
--->
 # Conversational Messaging Dashboard Constitution
 
 ## Core Principles
