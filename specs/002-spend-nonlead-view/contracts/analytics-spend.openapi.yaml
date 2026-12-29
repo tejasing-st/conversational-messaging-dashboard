@@ -1,0 +1,192 @@
+openapi: 3.1.0
+info:
+  title: Analytics Service — spend additions (spec 2)
+  version: 0.2.0
+  description: >
+    Adds GET /metrics/spend to the Analytics service (port 8002). Only the new path and schemas
+    are listed; VersionMode and Problem are unchanged from
+    ../../001-call-data-dashboard/contracts/analytics.openapi.yaml. Analytics stores no data;
+    it reads call versions, campaigns and locations from Ingestion on each request.
+paths:
+  /metrics/spend:
+    get:
+      summary: Spend and non-lead view (FR-101 to FR-123)
+      parameters:
+        - name: version_mode
+          in: query
+          required: true
+          schema: { $ref: "#/components/schemas/VersionMode" }
+      responses:
+        "200":
+          description: Spend view for the selected version mode
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/SpendView" }
+        "422":
+          description: Invalid version_mode
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Problem" }
+        "502":
+          description: Ingestion service unreachable or too slow
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Problem" }
+components:
+  schemas:
+    VersionMode:
+      type: string
+      enum: [latest, all]
+    Problem:
+      type: object
+      description: Shared error shape for all services (unchanged from spec 1)
+      required: [message]
+      properties:
+        message: { type: string }
+        details:
+          type: [object, "null"]
+          additionalProperties: true
+    Figure:
+      type: object
+      description: >
+        A computed value with what it was divided by (FR-120). value is null when the value is
+        shown as "—"; note then says why in plain language.
+      required: [value]
+      properties:
+        value: { type: [number, "null"] }
+        numerator: { type: [number, "null"], description: "e.g. spend or non-lead calls" }
+        denominator:
+          type: [number, "null"]
+          description: "e.g. calls, leads, bookings, or spend for return on spend"
+        denominator_label:
+          type: [string, "null"]
+          description: 'Plain name of the denominator, e.g. "leads", "calls", "spend"'
+        note:
+          type: [string, "null"]
+          description: 'e.g. "No budget", "No leads yet", "Campaign not in the campaigns file"'
+    RowKind:
+      type: string
+      enum: [paid, paid_no_calls, no_budget, no_campaign, unknown_campaign]
+    SpendRow:
+      type: object
+      required:
+        - label
+        - kind
+        - spend
+        - calls
+        - leads
+        - bookings
+        - booked_revenue
+        - non_leads
+        - cost_per_call
+        - cost_per_lead
+        - cost_per_booking
+        - return_on_spend
+        - non_lead_share
+        - spend_on_non_leads
+        - above_average_non_leads
+      properties:
+        label: { type: string, description: "Campaign name, channel display name or location name" }
+        kind: { $ref: "#/components/schemas/RowKind" }
+        spend:
+          type: [number, "null"]
+          description: Full precision US dollars; null when unknown (no or unknown campaign)
+        spend_note: { type: [string, "null"], description: 'Shown with "—" when spend is null' }
+        calls: { type: integer }
+        leads: { type: integer }
+        bookings: { type: integer }
+        booked_revenue: { type: number }
+        non_leads: { type: integer }
+        cost_per_call: { $ref: "#/components/schemas/Figure" }
+        cost_per_lead: { $ref: "#/components/schemas/Figure" }
+        cost_per_booking: { $ref: "#/components/schemas/Figure" }
+        return_on_spend:
+          $ref: "#/components/schemas/Figure"
+          description: Booked revenue per $1 of spend; shown as "$3.41 per $1"
+        non_lead_share:
+          $ref: "#/components/schemas/Figure"
+          description: Fraction 0-1; value null only when calls is 0
+        spend_on_non_leads: { $ref: "#/components/schemas/Figure" }
+        above_average_non_leads: { type: boolean, description: FR-112a tag }
+    SpendTotals:
+      type: object
+      description: Paid campaigns only (FR-108), plus the all-calls non-lead share (FR-112)
+      required:
+        - spend
+        - calls
+        - leads
+        - bookings
+        - booked_revenue
+        - non_leads
+        - cost_per_call
+        - cost_per_lead
+        - cost_per_booking
+        - return_on_spend
+        - non_lead_share
+        - spend_on_non_leads
+        - all_calls_non_lead_share
+        - caption
+      properties:
+        spend: { type: [number, "null"], description: "null when no campaigns file is loaded" }
+        spend_note: { type: [string, "null"] }
+        calls: { type: integer }
+        leads: { type: integer }
+        bookings: { type: integer }
+        booked_revenue: { type: number }
+        non_leads: { type: integer }
+        cost_per_call: { $ref: "#/components/schemas/Figure" }
+        cost_per_lead: { $ref: "#/components/schemas/Figure" }
+        cost_per_booking: { $ref: "#/components/schemas/Figure" }
+        return_on_spend: { $ref: "#/components/schemas/Figure" }
+        non_lead_share: { $ref: "#/components/schemas/Figure" }
+        spend_on_non_leads: { $ref: "#/components/schemas/Figure" }
+        all_calls_non_lead_share: { $ref: "#/components/schemas/Figure" }
+        caption: { type: string, enum: ["Totals include paid campaigns only."] }
+    ChartBar:
+      type: object
+      required: [label, non_lead_spend, other_spend]
+      properties:
+        label: { type: string }
+        non_lead_spend: { type: number }
+        other_spend: { type: number }
+    Period:
+      type: object
+      required: [start, end, days]
+      properties:
+        start: { type: string, format: date, description: UTC date }
+        end: { type: string, format: date, description: UTC date }
+        days: { type: integer, minimum: 1 }
+    SpendView:
+      type: object
+      required:
+        - version_mode
+        - has_data
+        - campaigns
+        - channels
+        - locations
+        - chart
+        - location_caption
+      properties:
+        version_mode: { $ref: "#/components/schemas/VersionMode" }
+        has_data:
+          type: boolean
+          description: False when no calls are loaded; then period and totals are null and lists empty
+        empty_message:
+          type: [string, "null"]
+          description: '"No calls loaded yet. Upload a calls file to see spend." when has_data is false'
+        period:
+          oneOf:
+            - $ref: "#/components/schemas/Period"
+            - type: "null"
+        totals:
+          oneOf:
+            - $ref: "#/components/schemas/SpendTotals"
+            - type: "null"
+        campaigns: { type: array, items: { $ref: "#/components/schemas/SpendRow" } }
+        channels: { type: array, items: { $ref: "#/components/schemas/SpendRow" } }
+        locations: { type: array, items: { $ref: "#/components/schemas/SpendRow" } }
+        chart: { type: array, items: { $ref: "#/components/schemas/ChartBar" } }
+        location_caption:
+          type: string
+          enum:
+            - "Location spend is estimated by splitting each campaign's budget by its share of calls at each location."
