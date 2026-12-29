@@ -6,6 +6,7 @@ or too slow, the gateway answers 502 with a plain-language Problem.
 """
 
 from dataclasses import asdict, dataclass
+from urllib.parse import quote
 
 import httpx
 from fastapi import APIRouter, Request, Response
@@ -94,3 +95,15 @@ async def metrics_summary(request: Request) -> Response:
     return await forward(
         request, f"{backends.analytics}/metrics/summary", READ_TIMEOUT_SECONDS, "Analytics"
     )
+
+
+@router.get("/api/calls/{call_id:path}/history", tags=["calls"])
+async def call_history(request: Request, call_id: str) -> Response:
+    """Forward a call history request to Analytics (10-second timeout), unchanged.
+
+    The call ID is re-encoded as one path segment so IDs with spaces or slashes survive.
+    The documented contract for this route is copied from Analytics by `make openapi`.
+    """
+    backends: Backends = request.app.state.backends
+    target = f"{backends.analytics}/calls/{quote(call_id, safe='')}/history"
+    return await forward(request, target, READ_TIMEOUT_SECONDS, "Analytics")

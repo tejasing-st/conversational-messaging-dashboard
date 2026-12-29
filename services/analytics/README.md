@@ -36,6 +36,7 @@ None. Analytics is stateless.
 |--------|-----------|----------------|
 | GET    | `/health` | Liveness check |
 | GET    | `/metrics/summary?version_mode=latest\|all` | Core dashboard metrics (`MetricsSummary`) |
+| GET    | `/calls/{call_id}/history` | Every version of one call (`CallHistory`); `404` if the ID is unknown |
 
 ### Metric definitions
 
@@ -67,5 +68,20 @@ so the UI can caption it (e.g. "4,000 of 5,000 calls"). When the denominator is 
 
 Campaign names are looked up on every request, so uploading campaigns later replaces
 "Unknown campaign" without re-uploading calls.
+
+### Call history
+
+`GET /calls/{call_id}/history` matches the call ID exactly (the UI trims spaces first) and lists
+every stored version in update-time order. Each version has:
+
+- `updated_at`: the version's update time (ISO 8601, UTC).
+- `fields`: display-ready text keyed by plain labels, always in this order: Start time, End time,
+  Duration, Caller (anonymised), Tracking number, Campaign, Marketing channel, Location,
+  Answered, Outcome, Revenue, Agent. Values use display names and formats ("Qualified lead",
+  "Paid search", "$199.00", "5m 14s", "Oct 12, 2026 22:01:06 UTC"). Campaign and location show
+  the current name, or "No campaign" / "Unknown campaign" / "Unknown location". An empty outcome
+  shows "Unknown / not yet classified"; other empty values show "—".
+- `changed_fields`: labels of fields whose stored value differs from the previous version
+  (empty for the first version; the update time itself is not counted).
 
 The full contract is in [`openapi.json`](openapi.json) (generated with `make openapi`).

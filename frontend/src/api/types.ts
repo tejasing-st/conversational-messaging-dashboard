@@ -68,6 +68,26 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/calls/{call_id}/history": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Call History
+         * @description Return every version of one call in update-time order (spec FR-019).
+         */
+        get: operations["call_history_calls__call_id__history_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
 }
 export type webhooks = Record<string, never>;
 export interface components {
@@ -80,6 +100,16 @@ export interface components {
              * @description The CSV file
              */
             file: string;
+        };
+        /**
+         * CallHistory
+         * @description Every version of one call in update-time order.
+         */
+        CallHistory: {
+            /** Call Id */
+            call_id: string;
+            /** Versions */
+            versions: components["schemas"]["CallVersionView"][];
         };
         /**
          * CallVersion
@@ -112,6 +142,29 @@ export interface components {
             agent_id?: string | null;
             /** Updated At */
             updated_at: string;
+        };
+        /**
+         * CallVersionView
+         * @description One version of a call, ready to display (spec FR-019).
+         */
+        CallVersionView: {
+            /**
+             * Updated At
+             * @description Update time of this version (ISO 8601, UTC)
+             */
+            updated_at: string;
+            /**
+             * Fields
+             * @description Plain field labels mapped to display text, in display order; campaign and location shown by name ("No campaign", "Unknown campaign", "Unknown location")
+             */
+            fields: {
+                [key: string]: string;
+            };
+            /**
+             * Changed Fields
+             * @description Labels of fields whose stored value differs from the previous version (empty for the first)
+             */
+            changed_fields: string[];
         };
         /**
          * Campaign
@@ -442,6 +495,55 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Ingestion service unreachable */
+            502: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
+    call_history_calls__call_id__history_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                call_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CallHistory"];
+                };
+            };
+            /** @description No call with this ID */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
                 };
             };
             /** @description Ingestion service unreachable */

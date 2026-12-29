@@ -145,6 +145,69 @@
           }
         }
       }
+    },
+    "/api/calls/{call_id}/history": {
+      "get": {
+        "tags": [
+          "calls"
+        ],
+        "summary": "Call History",
+        "description": "Return every version of one call in update-time order (spec FR-019).",
+        "operationId": "call_history_calls__call_id__history_get",
+        "parameters": [
+          {
+            "name": "call_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Call Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CallHistory"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "No call with this ID",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "502": {
+            "description": "Ingestion service unreachable",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
     }
   },
   "components": {
@@ -164,6 +227,28 @@
           "file"
         ],
         "title": "Body_upload_file_uploads__file_type__post"
+      },
+      "CallHistory": {
+        "properties": {
+          "call_id": {
+            "type": "string",
+            "title": "Call Id"
+          },
+          "versions": {
+            "items": {
+              "$ref": "#/components/schemas/CallVersionView"
+            },
+            "type": "array",
+            "title": "Versions"
+          }
+        },
+        "type": "object",
+        "required": [
+          "call_id",
+          "versions"
+        ],
+        "title": "CallHistory",
+        "description": "Every version of one call in update-time order."
       },
       "CallVersion": {
         "properties": {
@@ -266,6 +351,39 @@
         ],
         "title": "CallVersion",
         "description": "One row of calls.csv; identified by (call_id, updated_at)."
+      },
+      "CallVersionView": {
+        "properties": {
+          "updated_at": {
+            "type": "string",
+            "title": "Updated At",
+            "description": "Update time of this version (ISO 8601, UTC)"
+          },
+          "fields": {
+            "additionalProperties": {
+              "type": "string"
+            },
+            "type": "object",
+            "title": "Fields",
+            "description": "Plain field labels mapped to display text, in display order; campaign and location shown by name (\"No campaign\", \"Unknown campaign\", \"Unknown location\")"
+          },
+          "changed_fields": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Changed Fields",
+            "description": "Labels of fields whose stored value differs from the previous version (empty for the first)"
+          }
+        },
+        "type": "object",
+        "required": [
+          "updated_at",
+          "fields",
+          "changed_fields"
+        ],
+        "title": "CallVersionView",
+        "description": "One version of a call, ready to display (spec FR-019)."
       },
       "Campaign": {
         "properties": {

@@ -38,6 +38,7 @@ None.
 | GET    | `/api/health` | —           | Gateway status plus each service's status |
 | POST   | `/api/uploads/{file_type}?mode=` | Ingestion `/uploads/{file_type}` (60 s timeout) | Upload one CSV file |
 | GET    | `/api/metrics/summary?version_mode=` | Analytics `/metrics/summary` (10 s timeout) | Dashboard metrics |
+| GET    | `/api/calls/{call_id}/history` | Analytics `/calls/{call_id}/history` (10 s timeout) | One call's version history |
 
 The full contract is in [`openapi.json`](openapi.json). It is built by `make openapi`, which
 copies the forwarded operations and schemas from the services' own specs.

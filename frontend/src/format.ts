@@ -60,3 +60,20 @@ export function formatDate(isoDate: string): string {
     timeZone: "UTC",
   });
 }
+
+/**
+ * Format an ISO timestamp in UTC, e.g. "2026-10-14T21:47:04Z" → "Oct 14, 2026 21:47:04 UTC".
+ * @param isoDateTime - ISO 8601 timestamp.
+ * @returns The formatted date and time.
+ */
+export function formatDateTime(isoDateTime: string): string {
+  const when = new Date(isoDateTime);
+  const day = when.toLocaleDateString("en-US", {
+    month: "short",
+    day: "numeric",
+    year: "numeric",
+    timeZone: "UTC",
+  });
+  const time = when.toLocaleTimeString("en-GB", { hour12: false, timeZone: "UTC" });
+  return `${day} ${time} UTC`;
+}

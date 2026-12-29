@@ -168,18 +168,18 @@ every Python module, class and function; TSDoc on every TypeScript function and 
 
 ### Tests for User Story 4 ⚠️
 
-- [ ] T062 [P] [US4] Write failing unit tests for history ordering by CallVersion.updated_at, changed_fields as display names of fields whose stored value differs between consecutive versions (empty for the first, FR-019), and display names for campaign/location ("No campaign", "Unknown campaign", "Unknown location"), in services/analytics/tests/unit/test_history.py
-- [ ] T063 [P] [US4] Write failing contract tests for GET `/calls/{call_id}/history` (200 CallHistory; 404 Problem for unknown ID) per contracts/analytics.openapi.yaml in services/analytics/tests/contract/test_call_history.py
-- [ ] T064 [P] [US4] Write failing test that the gateway forwards GET `/api/calls/{call_id}/history` in services/gateway/tests/test_history_route.py
-- [ ] T065 [P] [US4] Write failing Vitest tests for the Call History page (call ID input, "Loading…" while fetching, versions listed in order, changed fields highlighted from changed_fields, plain-language not-found message, FR-020c "Try again" message on 502) in frontend/tests/CallHistoryPage.test.tsx
+- [X] T062 [P] [US4] Write failing unit tests for history ordering by CallVersion.updated_at, changed_fields as display names of fields whose stored value differs between consecutive versions (empty for the first, FR-019), and display names for campaign/location ("No campaign", "Unknown campaign", "Unknown location"), in services/analytics/tests/unit/test_history.py
+- [X] T063 [P] [US4] Write failing contract tests for GET `/calls/{call_id}/history` (200 CallHistory; 404 Problem for unknown ID) per contracts/analytics.openapi.yaml in services/analytics/tests/contract/test_call_history.py
+- [X] T064 [P] [US4] Write failing test that the gateway forwards GET `/api/calls/{call_id}/history` in services/gateway/tests/test_history_route.py
+- [X] T065 [P] [US4] Write failing Vitest tests for the Call History page (call ID input, "Loading…" while fetching, versions listed in order, changed fields highlighted from changed_fields, plain-language not-found message, FR-020c "Try again" message on 502) in frontend/tests/CallHistoryPage.test.tsx
 
 ### Implementation for User Story 4
 
-- [ ] T066 [US4] Implement history building and changed-field detection in services/analytics/src/analytics/history.py (depends on T062, T017)
-- [ ] T067 [US4] Implement GET `/calls/{call_id}/history` in services/analytics/src/analytics/api.py (depends on T063, T066)
-- [ ] T068 [US4] Add the gateway route GET `/api/calls/{call_id}/history` in services/gateway/src/gateway/routes.py (depends on T064, T019)
-- [ ] T069 [US4] Document the call history endpoint in services/analytics/README.md and services/gateway/README.md, run `make openapi` and `make typegen`, and commit the generated files (depends on T067, T068, T023)
-- [ ] T070 [US4] Build the Call History page rendering only gateway data in frontend/src/pages/CallHistoryPage.tsx (depends on T065, T020, T069)
+- [X] T066 [US4] Implement history building and changed-field detection in services/analytics/src/analytics/history.py (depends on T062, T017)
+- [X] T067 [US4] Implement GET `/calls/{call_id}/history` in services/analytics/src/analytics/api.py (depends on T063, T066)
+- [X] T068 [US4] Add the gateway route GET `/api/calls/{call_id}/history` in services/gateway/src/gateway/routes.py (depends on T064, T019)
+- [X] T069 [US4] Document the call history endpoint in services/analytics/README.md and services/gateway/README.md, run `make openapi` and `make typegen`, and commit the generated files (depends on T067, T068, T023)
+- [X] T070 [US4] Build the Call History page rendering only gateway data in frontend/src/pages/CallHistoryPage.tsx (depends on T065, T020, T069)
 
 **Checkpoint**: All user stories are independently functional, with READMEs and OpenAPI specs updated (constitution Development Workflow gate)
 

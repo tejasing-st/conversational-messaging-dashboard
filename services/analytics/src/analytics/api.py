@@ -9,9 +9,10 @@ import asyncio
 from fastapi import APIRouter, Query, Request
 
 from analytics.errors import ProblemError
+from analytics.history import build_history
 from analytics.ingestion_client import IngestionClient, IngestionUnavailable
 from analytics.metrics import compute_summary
-from analytics.models import MetricsSummary, Problem, VersionMode
+from analytics.models import CallHistory, MetricsSummary, Problem, VersionMode
 
 router = APIRouter()
 
@@ -52,3 +53,30 @@ async def metrics_summary(
     except IngestionUnavailable as error:
         raise ProblemError(502, str(error), {"service": "Ingestion"}) from error
     return compute_summary(calls, campaigns, version_mode)
+
+
+@router.get(
+    "/calls/{call_id:path}/history",
+    response_model=CallHistory,
+    responses={
+        404: {"model": Problem, "description": "No call with this ID"},
+        502: {"model": Problem, "description": "Ingestion service unreachable"},
+    },
+    tags=["calls"],
+)
+async def call_history(request: Request, call_id: str) -> CallHistory:
+    """Return every version of one call in update-time order (spec FR-019)."""
+    client = _ingestion(request)
+    try:
+        calls, campaigns, locations = await asyncio.gather(
+            client.fetch_call_versions(), client.fetch_campaigns(), client.fetch_locations()
+        )
+    except IngestionUnavailable as error:
+        raise ProblemError(502, str(error), {"service": "Ingestion"}) from error
+    history = build_history(call_id, calls, campaigns, locations)
+    if history is None:
+        raise ProblemError(
+            404, f"No call found with ID '{call_id}'. Check the ID and try again.",
+            {"call_id": call_id},
+        )
+    return history

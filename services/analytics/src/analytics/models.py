@@ -72,3 +72,24 @@ class Problem(BaseModel):
 
     message: str
     details: dict[str, Any] | None = None
+
+
+class CallVersionView(BaseModel):
+    """One version of a call, ready to display (spec FR-019)."""
+
+    updated_at: str = Field(description="Update time of this version (ISO 8601, UTC)")
+    fields: dict[str, str] = Field(
+        description="Plain field labels mapped to display text, in display order; campaign and "
+        'location shown by name ("No campaign", "Unknown campaign", "Unknown location")'
+    )
+    changed_fields: list[str] = Field(
+        description="Labels of fields whose stored value differs from the previous version "
+        "(empty for the first)"
+    )
+
+
+class CallHistory(BaseModel):
+    """Every version of one call in update-time order."""
+
+    call_id: str
+    versions: list[CallVersionView]
