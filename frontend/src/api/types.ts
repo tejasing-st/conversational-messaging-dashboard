@@ -128,6 +128,68 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/metrics/scoring": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Metrics Scoring
+         * @description Return the Scoring page: rule bands and the AI judge section (spec 3 FR-215 to FR-221).
+         *
+         *     If the AI service cannot be reached the answer is still 200 with judge.available false.
+         */
+        get: operations["metrics_scoring_metrics_scoring_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/ai/status": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Ai Status
+         * @description Whether AI is on, the model, and spend so far (never the key).
+         */
+        get: operations["ai_status_ai_status_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/ai/judge-runs": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Judge Runs
+         * @description Judge the sample, skipping calls already scored for the same version (FR-218 to FR-221).
+         */
+        post: operations["judge_runs_ai_judge_runs_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/calls/{call_id}/history": {
         parameters: {
             query?: never;
@@ -272,6 +334,59 @@ export interface components {
             rows: components["schemas"]["AgentRow"][];
             /** Caption */
             caption: string;
+        };
+        /**
+         * AiStatus
+         * @description Whether AI is on and how much has been spent. Never includes the key.
+         */
+        AiStatus: {
+            /**
+             * Ai Enabled
+             * @description True when a Claude key is configured
+             */
+            ai_enabled: boolean;
+            /** Model */
+            model: string;
+            /** Judge Spend Usd */
+            judge_spend_usd: number;
+            /** Judge Limit Usd */
+            judge_limit_usd: number;
+            /**
+             * Total Spend Usd
+             * @description Spend logged by the app plus the offset
+             */
+            total_spend_usd: number;
+            /** Project Cap Usd */
+            project_cap_usd: number;
+            /**
+             * Limit Reached
+             * @description Judge limit or project cap reached
+             */
+            limit_reached: boolean;
+            /** Message */
+            message?: string | null;
+        };
+        /**
+         * BandSummary
+         * @description Band counts and shares of answered calls for one agent group (FR-216).
+         */
+        BandSummary: {
+            /**
+             * Label
+             * @description All agents, Human agents, AI agents or Type unknown
+             */
+            label: string;
+            /** Answered */
+            answered: number;
+            good: components["schemas"]["Figure"];
+            ok: components["schemas"]["Figure"];
+            poor: components["schemas"]["Figure"];
+            no_conversation: components["schemas"]["Figure"];
+            /**
+             * Not Answered
+             * @description Only on All agents
+             */
+            not_answered?: number | null;
         };
         /** Body_upload_file_uploads__file_type__post */
         Body_upload_file_uploads__file_type__post: {
@@ -433,6 +548,31 @@ export interface components {
             transcript: string;
         };
         /**
+         * CostLogEntry
+         * @description One logged AI call.
+         */
+        CostLogEntry: {
+            /** Id */
+            id: number;
+            /** At */
+            at: string;
+            /** Model */
+            model: string;
+            /**
+             * Purpose
+             * @description "judge" or "rewrite"
+             */
+            purpose: string;
+            /** Input Tokens */
+            input_tokens: number;
+            /** Output Tokens */
+            output_tokens: number;
+            /** Cost Usd */
+            cost_usd: number;
+            /** Call Id */
+            call_id?: string | null;
+        };
+        /**
          * DayCount
          * @description Calls started on one UTC date.
          */
@@ -445,6 +585,20 @@ export interface components {
             date: string;
             /** Count */
             count: number;
+        };
+        /**
+         * Disagreement
+         * @description A call where the AI judge's band differs from the rule band (FR-219).
+         */
+        Disagreement: {
+            /** Call Id */
+            call_id: string;
+            /** Rule Band */
+            rule_band: string;
+            /** Judge Band */
+            judge_band: string;
+            /** Reason */
+            reason: string;
         };
         /**
          * Figure
@@ -491,6 +645,122 @@ export interface components {
         HTTPValidationError: {
             /** Detail */
             detail?: components["schemas"]["ValidationError"][];
+        };
+        /**
+         * JudgeFailure
+         * @description A call the AI could not score, with the reason.
+         */
+        JudgeFailure: {
+            /** Call Id */
+            call_id: string;
+            /** Reason */
+            reason: string;
+        };
+        /**
+         * JudgeRunResult
+         * @description Result of one judge run.
+         */
+        JudgeRunResult: {
+            /** Scored Now */
+            scored_now: number;
+            /** Skipped Cached */
+            skipped_cached: number;
+            /** Failed Now */
+            failed_now: number;
+            /**
+             * Run Cost Usd
+             * @description 0 when every call was already judged
+             */
+            run_cost_usd: number;
+            /** Judge Spend Usd */
+            judge_spend_usd: number;
+            /** Judge Limit Usd */
+            judge_limit_usd: number;
+            /** Limit Reached */
+            limit_reached: boolean;
+            /** Message */
+            message?: string | null;
+        };
+        /**
+         * JudgeSampleItem
+         * @description One call in the AI judge sample (always the latest version; FR-218).
+         */
+        JudgeSampleItem: {
+            /** Call Id */
+            call_id: string;
+            /** Updated At */
+            updated_at: string;
+            /** Rule Band */
+            rule_band: string;
+            /**
+             * Agent Type
+             * @description "human", "ai", or null when unknown
+             */
+            agent_type: string | null;
+        };
+        /**
+         * JudgeSection
+         * @description The AI judge part of the Scoring page, built from the AI service's verdicts.
+         */
+        JudgeSection: {
+            /**
+             * Available
+             * @description False when AI is off or the AI service is unreachable
+             */
+            available: boolean;
+            /**
+             * Message
+             * @description Plain text when not available
+             */
+            message?: string | null;
+            /**
+             * Has Run
+             * @default false
+             */
+            has_run: boolean;
+            /**
+             * Sample Size
+             * @default 0
+             */
+            sample_size: number;
+            /**
+             * Scored
+             * @default 0
+             */
+            scored: number;
+            /**
+             * Failed
+             * @default 0
+             */
+            failed: number;
+            /** @description Agreeing ÷ calls the judge scored, with confidence */
+            agreement?: components["schemas"]["Figure"] | null;
+            /** Disagreements */
+            disagreements?: components["schemas"]["Disagreement"][];
+            /** Failures */
+            failures?: components["schemas"]["JudgeFailure"][];
+            /** Note */
+            note: string;
+        };
+        /**
+         * JudgeSummary
+         * @description Stored verdicts for the current sample; Analytics works out the agreement rate.
+         */
+        JudgeSummary: {
+            /** Ai Enabled */
+            ai_enabled: boolean;
+            /** Has Run */
+            has_run: boolean;
+            /** Sample Size */
+            sample_size: number;
+            /** Verdicts */
+            verdicts: components["schemas"]["Verdict"][];
+            /** Judge Spend Usd */
+            judge_spend_usd: number;
+            /** Judge Limit Usd */
+            judge_limit_usd: number;
+            /** Message */
+            message?: string | null;
         };
         /**
          * LabeledCount
@@ -690,6 +960,29 @@ export interface components {
          * @enum {string}
          */
         RowKind: "paid" | "paid_no_calls" | "no_budget" | "no_campaign" | "unknown_campaign" | "no_paid_campaigns" | "no_campaigns_loaded";
+        /**
+         * ScoringView
+         * @description Everything the Scoring page shows (spec 3 FR-215 to FR-221).
+         */
+        ScoringView: {
+            version_mode: components["schemas"]["VersionMode"];
+            /**
+             * Has Data
+             * @description False when no calls are loaded
+             */
+            has_data: boolean;
+            /** Empty Message */
+            empty_message?: string | null;
+            /** Conversations Loaded */
+            conversations_loaded: boolean;
+            /** Rules Text */
+            rules_text: string;
+            /** Summaries */
+            summaries: components["schemas"]["BandSummary"][];
+            /** Caption */
+            caption: string;
+            judge: components["schemas"]["JudgeSection"];
+        };
         /**
          * Severity
          * @description Kind of upload issue (UploadIssue.severity).
@@ -892,6 +1185,27 @@ export interface components {
             input?: unknown;
             /** Context */
             ctx?: Record<string, never>;
+        };
+        /**
+         * Verdict
+         * @description A stored judge verdict for one call in the current sample.
+         */
+        Verdict: {
+            /** Call Id */
+            call_id: string;
+            /** Updated At */
+            updated_at: string;
+            /** Rule Band */
+            rule_band: string;
+            /**
+             * Status
+             * @description "scored" or "failed"
+             */
+            status: string;
+            /** Judge Band */
+            judge_band?: string | null;
+            /** Reason */
+            reason: string;
         };
         /**
          * VersionMode
@@ -1124,6 +1438,105 @@ export interface operations {
                 };
             };
             /** @description Ingestion service unreachable */
+            502: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
+    metrics_scoring_metrics_scoring_get: {
+        parameters: {
+            query: {
+                /** @description latest = one version per call; all = every version */
+                version_mode: components["schemas"]["VersionMode"];
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ScoringView"];
+                };
+            };
+            /** @description Invalid version_mode */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Ingestion service unreachable */
+            502: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
+    ai_status_ai_status_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AiStatus"];
+                };
+            };
+        };
+    };
+    judge_runs_ai_judge_runs_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["JudgeRunResult"];
+                };
+            };
+            /** @description AI is off (no key) */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Analytics, Ingestion or Claude down */
             502: {
                 headers: {
                     [name: string]: unknown;

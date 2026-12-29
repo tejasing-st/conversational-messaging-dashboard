@@ -3,10 +3,10 @@
 Usage (from the repository root):  python3 scripts/export_openapi.py   (or: make openapi)
 
 Steps:
-1. Ask each backend service (ingestion, analytics) and the gateway for its OpenAPI spec by
+1. Ask each backend service (ingestion, analytics, ai) and the gateway for its OpenAPI spec by
    running a short Python snippet inside that service's own uv environment. Services are
    separate projects, so this script never imports their code directly.
-2. Write services/<name>/openapi.json for ingestion and analytics.
+2. Write services/<name>/openapi.json for ingestion, analytics and ai.
 3. Build services/gateway/openapi.json by copying each forwarded operation and every schema
    from the service specs (contracts/gateway.md). The gateway never redefines schemas, so the
    services stay the single source of truth and the generated UI types cannot drift.
@@ -30,6 +30,9 @@ ROUTE_MAP: dict[str, tuple[str, str]] = {
     "/api/metrics/spend": ("analytics", "/metrics/spend"),
     "/api/metrics/agents": ("analytics", "/metrics/agents"),
     "/api/metrics/paths": ("analytics", "/metrics/paths"),
+    "/api/metrics/scoring": ("analytics", "/metrics/scoring"),
+    "/api/ai/status": ("ai", "/ai/status"),
+    "/api/ai/judge-runs": ("ai", "/ai/judge-runs"),
     "/api/calls/{call_id}/history": ("analytics", "/calls/{call_id}/history"),
 }
 
@@ -125,7 +128,7 @@ def main() -> int:
     Returns:
         Process exit code (0 on success).
     """
-    backends = {name: fetch_spec(name) for name in ("ingestion", "analytics")}
+    backends = {name: fetch_spec(name) for name in ("ingestion", "analytics", "ai")}
     for name, spec in backends.items():
         write_json(SERVICES / name / "openapi.json", spec)
     gateway_spec = build_gateway_spec(fetch_spec("gateway"), backends)

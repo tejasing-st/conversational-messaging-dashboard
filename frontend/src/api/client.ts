@@ -124,3 +124,30 @@ export function getPaths(
     `/api/metrics/paths?version_mode=${versionMode}&agent_type=${agentType}`,
   );
 }
+
+/**
+ * Fetch the Scoring page data for one version mode (spec 3).
+ * @param versionMode - "latest" for one version per call, "all" for every version.
+ * @returns The scoring view, including the AI judge section.
+ */
+export function getScoring(
+  versionMode: components["schemas"]["VersionMode"],
+): Promise<components["schemas"]["ScoringView"]> {
+  return apiGet<components["schemas"]["ScoringView"]>(`/api/metrics/scoring?version_mode=${versionMode}`);
+}
+
+/**
+ * Fetch whether AI is on and how much the judge has spent (spec 3). Never includes the key.
+ * @returns The AI status.
+ */
+export function getAiStatus(): Promise<components["schemas"]["AiStatus"]> {
+  return apiGet<components["schemas"]["AiStatus"]>("/api/ai/status");
+}
+
+/**
+ * Run the AI judge on the sample (spec 3). Calls already judged are skipped at no cost.
+ * @returns The run result.
+ */
+export function runJudge(): Promise<components["schemas"]["JudgeRunResult"]> {
+  return request<components["schemas"]["JudgeRunResult"]>("/api/ai/judge-runs", { method: "POST" });
+}

@@ -1,0 +1,87 @@
+"""HTTP routes for the AI service (spec 3 contracts/ai.md).
+
+No route ever returns the Claude key. When Analytics, Ingestion or Claude cannot be reached the
+route answers 502 with a Problem naming the service.
+"""
+
+from fastapi import APIRouter, Request
+
+from ai.clients import ServiceUnavailable
+from ai.errors import ProblemError
+from ai.judge import AI_OFF_MESSAGE, CAP_MESSAGE, JUDGE_LIMIT_MESSAGE, AiOff, judge_summary, run_judge
+from ai.models import AiStatus, CostLogEntry, JudgeRunResult, JudgeSummary, Problem
+
+router = APIRouter()
+UNAVAILABLE = "The AI judge can't reach the {service} right now. Please try again in a minute."
+SERVICE_WORDS = {"Analytics": "analytics service", "Ingestion": "call data",
+                 "Claude": "Claude AI model"}
+
+
+def _unavailable(error: ServiceUnavailable) -> ProblemError:
+    """Turn a backend failure into a 502 Problem naming the service."""
+    words = SERVICE_WORDS.get(error.service, error.service)
+    return ProblemError(502, UNAVAILABLE.format(service=words), {"service": error.service})
+
+
+@router.get("/ai/status", response_model=AiStatus, tags=["ai"])
+def ai_status(request: Request) -> AiStatus:
+    """Whether AI is on, the model, and spend so far (never the key)."""
+    state = request.app.state
+    settings, store, budget = state.settings, state.store, state.budget
+    judge_reached, cap_reached = budget.judge_limit_reached(), budget.cap_reached()
+    message = None
+    if not settings.ai_enabled:
+        message = AI_OFF_MESSAGE
+    elif cap_reached:
+        message = CAP_MESSAGE
+    elif judge_reached:
+        message = JUDGE_LIMIT_MESSAGE
+    return AiStatus(
+        ai_enabled=settings.ai_enabled, model=settings.model,
+        judge_spend_usd=store.spend("judge"), judge_limit_usd=settings.judge_limit_usd,
+        total_spend_usd=store.spend() + settings.spend_offset_usd,
+        project_cap_usd=settings.project_cap_usd, limit_reached=judge_reached or cap_reached,
+        message=message,
+    )
+
+
+@router.post(
+    "/ai/judge-runs",
+    response_model=JudgeRunResult,
+    responses={409: {"model": Problem, "description": "AI is off (no key)"},
+               502: {"model": Problem, "description": "Analytics, Ingestion or Claude down"}},
+    tags=["ai"],
+)
+async def judge_runs(request: Request) -> JudgeRunResult:
+    """Judge the sample, skipping calls already scored for the same version (FR-218 to FR-221)."""
+    state = request.app.state
+    try:
+        return await run_judge(settings=state.settings, store=state.store, budget=state.budget,
+                               model=state.model_client, analytics=state.analytics,
+                               ingestion=state.ingestion)
+    except AiOff as error:
+        raise ProblemError(409, str(error)) from error
+    except ServiceUnavailable as error:
+        raise _unavailable(error) from error
+
+
+@router.get(
+    "/ai/judge-summary",
+    response_model=JudgeSummary,
+    responses={502: {"model": Problem, "description": "Analytics service unreachable"}},
+    tags=["ai"],
+)
+async def get_judge_summary(request: Request) -> JudgeSummary:
+    """Stored verdicts for the current sample; never calls the model."""
+    state = request.app.state
+    try:
+        return await judge_summary(settings=state.settings, store=state.store,
+                                   analytics=state.analytics)
+    except ServiceUnavailable as error:
+        raise _unavailable(error) from error
+
+
+@router.get("/ai/cost-log", response_model=list[CostLogEntry], tags=["ai"])
+def cost_log(request: Request) -> list[CostLogEntry]:
+    """Every logged AI call, newest first."""
+    return [CostLogEntry(**row.__dict__) for row in request.app.state.store.list_costs()]

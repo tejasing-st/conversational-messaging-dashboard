@@ -1,5 +1,5 @@
 /**
- * App shell: page title plus navigation between Upload, Dashboard, Spend, Agents, Paths and Call History.
+ * App shell: page title plus navigation between Upload, Dashboard, Spend, Agents, Paths, Scoring and Call History.
  */
 import { useState } from "react";
 import UploadPage from "./pages/UploadPage";
@@ -8,9 +8,10 @@ import CallHistoryPage from "./pages/CallHistoryPage";
 import SpendPage from "./pages/SpendPage";
 import AgentsPage from "./pages/AgentsPage";
 import PathsPage from "./pages/PathsPage";
+import ScoringPage from "./pages/ScoringPage";
 
 /** The pages a marketer can switch between. */
-type PageKey = "upload" | "dashboard" | "spend" | "agents" | "paths" | "history";
+type PageKey = "upload" | "dashboard" | "spend" | "agents" | "paths" | "scoring" | "history";
 
 const PAGES: { key: PageKey; label: string }[] = [
   { key: "upload", label: "Upload data" },
@@ -18,6 +19,7 @@ const PAGES: { key: PageKey; label: string }[] = [
   { key: "spend", label: "Spend" },
   { key: "agents", label: "Agents" },
   { key: "paths", label: "Paths" },
+  { key: "scoring", label: "Scoring" },
   { key: "history", label: "Call history" },
 ];
 
@@ -49,6 +51,7 @@ export default function App() {
         {page === "spend" && <SpendPage />}
         {page === "agents" && <AgentsPage />}
         {page === "paths" && <PathsPage />}
+        {page === "scoring" && <ScoringPage />}
         {page === "history" && <CallHistoryPage />}
       </main>
     </div>

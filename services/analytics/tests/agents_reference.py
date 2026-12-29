@@ -122,3 +122,18 @@ def paths_reference(mode: str, agent_type: str = "all", min_calls: int = 30) -> 
         steps_out[step] = (tuple(w), tuple(wo))
     return {"answered": len(answered), "booked": sum(r["outcome"] == "booked" for r in answered),
             "paths": paths, "other": tuple(other), "none": tuple(none), "steps": steps_out}
+
+
+def scoring_reference(mode: str) -> dict:
+    """Band tallies for all answered calls plus the Not answered count (FR-216).
+
+    Returns:
+        {"all": tally, "Human agents": tally, "AI agents": tally, "not_answered": int}
+    """
+    conversations = {c["call_id"]: c for c in read("conversations.csv")}
+    rows = pick(read("calls.csv"), mode)
+    answered = [r for r in rows if r["answered"] == "true"]
+    groups = reference(mode)["groups"]
+    return {"all": tally(answered, conversations), "Human agents": groups["Human agents"],
+            "AI agents": groups["AI agents"],
+            "not_answered": sum(r["answered"] != "true" for r in rows)}

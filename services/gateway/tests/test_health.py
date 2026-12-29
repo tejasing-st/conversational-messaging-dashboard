@@ -8,11 +8,12 @@ from gateway.main import create_app
 
 INGESTION = "http://ingestion.test"
 ANALYTICS = "http://analytics.test"
+AI = "http://ai.test"
 
 
 def _client() -> TestClient:
     """Build a gateway test client pointing at fake backend URLs."""
-    return TestClient(create_app(ingestion_url=INGESTION, analytics_url=ANALYTICS))
+    return TestClient(create_app(ingestion_url=INGESTION, analytics_url=ANALYTICS, ai_url=AI))
 
 
 @respx.mock
@@ -20,11 +21,12 @@ def test_health_reports_each_backend() -> None:
     """GET /api/health reports the gateway and each backend service."""
     respx.get(f"{INGESTION}/health").mock(return_value=httpx.Response(200, json={"status": "ok"}))
     respx.get(f"{ANALYTICS}/health").mock(side_effect=httpx.ConnectError("down"))
+    respx.get(f"{AI}/health").mock(return_value=httpx.Response(200, json={"status": "ok"}))
     response = _client().get("/api/health")
     assert response.status_code == 200
     assert response.json() == {
         "status": "ok",
-        "services": {"ingestion": "ok", "analytics": "unavailable"},
+        "services": {"ingestion": "ok", "analytics": "unavailable", "ai": "ok"},
     }
 
 

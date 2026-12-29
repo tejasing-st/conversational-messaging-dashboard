@@ -6,7 +6,7 @@ from conftest import AGENTS, scoring_calls, scoring_conversations
 from analytics.models import AgentTypeFilter, VersionMode
 from analytics.paths import MIN_CALLS, compute_paths_view
 
-FULL = "Greeting → Identify need → Qualify → Confirm details → Offer booking → Wrap up"
+FULL = "Greeting → Identify need → Qualify → Confirm details → Offer booking → Wrap-up"
 
 
 def _view(agent_type=AgentTypeFilter.all, min_calls=2, mode=VersionMode.latest, **kw):
@@ -67,7 +67,7 @@ def test_ties_sort_by_calls_then_label() -> None:
         if c["call_id"] in ("h2", "h3", "a2"):
             c["steps"] = ["greeting", "identify_need", "wrap_up"]
     labels = [r.label for r in _view(conversations=convs).paths if r.kind == "path"]
-    assert labels == [FULL, "Greeting → Identify need → Wrap up", "Greeting"]
+    assert labels == [FULL, "Greeting → Identify need → Wrap-up", "Greeting"]
 
 
 def test_step_with_and_without() -> None:

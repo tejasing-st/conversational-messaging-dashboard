@@ -16,15 +16,18 @@ from gateway.routes import Backends, router
 
 DEFAULT_INGESTION_URL = "http://localhost:8001"
 DEFAULT_ANALYTICS_URL = "http://localhost:8002"
+DEFAULT_AI_URL = "http://localhost:8003"
 HEALTH_TIMEOUT_SECONDS = 2.0
 
 
-def create_app(ingestion_url: str | None = None, analytics_url: str | None = None) -> FastAPI:
+def create_app(ingestion_url: str | None = None, analytics_url: str | None = None,
+               ai_url: str | None = None) -> FastAPI:
     """Build the gateway app.
 
     Args:
         ingestion_url: Base URL of Ingestion; defaults to INGESTION_URL or port 8001.
         analytics_url: Base URL of Analytics; defaults to ANALYTICS_URL or port 8002.
+        ai_url: Base URL of the AI service (spec 3); defaults to AI_URL or port 8003.
 
     Returns:
         The configured FastAPI application.
@@ -37,6 +40,7 @@ def create_app(ingestion_url: str | None = None, analytics_url: str | None = Non
     app.state.backends = Backends(
         ingestion=(ingestion_url or os.environ.get("INGESTION_URL", DEFAULT_INGESTION_URL)),
         analytics=(analytics_url or os.environ.get("ANALYTICS_URL", DEFAULT_ANALYTICS_URL)),
+        ai=(ai_url or os.environ.get("AI_URL", DEFAULT_AI_URL)),
     )
     # The UI runs on a different local port, so the browser needs CORS permission.
     app.add_middleware(

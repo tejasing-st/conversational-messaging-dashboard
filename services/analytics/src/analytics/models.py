@@ -322,3 +322,73 @@ class PathsView(BaseModel):
     paths: list[PathRow]
     steps: list[StepRow]
     caption: str
+
+
+# Scoring view models (spec 3; data-model.md).
+
+
+class BandSummary(BaseModel):
+    """Band counts and shares of answered calls for one agent group (FR-216)."""
+
+    label: str = Field(description="All agents, Human agents, AI agents or Type unknown")
+    answered: int
+    good: Figure
+    ok: Figure
+    poor: Figure
+    no_conversation: Figure
+    not_answered: int | None = Field(default=None, description="Only on All agents")
+
+
+class Disagreement(BaseModel):
+    """A call where the AI judge's band differs from the rule band (FR-219)."""
+
+    call_id: str
+    rule_band: str
+    judge_band: str
+    reason: str
+
+
+class JudgeFailure(BaseModel):
+    """A call the AI could not score, with the reason."""
+
+    call_id: str
+    reason: str
+
+
+class JudgeSection(BaseModel):
+    """The AI judge part of the Scoring page, built from the AI service's verdicts."""
+
+    available: bool = Field(description="False when AI is off or the AI service is unreachable")
+    message: str | None = Field(default=None, description="Plain text when not available")
+    has_run: bool = False
+    sample_size: int = 0
+    scored: int = 0
+    failed: int = 0
+    agreement: Figure | None = Field(
+        default=None, description="Agreeing ÷ calls the judge scored, with confidence"
+    )
+    disagreements: list[Disagreement] = Field(default_factory=list)
+    failures: list[JudgeFailure] = Field(default_factory=list)
+    note: str
+
+
+class ScoringView(BaseModel):
+    """Everything the Scoring page shows (spec 3 FR-215 to FR-221)."""
+
+    version_mode: VersionMode
+    has_data: bool = Field(description="False when no calls are loaded")
+    empty_message: str | None = None
+    conversations_loaded: bool
+    rules_text: str
+    summaries: list[BandSummary]
+    caption: str
+    judge: JudgeSection
+
+
+class JudgeSampleItem(BaseModel):
+    """One call in the AI judge sample (always the latest version; FR-218)."""
+
+    call_id: str
+    updated_at: str
+    rule_band: str
+    agent_type: str | None = Field(description='"human", "ai", or null when unknown')

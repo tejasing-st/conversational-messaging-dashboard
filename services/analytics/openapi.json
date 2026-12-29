@@ -259,6 +259,96 @@
         }
       }
     },
+    "/metrics/scoring": {
+      "get": {
+        "tags": [
+          "metrics"
+        ],
+        "summary": "Metrics Scoring",
+        "description": "Return the Scoring page: rule bands and the AI judge section (spec 3 FR-215 to FR-221).\n\nIf the AI service cannot be reached the answer is still 200 with judge.available false.",
+        "operationId": "metrics_scoring_metrics_scoring_get",
+        "parameters": [
+          {
+            "name": "version_mode",
+            "in": "query",
+            "required": true,
+            "schema": {
+              "$ref": "#/components/schemas/VersionMode",
+              "description": "latest = one version per call; all = every version"
+            },
+            "description": "latest = one version per call; all = every version"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ScoringView"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Invalid version_mode",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "502": {
+            "description": "Ingestion service unreachable",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/scoring/judge-sample": {
+      "get": {
+        "tags": [
+          "scoring"
+        ],
+        "summary": "Scoring Judge Sample",
+        "description": "Return the AI judge sample: 100 latest-version calls balanced by band (FR-218).\n\nRead by the AI service only; not exposed through the gateway.",
+        "operationId": "scoring_judge_sample_scoring_judge_sample_get",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {
+                    "$ref": "#/components/schemas/JudgeSampleItem"
+                  },
+                  "type": "array",
+                  "title": "Response Scoring Judge Sample Scoring Judge Sample Get"
+                }
+              }
+            }
+          },
+          "502": {
+            "description": "Ingestion service unreachable",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/calls/{call_id}/history": {
       "get": {
         "tags": [
@@ -534,6 +624,54 @@
         "title": "AgentsView",
         "description": "Everything the Agents page shows (spec 3 FR-207 to FR-209)."
       },
+      "BandSummary": {
+        "properties": {
+          "label": {
+            "type": "string",
+            "title": "Label",
+            "description": "All agents, Human agents, AI agents or Type unknown"
+          },
+          "answered": {
+            "type": "integer",
+            "title": "Answered"
+          },
+          "good": {
+            "$ref": "#/components/schemas/Figure"
+          },
+          "ok": {
+            "$ref": "#/components/schemas/Figure"
+          },
+          "poor": {
+            "$ref": "#/components/schemas/Figure"
+          },
+          "no_conversation": {
+            "$ref": "#/components/schemas/Figure"
+          },
+          "not_answered": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Not Answered",
+            "description": "Only on All agents"
+          }
+        },
+        "type": "object",
+        "required": [
+          "label",
+          "answered",
+          "good",
+          "ok",
+          "poor",
+          "no_conversation"
+        ],
+        "title": "BandSummary",
+        "description": "Band counts and shares of answered calls for one agent group (FR-216)."
+      },
       "CallHistory": {
         "properties": {
           "call_id": {
@@ -675,6 +813,35 @@
         "title": "DayCount",
         "description": "Calls started on one UTC date."
       },
+      "Disagreement": {
+        "properties": {
+          "call_id": {
+            "type": "string",
+            "title": "Call Id"
+          },
+          "rule_band": {
+            "type": "string",
+            "title": "Rule Band"
+          },
+          "judge_band": {
+            "type": "string",
+            "title": "Judge Band"
+          },
+          "reason": {
+            "type": "string",
+            "title": "Reason"
+          }
+        },
+        "type": "object",
+        "required": [
+          "call_id",
+          "rule_band",
+          "judge_band",
+          "reason"
+        ],
+        "title": "Disagreement",
+        "description": "A call where the AI judge's band differs from the rule band (FR-219)."
+      },
       "Figure": {
         "properties": {
           "value": {
@@ -768,6 +935,139 @@
         },
         "type": "object",
         "title": "HTTPValidationError"
+      },
+      "JudgeFailure": {
+        "properties": {
+          "call_id": {
+            "type": "string",
+            "title": "Call Id"
+          },
+          "reason": {
+            "type": "string",
+            "title": "Reason"
+          }
+        },
+        "type": "object",
+        "required": [
+          "call_id",
+          "reason"
+        ],
+        "title": "JudgeFailure",
+        "description": "A call the AI could not score, with the reason."
+      },
+      "JudgeSampleItem": {
+        "properties": {
+          "call_id": {
+            "type": "string",
+            "title": "Call Id"
+          },
+          "updated_at": {
+            "type": "string",
+            "title": "Updated At"
+          },
+          "rule_band": {
+            "type": "string",
+            "title": "Rule Band"
+          },
+          "agent_type": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Agent Type",
+            "description": "\"human\", \"ai\", or null when unknown"
+          }
+        },
+        "type": "object",
+        "required": [
+          "call_id",
+          "updated_at",
+          "rule_band",
+          "agent_type"
+        ],
+        "title": "JudgeSampleItem",
+        "description": "One call in the AI judge sample (always the latest version; FR-218)."
+      },
+      "JudgeSection": {
+        "properties": {
+          "available": {
+            "type": "boolean",
+            "title": "Available",
+            "description": "False when AI is off or the AI service is unreachable"
+          },
+          "message": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Message",
+            "description": "Plain text when not available"
+          },
+          "has_run": {
+            "type": "boolean",
+            "title": "Has Run",
+            "default": false
+          },
+          "sample_size": {
+            "type": "integer",
+            "title": "Sample Size",
+            "default": 0
+          },
+          "scored": {
+            "type": "integer",
+            "title": "Scored",
+            "default": 0
+          },
+          "failed": {
+            "type": "integer",
+            "title": "Failed",
+            "default": 0
+          },
+          "agreement": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/Figure"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Agreeing \u00f7 calls the judge scored, with confidence"
+          },
+          "disagreements": {
+            "items": {
+              "$ref": "#/components/schemas/Disagreement"
+            },
+            "type": "array",
+            "title": "Disagreements"
+          },
+          "failures": {
+            "items": {
+              "$ref": "#/components/schemas/JudgeFailure"
+            },
+            "type": "array",
+            "title": "Failures"
+          },
+          "note": {
+            "type": "string",
+            "title": "Note"
+          }
+        },
+        "type": "object",
+        "required": [
+          "available",
+          "note"
+        ],
+        "title": "JudgeSection",
+        "description": "The AI judge part of the Scoring page, built from the AI service's verdicts."
       },
       "LabeledCount": {
         "properties": {
@@ -1169,6 +1469,63 @@
         ],
         "title": "RowKind",
         "description": "What a spend table row stands for; drives its dash rules (data-model.md \"Row kinds\")."
+      },
+      "ScoringView": {
+        "properties": {
+          "version_mode": {
+            "$ref": "#/components/schemas/VersionMode"
+          },
+          "has_data": {
+            "type": "boolean",
+            "title": "Has Data",
+            "description": "False when no calls are loaded"
+          },
+          "empty_message": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Empty Message"
+          },
+          "conversations_loaded": {
+            "type": "boolean",
+            "title": "Conversations Loaded"
+          },
+          "rules_text": {
+            "type": "string",
+            "title": "Rules Text"
+          },
+          "summaries": {
+            "items": {
+              "$ref": "#/components/schemas/BandSummary"
+            },
+            "type": "array",
+            "title": "Summaries"
+          },
+          "caption": {
+            "type": "string",
+            "title": "Caption"
+          },
+          "judge": {
+            "$ref": "#/components/schemas/JudgeSection"
+          }
+        },
+        "type": "object",
+        "required": [
+          "version_mode",
+          "has_data",
+          "conversations_loaded",
+          "rules_text",
+          "summaries",
+          "caption",
+          "judge"
+        ],
+        "title": "ScoringView",
+        "description": "Everything the Scoring page shows (spec 3 FR-215 to FR-221)."
       },
       "SpendRow": {
         "properties": {

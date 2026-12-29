@@ -1,0 +1,74 @@
+"""Response models for the AI service (spec 3 data-model.md "Response shapes (AI service)")."""
+
+from typing import Any
+
+from pydantic import BaseModel, Field
+
+
+class Problem(BaseModel):
+    """Shared error shape for all services."""
+
+    message: str
+    details: dict[str, Any] | None = None
+
+
+class AiStatus(BaseModel):
+    """Whether AI is on and how much has been spent. Never includes the key."""
+
+    ai_enabled: bool = Field(description="True when a Claude key is configured")
+    model: str
+    judge_spend_usd: float
+    judge_limit_usd: float
+    total_spend_usd: float = Field(description="Spend logged by the app plus the offset")
+    project_cap_usd: float
+    limit_reached: bool = Field(description="Judge limit or project cap reached")
+    message: str | None = None
+
+
+class Verdict(BaseModel):
+    """A stored judge verdict for one call in the current sample."""
+
+    call_id: str
+    updated_at: str
+    rule_band: str
+    status: str = Field(description='"scored" or "failed"')
+    judge_band: str | None = None
+    reason: str
+
+
+class JudgeSummary(BaseModel):
+    """Stored verdicts for the current sample; Analytics works out the agreement rate."""
+
+    ai_enabled: bool
+    has_run: bool
+    sample_size: int
+    verdicts: list[Verdict]
+    judge_spend_usd: float
+    judge_limit_usd: float
+    message: str | None = None
+
+
+class JudgeRunResult(BaseModel):
+    """Result of one judge run."""
+
+    scored_now: int
+    skipped_cached: int
+    failed_now: int
+    run_cost_usd: float = Field(description="0 when every call was already judged")
+    judge_spend_usd: float
+    judge_limit_usd: float
+    limit_reached: bool
+    message: str | None = None
+
+
+class CostLogEntry(BaseModel):
+    """One logged AI call."""
+
+    id: int
+    at: str
+    model: str
+    purpose: str = Field(description='"judge" or "rewrite"')
+    input_tokens: int
+    output_tokens: int
+    cost_usd: float
+    call_id: str | None = None

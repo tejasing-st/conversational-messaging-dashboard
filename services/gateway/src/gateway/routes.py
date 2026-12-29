@@ -17,6 +17,7 @@ router = APIRouter()
 
 READ_TIMEOUT_SECONDS = 10.0
 UPLOAD_TIMEOUT_SECONDS = 60.0
+JUDGE_TIMEOUT_SECONDS = 240.0
 UNAVAILABLE_MESSAGE = "The dashboard can't reach the data right now. Please try again in a minute."
 
 # Headers that describe the original connection and must not be copied across.
@@ -29,6 +30,7 @@ class Backends:
 
     ingestion: str
     analytics: str
+    ai: str
 
     def as_dict(self) -> dict[str, str]:
         """Return the backend URLs keyed by service name.
@@ -131,6 +133,39 @@ async def metrics_paths(request: Request) -> Response:
     return await forward(
         request, f"{backends.analytics}/metrics/paths", READ_TIMEOUT_SECONDS, "Analytics"
     )
+
+
+@router.get("/api/metrics/scoring", tags=["metrics"])
+async def metrics_scoring(request: Request) -> Response:
+    """Forward a Scoring page request to Analytics (10-second timeout), unchanged (spec 3).
+
+    The documented contract for this route is copied from Analytics by `make openapi`.
+    """
+    backends: Backends = request.app.state.backends
+    return await forward(
+        request, f"{backends.analytics}/metrics/scoring", READ_TIMEOUT_SECONDS, "Analytics"
+    )
+
+
+@router.get("/api/ai/status", tags=["ai"])
+async def ai_status(request: Request) -> Response:
+    """Forward an AI status request to the AI service (10-second timeout), unchanged (spec 3).
+
+    The documented contract for this route is copied from the AI service by `make openapi`.
+    """
+    backends: Backends = request.app.state.backends
+    return await forward(request, f"{backends.ai}/ai/status", READ_TIMEOUT_SECONDS, "AI")
+
+
+@router.post("/api/ai/judge-runs", tags=["ai"])
+async def ai_judge_runs(request: Request) -> Response:
+    """Forward a judge run to the AI service (240-second timeout), unchanged (spec 3).
+
+    The run judges up to 100 calls, so it gets a longer timeout than reads. The documented
+    contract for this route is copied from the AI service by `make openapi`.
+    """
+    backends: Backends = request.app.state.backends
+    return await forward(request, f"{backends.ai}/ai/judge-runs", JUDGE_TIMEOUT_SECONDS, "AI")
 
 
 @router.get("/api/calls/{call_id:path}/history", tags=["calls"])

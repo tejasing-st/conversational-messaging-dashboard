@@ -14,9 +14,12 @@ from analytics.history import build_history
 from analytics.ingestion_client import IngestionClient, IngestionUnavailable
 from analytics.metrics import compute_summary
 from analytics.paths import compute_paths_view
+from analytics.scoring import compute_scoring_view, judge_sample
 from analytics.models import (
     AgentsView,
     AgentTypeFilter,
+    JudgeSampleItem,
+    ScoringView,
     PathsView,
     CallHistory,
     MetricsSummary,
@@ -147,6 +150,57 @@ async def metrics_paths(
     except IngestionUnavailable as error:
         raise ProblemError(502, str(error), {"service": "Ingestion"}) from error
     return compute_paths_view(calls, conversations, agents, version_mode, agent_type)
+
+
+@router.get(
+    "/metrics/scoring",
+    response_model=ScoringView,
+    responses={
+        422: {"model": Problem, "description": "Invalid version_mode"},
+        502: {"model": Problem, "description": "Ingestion service unreachable"},
+    },
+    tags=["metrics"],
+)
+async def metrics_scoring(
+    request: Request,
+    version_mode: VersionMode = Query(
+        ..., description="latest = one version per call; all = every version"
+    ),
+) -> ScoringView:
+    """Return the Scoring page: rule bands and the AI judge section (spec 3 FR-215 to FR-221).
+
+    If the AI service cannot be reached the answer is still 200 with judge.available false.
+    """
+    client = _ingestion(request)
+    try:
+        calls, conversations, agents, summary = await asyncio.gather(
+            client.fetch_call_versions(), client.fetch_conversations(), client.fetch_agents(),
+            request.app.state.ai.fetch_judge_summary(),
+        )
+    except IngestionUnavailable as error:
+        raise ProblemError(502, str(error), {"service": "Ingestion"}) from error
+    return compute_scoring_view(calls, conversations, agents, version_mode, summary)
+
+
+@router.get(
+    "/scoring/judge-sample",
+    response_model=list[JudgeSampleItem],
+    responses={502: {"model": Problem, "description": "Ingestion service unreachable"}},
+    tags=["scoring"],
+)
+async def scoring_judge_sample(request: Request) -> list[JudgeSampleItem]:
+    """Return the AI judge sample: 100 latest-version calls balanced by band (FR-218).
+
+    Read by the AI service only; not exposed through the gateway.
+    """
+    client = _ingestion(request)
+    try:
+        calls, conversations, agents = await asyncio.gather(
+            client.fetch_call_versions(), client.fetch_conversations(), client.fetch_agents(),
+        )
+    except IngestionUnavailable as error:
+        raise ProblemError(502, str(error), {"service": "Ingestion"}) from error
+    return judge_sample(calls, conversations, agents)
 
 
 @router.get(
