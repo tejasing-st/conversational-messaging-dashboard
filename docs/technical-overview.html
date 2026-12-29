@@ -1,0 +1,306 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Call dashboard technical design</title>
+<meta name="claude:search" content="Technical design of an inbound call performance dashboard: four REST microservices, a thin React UI and an optional Claude-backed AI service with a hard spend cap. Covers architecture and rejected alternatives, data model and freshness, messy data rules, failure modes, testing, scaling and AI cost. Reads like an architecture decision record with diagrams and tables.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Libre+Caslon+Text:wght@400;700&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light dark;
+--bg:light-dark(#ffffff,#0d1716);--ink:light-dark(#14201f,#e6efed);--soft:light-dark(#4a5a58,#a3b5b2);
+--lead:light-dark(#0f766e,#4fd1c0);--panel:light-dark(#eef6f5,#13221f);--line:light-dark(#d3e2df,#24403b);
+--ai:light-dark(#c2185b,#ff7aa8);--aip:light-dark(#fdeef4,#2a1520);--band:light-dark(#0f3d3a,#081110)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.6 Inter,system-ui,sans-serif;overflow-x:clip}
+h1,h2,h3{font-family:"Libre Caslon Text",Georgia,serif;line-height:1.1;margin:0 0 .5em}
+h1{font-size:clamp(32px,5vw,50px)}h2{font-size:clamp(26px,3.4vw,36px)}h3{font-size:19px;font-family:Inter,sans-serif;font-weight:700}
+p{max-width:70ch;margin:0 0 1em}
+a{color:var(--lead)}
+.band{padding-block:clamp(28px,4vw,60px);padding-inline:max(5vw,16px)}
+.wrap{max-width:1240px;margin:0 auto}
+.hero{background:var(--band);color:#e9f5f3}
+.hero p{color:#bfd9d5;font-size:18px}
+.hero .lede{max-width:62ch}
+.figs{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:1px;background:#2a5a55;margin-top:28px;border:1px solid #2a5a55}
+.figs div{background:var(--band);padding:16px}
+.figs b{display:block;font:700 30px/1.1 "Libre Caslon Text",serif;color:#fff}
+.figs span{font-size:14px;color:#a9cdc8}
+nav{position:sticky;top:0;z-index:5;background:var(--bg);border-bottom:1px solid var(--line)}
+nav .scroll{display:flex;gap:4px;max-width:1240px;margin:0 auto;padding:6px max(5vw,16px)}
+nav a{flex:none;padding:10px 12px;border-radius:6px;text-decoration:none;color:var(--soft);font-weight:500;font-size:15px}
+nav a:hover,nav a:focus-visible{background:var(--panel);color:var(--ink)}
+.scroll,pre{overflow-x:auto}
+section{border-bottom:1px solid var(--line)}
+.alt{background:var(--panel)}
+figure{margin:0}
+figcaption{color:var(--soft);font-size:14px;margin-top:10px;max-width:80ch}
+.dia{overflow-x:auto}
+.dia svg{display:block;width:100%;min-width:760px;height:auto;color:var(--ink)}
+.grid2{display:grid;grid-template-columns:repeat(auto-fit,minmax(300px,1fr));gap:28px}
+.grid3{display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:20px}
+.card{background:var(--bg);border:1px solid var(--line);border-radius:10px;padding:18px}
+.alt .card{background:var(--bg)}
+.card p{font-size:15px;margin:0}
+.card h3{margin-bottom:6px}
+.tag{display:inline-block;font-size:13px;font-weight:600;padding:2px 8px;border-radius:99px;background:var(--panel);color:var(--lead);margin-bottom:8px}
+.tag.ai{background:var(--aip);color:var(--ai)}
+table{border-collapse:collapse;width:100%;font-size:15px}
+th,td{text-align:left;padding:10px 12px;border-bottom:1px solid var(--line);vertical-align:top}
+th{font-weight:600;color:var(--soft);font-size:14px}
+td.num,th.num{text-align:right;font-variant-numeric:tabular-nums}
+ol.steps{list-style:none;padding:0;margin:0;counter-reset:s;display:grid;gap:10px}
+ol.steps li{counter-increment:s;display:grid;grid-template-columns:36px 1fr;gap:12px;align-items:start}
+ol.steps li::before{content:counter(s);display:grid;place-items:center;width:30px;height:30px;border-radius:50%;background:var(--lead);color:var(--bg);font-weight:700;font-size:14px}
+.bars{display:grid;gap:10px;margin-top:10px}
+.bar{display:grid;grid-template-columns:minmax(120px,170px) 1fr 64px;gap:12px;align-items:center;font-size:15px}
+.bar i{display:block;height:18px;border-radius:3px;background:var(--lead)}
+.bar b{text-align:right;font-variant-numeric:tabular-nums}
+.cap{height:26px;border-radius:4px;background:var(--line);position:relative;margin:12px 0 6px}
+.cap i{position:absolute;inset:0 auto 0 0;background:var(--ai);border-radius:4px;min-width:3px}
+.risk{border-left:4px solid var(--ai);background:var(--aip);padding:14px 16px;border-radius:0 8px 8px 0;margin-bottom:12px}
+.risk b{color:var(--ai)}
+code{font-size:.9em;background:var(--panel);padding:1px 5px;border-radius:4px;overflow-wrap:anywhere}
+.small{font-size:14px;color:var(--soft)}
+@media(max-width:600px){table{font-size:13px}.stack thead{display:none}.stack tr{display:grid;padding-block:10px}.stack td{display:flow-root;border:0;padding:3px 0;padding-inline-start:8em;text-align:start}.stack td::before{content:attr(data-l);float:inline-start;width:7.5em;margin-inline-start:-8em;white-space:normal;color:var(--soft)}.stack td:empty{display:none}.bar{grid-template-columns:110px 1fr 56px}}
+@media(min-width:900px){html{scroll-padding-top:64px}}
+</style>
+<script>new MutationObserver(()=>{for(const c of document.querySelectorAll('.stack td:not([data-l])')){let i=0,p=c;while(p=p.previousElementSibling)i+=p.colSpan;c.dataset.l=c.closest('table').rows[0].cells[i]?.textContent||''}}).observe(document,{childList:true,subtree:true})</script>
+</head>
+<body>
+
+<header class="band hero"><div class="wrap">
+  <h1>Every figure is computed once, by one service, and AI only ever picks from a list</h1>
+  <p class="lede">An inbound call performance dashboard for marketers: upload call, campaign and location CSVs, then see answer rates, outcomes, spend efficiency, human vs AI agents, conversation paths and call scores. Four FastAPI services and a thin React UI. Claude is optional, logged on every call and stopped by a hard $250 cap.</p>
+  <div class="figs">
+    <div><b>4 + 1</b><span>REST services + React UI</span></div>
+    <div><b>9</b><span>pages, all usable with no key</span></div>
+    <div><b>1,083</b><span>automated tests, none call the model</span></div>
+    <div><b>$1.61</b><span>total AI spend of a $250 cap</span></div>
+    <div><b>5,411</b><span>sample rows, 5,000 calls, 60 days</span></div>
+  </div>
+</div></header>
+
+<nav aria-label="Sections"><div class="scroll">
+  <a href="#architecture">Architecture</a><a href="#decisions">Decisions</a><a href="#data">Data</a><a href="#ai">AI and cost</a><a href="#failure">Failure modes</a><a href="#testing">Testing</a><a href="#scale">Scaling</a><a href="#next">Next steps</a>
+</div></nav>
+
+<section class="band" id="architecture"><div class="wrap">
+  <h2>The UI talks to one gateway; each service owns its own data</h2>
+  <p>The browser never reaches a service directly. The gateway forwards requests unchanged with per-route timeouts and turns any downstream failure into one error shape. Ingestion is the only owner of uploaded data. Analytics owns every metric definition but stores nothing. The AI service is the only holder of the Claude key and the only writer of the cost log.</p>
+  <figure class="dia">
+    <svg viewBox="0 0 1200 600" role="img" aria-label="The React UI calls the gateway, which forwards to Ingestion, Analytics and the optional AI service. Analytics reads from Ingestion. AI asks Analytics for query answers and page figures, reads calls from Ingestion, and alone calls Claude.">
+      <defs>
+        <marker id="m" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="8" markerHeight="8" orient="auto-start-reverse"><path d="M0,0L10,5L0,10z" fill="currentColor"/></marker>
+        <marker id="mai" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="8" markerHeight="8" orient="auto-start-reverse"><path d="M0,0L10,5L0,10z" fill="var(--ai)"/></marker>
+      </defs>
+      <g font-family="Inter,sans-serif" fill="currentColor" font-size="13">
+        <rect x="430" y="10" width="340" height="64" rx="10" fill="var(--panel)" stroke="var(--lead)" stroke-width="2"/>
+        <text x="600" y="38" text-anchor="middle" font-size="17" font-weight="700">React UI :5173</text>
+        <text x="600" y="60" text-anchor="middle" fill="var(--soft)">types generated from OpenAPI</text>
+        <line x1="600" y1="74" x2="600" y2="118" stroke="currentColor" stroke-width="2" marker-end="url(#m)"/>
+        <text x="612" y="100" fill="var(--soft)">REST / JSON</text>
+
+        <rect x="350" y="120" width="500" height="66" rx="10" fill="var(--panel)" stroke="currentColor" stroke-width="2"/>
+        <text x="600" y="148" text-anchor="middle" font-size="17" font-weight="700">Gateway :8000</text>
+        <text x="600" y="170" text-anchor="middle" fill="var(--soft)">forwards unchanged · 422 bad input · 502 service down</text>
+
+        <path d="M410,186V210H170V268" fill="none" stroke="currentColor" stroke-width="2" marker-end="url(#m)"/>
+        <text x="180" y="236">uploads · 60 s</text>
+        <line x1="600" y1="186" x2="600" y2="268" stroke="currentColor" stroke-width="2" marker-end="url(#m)"/>
+        <text x="612" y="236">metrics, query, history · 10 s</text>
+        <path d="M790,186V210H1030V268" fill="none" stroke="var(--ai)" stroke-width="2" marker-end="url(#mai)"/>
+        <text x="850" y="236">AI 10 s / 60 s / judge 240 s</text>
+
+        <rect x="40" y="270" width="260" height="120" rx="10" fill="var(--bg)" stroke="currentColor" stroke-width="2"/>
+        <text x="170" y="298" text-anchor="middle" font-size="17" font-weight="700">Ingestion :8001</text>
+        <text x="60" y="324">row checks, all-or-nothing files</text>
+        <text x="60" y="346">every call version kept</text>
+        <text x="60" y="368">upload ID = data state</text>
+
+        <rect x="470" y="270" width="260" height="120" rx="10" fill="var(--bg)" stroke="currentColor" stroke-width="2"/>
+        <text x="600" y="298" text-anchor="middle" font-size="17" font-weight="700">Analytics :8002</text>
+        <text x="490" y="324">every metric definition</text>
+        <text x="490" y="346">query engine, allowed list</text>
+        <text x="490" y="368" font-weight="700">stores nothing</text>
+
+        <rect x="900" y="270" width="260" height="120" rx="10" fill="var(--aip)" stroke="var(--ai)" stroke-width="2"/>
+        <text x="1030" y="298" text-anchor="middle" font-size="17" font-weight="700">AI :8003 (optional)</text>
+        <text x="920" y="324">only holder of the key</text>
+        <text x="920" y="346">saved answers, cost log</text>
+        <text x="920" y="368" font-weight="700">$250 cap · judge $15</text>
+
+        <line x1="468" y1="320" x2="304" y2="320" stroke="currentColor" stroke-width="2" marker-end="url(#m)"/>
+        <text x="386" y="310" text-anchor="middle" font-size="12">reads all rows</text>
+        <line x1="898" y1="314" x2="734" y2="314" stroke="var(--ai)" stroke-width="2" marker-end="url(#mai)"/>
+        <text x="816" y="304" text-anchor="middle" font-size="12">options, POST /query, figures</text>
+        <line x1="734" y1="352" x2="898" y2="352" stroke="currentColor" stroke-width="2" marker-end="url(#m)"/>
+        <text x="816" y="372" text-anchor="middle" font-size="12">reads judge verdicts</text>
+
+        <path d="M1010,390V430H250V394" fill="none" stroke="var(--ai)" stroke-width="2" stroke-dasharray="6 4" marker-end="url(#mai)"/>
+        <text x="630" y="422" text-anchor="middle" font-size="12">calls, conversations, data state</text>
+
+        <ellipse cx="130" cy="486" rx="70" ry="12" fill="var(--panel)" stroke="currentColor" stroke-width="2"/>
+        <path d="M60,486V536A70,12 0 0 0 200,536V486" fill="var(--panel)" stroke="currentColor" stroke-width="2"/>
+        <text x="130" y="522" text-anchor="middle">ingestion.db</text>
+        <line x1="130" y1="390" x2="130" y2="470" stroke="currentColor" stroke-width="2" marker-end="url(#m)"/>
+
+        <ellipse cx="960" cy="486" rx="70" ry="12" fill="var(--aip)" stroke="var(--ai)" stroke-width="2"/>
+        <path d="M890,486V536A70,12 0 0 0 1030,536V486" fill="var(--aip)" stroke="var(--ai)" stroke-width="2"/>
+        <text x="960" y="522" text-anchor="middle">ai.db</text>
+        <line x1="960" y1="390" x2="960" y2="470" stroke="var(--ai)" stroke-width="2" marker-end="url(#mai)"/>
+
+        <rect x="1056" y="476" width="120" height="62" rx="8" fill="var(--bg)" stroke="var(--ai)" stroke-width="2" stroke-dasharray="5 4"/>
+        <text x="1116" y="502" text-anchor="middle" font-weight="700">Claude API</text>
+        <text x="1116" y="522" text-anchor="middle" fill="var(--soft)" font-size="12">sonnet-5-6</text>
+        <line x1="1116" y1="390" x2="1116" y2="472" stroke="var(--ai)" stroke-width="2" marker-end="url(#mai)"/>
+        <text x="40" y="584" fill="var(--soft)">Pink marks AI paths. Without a key the AI service answers "off" and every other page still works.</text>
+      </g>
+    </svg>
+    <figcaption>Container view. Services talk only over REST and never import each other's code. SQLite files are per service: Ingestion's holds the uploads, the AI service's holds verdicts, saved answers and the cost log.</figcaption>
+  </figure>
+
+  <h3 style="margin-top:36px">How "Ask a question" flows</h3>
+  <p>The model never writes a number. It turns the marketer's sentence into a structured question chosen from an allowed list, and Analytics computes the answer with the same code the dashboard uses.</p>
+  <ol class="steps">
+    <li><span>UI posts the question and version mode to <code>/api/ai/questions</code>; the gateway forwards it to the AI service.</span></li>
+    <li><span>AI service fetches the allowed list from Analytics <code>GET /query/options</code>: 19 metrics, 9 groupings, filters, known names, date range.</span></li>
+    <li><span>Claude picks metric, group-by, filters, sort and dates. Write-style questions come back unsupported.</span></li>
+    <li><span>AI service checks every name, suggesting up to 3 close matches for unknown ones, then calls Analytics <code>POST /query</code>.</span></li>
+    <li><span>UI shows the answer and the reading as dropdowns. Changing a dropdown calls <code>POST /query</code> directly, with no AI call and no key needed.</span></li>
+  </ol>
+</div></section>
+
+<section class="band alt" id="decisions"><div class="wrap">
+  <h2>Decisions, and what was turned down</h2>
+  <div class="scroll"><table class="stack">
+    <thead><tr><th>Decision</th><th>Why</th><th>Rejected alternative</th></tr></thead>
+    <tbody>
+      <tr><td>Ingestion owns all data; Analytics reads it over REST each request</td><td>One copy of the truth; names joined at request time update after any upload</td><td>Analytics keeping a pushed copy (two stores to sync); one combined data service (weaker separation)</td></tr>
+      <tr><td>Real gateway service</td><td>Same behaviour in dev and demo; one place for timeouts and error shape</td><td>Vite dev proxy (dev-only)</td></tr>
+      <tr><td>Separate AI service with its own SQLite</td><td>Keeps the key and the spend log in one place; Analytics stays stateless and secret-free</td><td>AI inside Analytics (needs storage and key); inside Ingestion (mixes uploads with spend)</td></tr>
+      <tr><td>Query engine in Analytics, model only picks</td><td>Every figure uses one definition; AI and no-key dropdowns can't disagree</td><td>Computing answers in the AI service (duplicated metric code)</td></tr>
+      <tr><td>AI service orchestrates question → query</td><td>One round trip; UI stays a renderer</td><td>UI chaining AI then Analytics (orchestration in UI, half-finished answers on failure)</td></tr>
+      <tr><td>Saved AI answers keyed on upload ID</td><td>Repeats cost $0; any new upload invalidates them</td><td>Hash of the data (full read every request)</td></tr>
+      <tr><td>Takeaways checked against figures fetched server-side</td><td>The check can't be fooled by what the browser sends</td><td>UI sends the figures it shows</td></tr>
+      <tr><td>Spend estimate = daily budget × days in data</td><td>No spend file exists; simple and explainable</td><td>Days with calls per campaign; a date picker</td></tr>
+      <tr><td>Recompute on every request, no cache</td><td>~5,400 rows; fewer moving parts</td><td>Cache keyed on a data-version number</td></tr>
+      <tr><td>Types generated from the gateway's OpenAPI</td><td>UI and API can't drift silently</td><td>Hand-typed models plus a drift test; heavier generators</td></tr>
+      <tr><td>Sonnet 5.6 for every AI feature (owner choice)</td><td>Quality on reading questions and judging transcripts at low cost</td><td>Haiku 5.5 (cheaper; owner declined)</td></tr>
+    </tbody>
+  </table></div>
+</div></section>
+
+<section class="band" id="data"><div class="wrap">
+  <h2>Every call version is kept; dirty rows are skipped with a reason, never silently</h2>
+  <div class="grid2">
+    <div>
+      <h3>Data model</h3>
+      <p>Ingestion stores <code>call_versions</code> keyed by <code>call_id</code> + <code>updated_at</code>, plus <code>campaigns</code>, <code>locations</code>, <code>conversations</code> (steps, objection flag, transcript), <code>agents</code>, <code>uploads</code> and <code>upload_issues</code>. Pages show the latest version of each call by default (5,000) or all versions (5,411).</p>
+      <h3>Freshness</h3>
+      <p>No cache and no copies: every page recomputes from Ingestion, so a finished upload shows on the next request. The latest upload's ID is the "data state"; saved AI answers include it, so they go stale exactly when data changes.</p>
+    </div>
+    <div>
+      <h3>Messy data rules</h3>
+      <ol class="steps">
+        <li><span>Whole file rejected (nothing changes): not CSV, header only, or missing columns, which are named.</span></li>
+        <li><span>Bad rows skipped with spreadsheet line number and plain reason; first 100 returned, all counted.</span></li>
+        <li><span>Odd but usable rows load with a warning: booked without revenue, unknown campaign or location.</span></li>
+        <li><span>Case-insensitive allowed values; timestamps without zone read as UTC; exact repeats ignored on merge.</span></li>
+        <li><span>Each upload is one transaction. "Not qualified" calls are never dropped from any count.</span></li>
+      </ol>
+    </div>
+  </div>
+</div></section>
+
+<section class="band alt" id="ai"><div class="wrap">
+  <h2>AI cost $1.61 so far, and cannot pass $250</h2>
+  <div class="grid2">
+    <div>
+      <p>Before each call the AI service reserves a worst-case cost under a lock (input estimated at text length × 1.3, plus full <code>max_tokens</code>). The call runs only if logged spend + outside spend + open reservations stays under the cap. Afterwards the real usage replaces the reservation. The judge has its own $15 limit.</p>
+      <div class="cap" aria-label="$1.61 of $250 used"><i style="width:.64%"></i></div>
+      <p class="small">$1.61 used of $250 · $248.39 left · 265 calls on claude-sonnet-5-6</p>
+      <h3>What the model sees</h3>
+      <p>Only what the feature needs. Questions: the text (500 character limit) and the allowed list. Takeaways: named page figures; every number in a takeaway must match one, or it is dropped. Summaries: transcript and call details; caller hash and tracking number are never sent.</p>
+    </div>
+    <div>
+      <h3>Spend by purpose</h3>
+      <div class="bars" id="bars"></div>
+      <p class="small" style="margin-top:14px">From the app's own cost log, 2026-12-29. Transcript rewrite was a one-off to make 132 sample transcripts realistic.</p>
+      <h3 style="margin-top:20px">How the build used AI</h3>
+      <p>Built with Claude Code and GitHub Spec Kit: constitution, then specify, clarify, plan, tasks, analyze and implement for four specs. Output was verified by test-first development, a 20-question regression set for question reading (19/20), quickstart scenarios run against the live app, and browser end-to-end checks.</p>
+    </div>
+  </div>
+</div></section>
+
+<section class="band" id="failure"><div class="wrap">
+  <h2>Failures degrade to a clear message, never a blank page</h2>
+  <div class="scroll"><table class="stack">
+    <thead><tr><th>What fails</th><th>What the user sees</th><th>How it's handled</th></tr></thead>
+    <tbody>
+      <tr><td>A service is down or slow</td><td>Plain message naming it, with Try again</td><td>Gateway per-route timeouts, 502 in one error shape</td></tr>
+      <tr><td>No Claude key</td><td>"AI questions are off. Add a Claude key…"</td><td>AI routes answer 409; dropdowns and every core page still work</td></tr>
+      <tr><td>Spend cap reached</td><td>"AI spend has reached the $250 cap."</td><td>Reservation check before every call</td></tr>
+      <tr><td>Model refuses, cuts off or returns bad format</td><td>Judge row marked failed with reason; takeaways "unchecked"</td><td>Not saved; retried next run</td></tr>
+      <tr><td>Model invents a number</td><td>That takeaway is not shown</td><td>Every number checked against fetched figures</td></tr>
+      <tr><td>Unknown campaign in a question</td><td>"No campaign called…" plus closest names</td><td>Name check after the model's pick</td></tr>
+      <tr><td>Bad upload</td><td>Line numbers and reasons</td><td>Row checks; whole-file rejects roll back</td></tr>
+    </tbody>
+  </table></div>
+  <h3 style="margin-top:28px">Known issues found in end-to-end testing</h3>
+  <div class="risk"><b>Scoring run-cost line disappears.</b> After an AI judge run, the page reloads its view and unmounts the panel holding "Run cost: $X". Fix: keep the old view while reloading.</div>
+  <div class="risk"><b>Ask reading says "all dates"</b> when date filters are set but no calls match. Fix: show the requested range when no period is found.</div>
+</div></section>
+
+<section class="band alt" id="testing"><div class="wrap">
+  <h2>1,083 tests, written first, and none touch the real model</h2>
+  <div class="bars" id="tests"></div>
+  <div class="grid3" style="margin-top:28px">
+    <div class="card"><span class="tag">/test-unit</span><h3>Unit</h3><p>Per service: rules, metrics, guards, parsing, with a fake model client.</p></div>
+    <div class="card"><span class="tag">/test-api</span><h3>API and contract</h3><p>Endpoints against OpenAPI. <code>live</code> adds 20 checks against the running app's sample figures.</p></div>
+    <div class="card"><span class="tag">/test-ui</span><h3>UI</h3><p>Vitest component tests, type check, production build.</p></div>
+    <div class="card"><span class="tag ai">/test-e-e</span><h3>Browser end to end</h3><p>Quickstart scenarios driven in Chrome: upload, dashboard, spend, agents, paths, scoring, ask, AI spend, takeaways, bad uploads. Paid AI only with <code>paid</code>.</p></div>
+  </div>
+</div></section>
+
+<section class="band" id="scale"><div class="wrap">
+  <h2>Sized for one team's data today; the seams for scale are already in place</h2>
+  <div class="grid2">
+    <div>
+      <h3>Today</h3>
+      <p>5,411 rows recompute in well under a second per page. Each request reads all rows from Ingestion; that is the first thing to break, around hundreds of thousands of rows.</p>
+    </div>
+    <div>
+      <h3>Path to scale</h3>
+      <ol class="steps">
+        <li><span>Move Ingestion to Postgres and push filters and latest-version selection into SQL.</span></li>
+        <li><span>Cache Analytics results keyed on the data state that already exists.</span></li>
+        <li><span>Run AI judge jobs on a queue; batch API for bulk scoring.</span></li>
+        <li><span>Add auth and per-tenant data at the gateway.</span></li>
+      </ol>
+    </div>
+  </div>
+</div></section>
+
+<section class="band alt" id="next"><div class="wrap">
+  <h2>Next steps</h2>
+  <div class="grid3">
+    <div class="card"><h3>Fix the two UI bugs</h3><p>Scoring run cost line and the Ask "all dates" wording.</p></div>
+    <div class="card"><h3>Real spend data</h3><p>Accept an ad-spend file to replace the budget × days estimate.</p></div>
+    <div class="card"><h3>Persistence and auth</h3><p>Postgres, login, per-account data before anyone else uses it.</p></div>
+  </div>
+  <p class="small" style="margin-top:24px">Source: the project repository (README, specs 001–004, service READMEs, cost log).</p>
+</div></section>
+
+<script>
+{
+  const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+  const draw=(id,rows,fmt)=>{const max=Math.max(...rows.map(r=>r[1]));document.getElementById(id).innerHTML=rows.map(([k,v])=>`<div class="bar"><span>${esc(k)}</span><i style="width:${(v/max*100).toFixed(1)}%"></i><b>${fmt(v)}</b></div>`).join('')};
+  draw('bars',[['Transcript rewrite',0.86],['AI judge',0.33],['Questions',0.21],['AI takeaways',0.20],['Call summaries',0.01]],v=>'$'+v.toFixed(2));
+  draw('tests',[['Frontend',376],['Analytics',364],['AI',150],['Ingestion',133],['Gateway',60]],v=>v.toLocaleString());
+}
+</script>
+</body>
+</html>

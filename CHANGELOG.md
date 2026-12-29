@@ -10,6 +10,20 @@ its entries are grouped by those steps. Implementation entries are grouped by us
 the order they were built. Specs live under [`specs/`](specs/). Version numbers count specs;
 they are not git tags.
 
+## [Unreleased]
+
+### Changed
+
+- The navigation bar puts **Upload data** at the right end, after AI spend. The app still opens
+  on the Upload page.
+
+### Added
+
+- Architecture diagram ([docs/architecture.svg](docs/architecture.svg), PNG copy) in the README.
+- Technical overview page ([docs/technical-overview.html](docs/technical-overview.html)): architecture
+  and rejected alternatives, data model and freshness, messy data, failure modes, testing,
+  scaling and AI cost.
+
 ## [0.4.0] - 2026-12-29 — Spec 004: AI questions, spend and insights (F10–F12)
 
 Spec: [specs/004-ai-questions-insights](specs/004-ai-questions-insights/spec.md)

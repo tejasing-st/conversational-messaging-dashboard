@@ -25,3 +25,37 @@ coverage/
 
 # TypeScript build cache
 *.tsbuildinfo
+
+# Secrets: any env file except the committed example
+.env.*
+!.env.example
+*.pem
+*.key
+
+# Local service data (SQLite files and anything else written at run time)
+services/*/data/
+*.sqlite
+*.sqlite3
+*.db-journal
+
+# Python tool caches and coverage
+.ruff_cache/
+.mypy_cache/
+.coverage
+.coverage.*
+htmlcov/
+
+# Frontend caches
+frontend/.vite/
+.eslintcache
+
+# Claude Code per-user settings
+.claude/settings.local.json
+
+# Editors and OS
+.idea/
+.vscode/
+Thumbs.db
+
+# Private assessment documents (kept outside the repository; never commit)
+*.pdf

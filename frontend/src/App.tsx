@@ -1,6 +1,6 @@
 /**
- * App shell: page title plus navigation between Upload, Dashboard, Ask a question, Spend, Agents,
- * Paths, Scoring, Call History and AI spend.
+ * App shell: page title plus navigation between Dashboard, Ask a question, Spend, Agents, Paths,
+ * Scoring, Call History and AI spend, with Upload data at the right end of the bar.
  */
 import { useState } from "react";
 import UploadPage from "./pages/UploadPage";
@@ -17,7 +17,6 @@ import AiSpendPage from "./pages/AiSpendPage";
 type PageKey = "upload" | "dashboard" | "ask" | "spend" | "agents" | "paths" | "scoring" | "history" | "ai-spend";
 
 const PAGES: { key: PageKey; label: string }[] = [
-  { key: "upload", label: "Upload data" },
   { key: "dashboard", label: "Dashboard" },
   { key: "ask", label: "Ask a question" },
   { key: "spend", label: "Spend" },
@@ -26,6 +25,7 @@ const PAGES: { key: PageKey; label: string }[] = [
   { key: "scoring", label: "Scoring" },
   { key: "history", label: "Call history" },
   { key: "ai-spend", label: "AI spend" },
+  { key: "upload", label: "Upload data" },
 ];
 
 /**
@@ -44,7 +44,10 @@ export default function App() {
             type="button"
             aria-current={page === p.key ? "page" : undefined}
             onClick={() => setPage(p.key)}
-            style={{ fontWeight: page === p.key ? "bold" : "normal" }}
+            style={{
+              fontWeight: page === p.key ? "bold" : "normal",
+              marginLeft: p.key === "upload" ? "auto" : undefined,
+            }}
           >
             {p.label}
           </button>

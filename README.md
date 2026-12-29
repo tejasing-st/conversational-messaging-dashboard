@@ -84,21 +84,17 @@ make test       # pytest in each service, then Vitest in the frontend
 
 ## Architecture
 
-```text
- Browser (React UI, :5173)
-          │  REST (JSON)
-          ▼
- Gateway (:8000) ── the only API the UI calls; forwards requests unchanged
-     │                         │
-     │ uploads (60 s)          │ metrics, questions, history     │ AI status and spend (10 s),
-     │                         │ (10 s)                          │ AI features (60 s), judge (240 s)
-     ▼                         ▼                                 ▼
- Ingestion (:8001) ◄──REST── Analytics (:8002) ◄─REST─► AI (:8003, optional)
- checks and stores CSVs      computes metrics, pages,    holds the Claude key; judge,
- owns the SQLite database    question answers and        questions, takeaways, summaries,
-        ▲                    histories; stores nothing   saved answers and cost log
-        └───────────────────────── REST (calls, conversations) ──┘
-```
+![Architecture: the React UI calls only the gateway, which forwards to Ingestion, Analytics and the optional AI service](docs/architecture.svg)
+
+The browser calls only the gateway, which forwards each request with a per-route timeout
+(uploads 60 s, metrics and history 10 s, AI status and spend 10 s, AI features 60 s, AI judge
+240 s). Ingestion owns the SQLite data. Analytics computes every figure and stores nothing. The
+optional AI service holds the Claude key, its saved answers and the cost log.
+
+**Technical overview:** [docs/technical-overview.html](docs/technical-overview.html) covers the
+architecture and rejected alternatives, data model and freshness, messy data, failure modes,
+testing, scaling and AI cost. Open it in a browser after cloning, or view the hosted copy:
+[Call dashboard technical design](https://claude.ai/artifact/R3GpDR5iDDA7Df7FbjHhKw).
 
 - **Microservices with separate data.** Ingestion stores the uploaded data; the AI service
   stores only its verdicts, saved AI answers and cost log. Services talk over REST and

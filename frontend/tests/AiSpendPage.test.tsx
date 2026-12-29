@@ -39,13 +39,14 @@ afterEach(() => {
 });
 
 describe("AI spend page", () => {
-  it("is the last item in the main navigation", () => {
+  it("is the last page link, with Upload data pushed to the right end of the bar", () => {
     vi.stubGlobal("fetch", vi.fn(() => new Promise<Response>(() => {})));
     render(<App />);
-    const labels = within(screen.getByRole("navigation", { name: "Main" }))
-      .getAllByRole("button")
-      .map((button) => button.textContent);
-    expect(labels.at(-1)).toBe("AI spend");
+    const buttons = within(screen.getByRole("navigation", { name: "Main" })).getAllByRole("button");
+    const labels = buttons.map((button) => button.textContent);
+    expect(labels.at(-2)).toBe("AI spend");
+    expect(labels.at(-1)).toBe("Upload data");
+    expect(buttons.at(-1)?.style.marginLeft).toBe("auto");
   });
 
   it("shows Loading… while fetching", () => {

@@ -1,0 +1,110 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 780" width="1200" height="780" role="img" aria-label="Architecture: the React UI calls only the gateway, which forwards to three services. Ingestion owns the SQLite data, Analytics computes every figure and stores nothing, and the optional AI service holds the Claude key, its cost log and the $250 cap.">
+  <defs>
+    <marker id="a" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="8" markerHeight="8" orient="auto-start-reverse">
+      <path d="M0,0 L10,5 L0,10 z" fill="#3a4256"/>
+    </marker>
+    <marker id="ai" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="8" markerHeight="8" orient="auto-start-reverse">
+      <path d="M0,0 L10,5 L0,10 z" fill="#c2185b"/>
+    </marker>
+  </defs>
+
+  <rect width="1200" height="780" fill="#ffffff"/>
+
+  <g font-family="Helvetica, Arial, sans-serif" fill="#1b2233">
+    <text x="40" y="48" font-size="26" font-weight="700">Inbound Call Performance Dashboard</text>
+    <text x="40" y="74" font-size="15" fill="#4b5468">Four FastAPI services and a thin React UI. Each service owns its data; they talk over REST only.</text>
+
+    <!-- Browser -->
+    <rect x="420" y="100" width="360" height="74" rx="10" fill="#e8eefc" stroke="#2f5bd3" stroke-width="2"/>
+    <text x="600" y="130" font-size="18" font-weight="700" text-anchor="middle">Browser · React UI  :5173</text>
+    <text x="600" y="154" font-size="13" text-anchor="middle" fill="#4b5468">9 pages · Recharts · types generated from OpenAPI</text>
+
+    <line x1="600" y1="174" x2="600" y2="224" stroke="#3a4256" stroke-width="2" marker-end="url(#a)"/>
+    <text x="612" y="204" font-size="13" fill="#4b5468">REST / JSON</text>
+
+    <!-- Gateway -->
+    <rect x="340" y="226" width="520" height="80" rx="10" fill="#f1f3f7" stroke="#3a4256" stroke-width="2"/>
+    <text x="600" y="256" font-size="18" font-weight="700" text-anchor="middle">Gateway  :8000</text>
+    <text x="600" y="280" font-size="13" text-anchor="middle" fill="#4b5468">the only API the UI calls · forwards unchanged · one error shape</text>
+    <text x="600" y="297" font-size="12" text-anchor="middle" fill="#4b5468">422 bad input · 502 service down or too slow</text>
+
+    <!-- gateway to services -->
+    <path d="M400,306 L400,330 L170,330 L170,404" fill="none" stroke="#3a4256" stroke-width="2" marker-end="url(#a)"/>
+    <text x="180" y="356" font-size="13" fill="#1b2233">uploads</text>
+    <text x="180" y="373" font-size="12" fill="#4b5468">timeout 60 s</text>
+
+    <line x1="600" y1="306" x2="600" y2="404" stroke="#3a4256" stroke-width="2" marker-end="url(#a)"/>
+    <text x="612" y="346" font-size="13">metrics, questions,</text>
+    <text x="612" y="362" font-size="13">call history</text>
+    <text x="612" y="379" font-size="12" fill="#4b5468">timeout 10 s</text>
+
+    <path d="M800,306 L800,330 L1030,330 L1030,404" fill="none" stroke="#c2185b" stroke-width="2" marker-end="url(#ai)"/>
+    <text x="842" y="352" font-size="13">AI status, spend 10 s</text>
+    <text x="842" y="369" font-size="13">AI features 60 s</text>
+    <text x="842" y="386" font-size="13">AI judge 240 s</text>
+
+    <!-- Ingestion -->
+    <rect x="40" y="406" width="260" height="150" rx="10" fill="#ffffff" stroke="#3a4256" stroke-width="2"/>
+    <text x="170" y="436" font-size="18" font-weight="700" text-anchor="middle">Ingestion  :8001</text>
+    <text x="60" y="464" font-size="13">checks each CSV row</text>
+    <text x="60" y="484" font-size="13">skips bad rows with line + reason</text>
+    <text x="60" y="504" font-size="13">keeps every call version</text>
+    <text x="60" y="524" font-size="13">(call ID + update time)</text>
+    <text x="60" y="544" font-size="13">upload ID = data state</text>
+
+    <!-- Analytics -->
+    <rect x="470" y="406" width="260" height="150" rx="10" fill="#ffffff" stroke="#3a4256" stroke-width="2"/>
+    <text x="600" y="436" font-size="18" font-weight="700" text-anchor="middle">Analytics  :8002</text>
+    <text x="490" y="464" font-size="13">every metric definition</text>
+    <text x="490" y="484" font-size="13">dashboard, spend, agents,</text>
+    <text x="490" y="504" font-size="13">paths, scoring, history</text>
+    <text x="490" y="524" font-size="13">query engine (allowed list)</text>
+    <text x="490" y="544" font-size="13" font-weight="700">stores nothing</text>
+
+    <!-- AI -->
+    <rect x="900" y="406" width="260" height="150" rx="10" fill="#fdeef4" stroke="#c2185b" stroke-width="2"/>
+    <text x="1030" y="436" font-size="18" font-weight="700" text-anchor="middle">AI  :8003  (optional)</text>
+    <text x="920" y="464" font-size="13">only holder of the Claude key</text>
+    <text x="920" y="484" font-size="13">judge · questions · takeaways</text>
+    <text x="920" y="504" font-size="13">call summaries · saved answers</text>
+    <text x="920" y="524" font-size="13">logs every call's tokens + cost</text>
+    <text x="920" y="544" font-size="13" font-weight="700">$250 cap · judge $15 cap</text>
+
+    <!-- service to service -->
+    <line x1="468" y1="470" x2="304" y2="470" stroke="#3a4256" stroke-width="2" marker-end="url(#a)"/>
+    <text x="386" y="460" font-size="12" text-anchor="middle">reads call versions,</text>
+    <text x="386" y="490" font-size="12" text-anchor="middle">campaigns, locations</text>
+
+    <line x1="898" y1="460" x2="734" y2="460" stroke="#c2185b" stroke-width="2" marker-end="url(#ai)"/>
+    <text x="816" y="450" font-size="12" text-anchor="middle">options, POST /query</text>
+    <line x1="734" y1="500" x2="898" y2="500" stroke="#3a4256" stroke-width="2" marker-end="url(#a)"/>
+    <text x="816" y="520" font-size="12" text-anchor="middle">reads judge verdicts</text>
+
+    <path d="M1030,556 L1030,600 L250,600 L250,560" fill="none" stroke="#c2185b" stroke-width="2" stroke-dasharray="6 4" marker-end="url(#ai)"/>
+    <text x="640" y="592" font-size="12" text-anchor="middle">calls and conversations for the judge and summaries</text>
+
+    <!-- stores -->
+    <g>
+      <ellipse cx="130" cy="652" rx="70" ry="12" fill="#f1f3f7" stroke="#3a4256" stroke-width="2"/>
+      <path d="M60,652 L60,704 A70,12 0 0 0 200,704 L200,652" fill="#f1f3f7" stroke="#3a4256" stroke-width="2"/>
+      <text x="130" y="690" font-size="13" text-anchor="middle">ingestion.db</text>
+      <line x1="130" y1="556" x2="130" y2="636" stroke="#3a4256" stroke-width="2" marker-end="url(#a)"/>
+      <text x="138" y="626" font-size="12" fill="#4b5468">SQLite</text>
+    </g>
+
+    <g>
+      <ellipse cx="960" cy="652" rx="70" ry="12" fill="#fdeef4" stroke="#c2185b" stroke-width="2"/>
+      <path d="M890,652 L890,704 A70,12 0 0 0 1030,704 L1030,652" fill="#fdeef4" stroke="#c2185b" stroke-width="2"/>
+      <text x="960" y="680" font-size="13" text-anchor="middle">ai.db</text>
+      <text x="960" y="697" font-size="11" text-anchor="middle" fill="#4b5468">verdicts · cost log</text>
+      <line x1="960" y1="556" x2="960" y2="636" stroke="#c2185b" stroke-width="2" marker-end="url(#ai)"/>
+    </g>
+
+    <rect x="1060" y="640" width="110" height="64" rx="8" fill="#ffffff" stroke="#c2185b" stroke-width="2" stroke-dasharray="5 4"/>
+    <text x="1115" y="666" font-size="13" font-weight="700" text-anchor="middle">Claude API</text>
+    <text x="1115" y="684" font-size="12" text-anchor="middle" fill="#4b5468">sonnet-5-6</text>
+    <path d="M1130,556 L1130,636" fill="none" stroke="#c2185b" stroke-width="2" marker-end="url(#ai)"/>
+
+    <text x="40" y="750" font-size="13" fill="#4b5468">Without a key the AI box is off and every core page still works. Pink marks AI paths.</text>
+  </g>
+</svg>
