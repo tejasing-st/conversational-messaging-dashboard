@@ -24,6 +24,21 @@ features in the product. Owner decisions (2026-12-29):
 - Core views keep working without a key. Every AI call is logged and stops at the $250 cap.
 - **Limits**: the new AI features have no separate spend limit; only the $250 cap applies.
 
+## Clarifications
+
+### Session 2026-12-29
+
+- Q: Which model should write the AI takeaways and the call summaries? → A: Sonnet 5.6 for all
+  three features (questions, takeaways, summaries), one configured model.
+- Q: How must a takeaway's cited figure match the page? → A: It must equal the page's displayed
+  value at the page's rounding (percentages to 1 decimal or whole number, money to the cent or
+  whole dollar, counts exactly).
+- Q: Should custom questions cover spec 3 data? → A: Add Good / OK / Poor / no-conversation
+  shares as metrics; paths and steps stay on the Paths page.
+- Q: How is the AI spend export run and where does it go? → A: Both a one-line command that
+  writes `docs/ai-spend.md` and a "Download report" button on the AI spend page giving the same
+  document.
+
 ## User Scenarios & Testing *(mandatory)*
 
 ### User Story 1 - Ask my own question about the calls (Priority: P1)
@@ -95,7 +110,8 @@ the cost log to the cent. Run the export; the document must show the same figure
    table by purpose and by model with calls, input tokens, output tokens and cost.
 2. **Given** outside spend is configured, **When** the page opens, **Then** that amount is
    shown as its own line ("Spend outside the app") and counted in the total.
-3. **Given** the cost log, **When** the export runs, **Then** it writes a document with the
+3. **Given** the cost log, **When** the export command runs or "Download report" is pressed,
+   **Then** it gives a document with the
    date, the total, the cap, the amount left, and the purpose and model breakdowns. The figures
    match the page.
 4. **Given** the AI service is not running, **When** the page opens, **Then** it shows a plain
@@ -201,7 +217,9 @@ the saved summary at no cost.
   allowed list:
   - **Metrics**: calls, answered calls, answer rate, booking rate, lead rate, non-lead share,
     revenue, revenue per call, average booking value, average call length, spend, cost per
-    call, cost per lead, cost per booking, return on spend.
+    call, cost per lead, cost per booking, return on spend, and the Good, OK, Poor and
+    no-conversation shares of answered calls (spec 3 scoring rules). Conversation paths and
+    steps are not in the list; they stay on the Paths page.
   - **Groupings**: none, campaign, channel, location, agent, agent type, outcome, day, week.
   - **Filters**: date range, campaign, channel, location, agent type, outcome, answered.
   - **Version mode**: latest or all.
@@ -233,8 +251,9 @@ the saved summary at no cost.
   - a breakdown by purpose and by model, each with calls, input tokens, output tokens and cost;
   - the 20 most recent AI calls.
 - **FR-311**: The purposes MUST include judge, rewrite, question, insights and call summary.
-- **FR-312**: A one-command export MUST write the same breakdown, dated, as a document suitable
-  for the decision summary. Its figures MUST match the page to the cent.
+- **FR-312**: A one-line command MUST write the same breakdown, dated, to `docs/ai-spend.md` for
+  the decision summary. The AI spend page MUST offer a "Download report" button that gives the
+  same document. Figures in both MUST match the page to the cent.
 - **FR-313**: The AI spend page MUST work with no key, showing whatever has been logged.
 
 **AI takeaways (F12)**
@@ -243,8 +262,11 @@ the saved summary at no cost.
   figures already computed for that page and its version mode, never raw call rows.
 - **FR-315**: The AI MUST return 3 to 5 takeaways. Each has a short statement, a suggested next
   step, and the figures it is based on.
-- **FR-316**: The app MUST check every cited figure against the figures it sent. A takeaway
-  whose figures don't match is dropped. If fewer than 3 remain, no takeaways are shown and the
+- **FR-316**: The app MUST check every cited figure against the figures it sent. A cited figure
+  matches when it equals that figure's displayed value at the page's rounding: a percentage at
+  1 decimal place or as a whole number (41.2% or 41%), money to the cent or the whole dollar
+  ($1,234.56 or $1,235), and counts exactly. A takeaway with any figure that doesn't match is
+  dropped. If fewer than 3 remain, no takeaways are shown and the
   app says the answer could not be checked.
 - **FR-317**: Takeaways MUST be saved per page, version mode and data state. A repeat request on
   unchanged data MUST return the saved takeaways with no AI call.
@@ -317,8 +339,7 @@ the saved summary at no cost.
 ## Assumptions
 
 - **Model**: the configured model (Sonnet 5.6) is used for questions, takeaways and call
-  summaries. This is an owner decision for questions; the other two follow it so one model is
-  configured. The constitution's written justification for the costlier tier is this owner
+  summaries. This is an owner decision for all three, so only one model is configured. The constitution's written justification for the costlier tier is this owner
   decision.
 - **Allowed list**: the list covers the metrics already defined in specs 1 to 3. Adding a
   metric later means adding it to the list, not changing how answers are computed.
@@ -326,13 +347,14 @@ the saved summary at no cost.
   month" means the last full calendar month in the data, not the current date.
 - **Spend figures**: spend-based metrics in questions use spec 2's estimate (daily budget × days
   in the selected period).
-- **Export**: the export writes a markdown file in the repository's docs folder. Writing the
-  decision summary itself is out of scope.
+- **Export**: the command writes `docs/ai-spend.md` (markdown) and the page button downloads the
+  same markdown. Writing the decision summary itself is out of scope.
 - **Outside spend**: spend made outside the app stays one configured amount. It is not broken
   down by model or purpose.
 - **Data state**: the data state used for saved readings and takeaways changes whenever a file
   is uploaded.
 - **Out of scope**: multi-turn chat, saving or sharing questions, scheduled reports, questions
-  across transcripts (only the structured fields), and editing data through questions.
+  across transcripts (only the structured fields), questions about conversation paths or steps,
+  and editing data through questions.
 - **Dependencies**: this spec depends on spec 3's AI service, cost log and $250 guard, and on
   the existing metric definitions in specs 1 to 3.
