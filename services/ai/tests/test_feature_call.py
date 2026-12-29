@@ -46,6 +46,7 @@ def test_cache_hit_skips_everything() -> None:
     calls = []
 
     async def compute():
+        """Record the call and return a fresh result."""
         calls.append(1)
         return {"v": 2}
 

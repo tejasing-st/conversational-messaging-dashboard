@@ -52,8 +52,17 @@ None.
 | GET    | `/api/metrics/scoring?version_mode=` | Analytics `/metrics/scoring` | Scoring page |
 | GET    | `/api/ai/status` | AI `/ai/status` | Whether AI is on, and AI spend |
 | POST   | `/api/ai/judge-runs` | AI `/ai/judge-runs` (240 s timeout) | Score the sample with the AI judge |
+| GET    | `/api/query/options` | Analytics `/query/options` (10 s) | Allowed question list for the Ask page |
+| POST   | `/api/query` | Analytics `/query` (10 s) | Answer a structured question (Ask page dropdowns; no AI) |
+| POST   | `/api/ai/questions` | AI `/ai/questions` (60 s) | Read a typed question with AI and answer it |
+| POST   | `/api/ai/takeaways` | AI `/ai/takeaways` (60 s) | AI takeaways for the Dashboard or Spend page |
+| POST   | `/api/ai/call-summaries` | AI `/ai/call-summaries` (60 s) | AI summary of one call |
+| GET    | `/api/ai/spend` | AI `/ai/spend` (10 s) | AI spend page |
+| GET    | `/api/ai/spend/report.md` | AI `/ai/spend/report.md` (10 s) | AI spend markdown download; `Content-Disposition` is passed through |
 
-The AI service's `/ai/rewrites` and `/ai/cost-log` are not exposed to the UI.
+The AI service's `/ai/rewrites`, `/ai/cost-log` and `/ai/judge-summary` are not exposed to the
+UI. Spec 4 AI features get a 60-second timeout (`AI_FEATURE_TIMEOUT_SECONDS`) because each makes
+one model call.
 
 The full contract is in [`openapi.json`](openapi.json). It is built by `make openapi`, which
 copies the forwarded operations and schemas from the services' own specs.

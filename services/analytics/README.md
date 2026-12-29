@@ -47,6 +47,8 @@ None. Analytics is stateless.
 | GET    | `/metrics/paths?version_mode=&agent_type=all\|human\|ai` | Conversation paths and step rates (`PathsView`) |
 | GET    | `/metrics/scoring?version_mode=` | Good / OK / Poor bands, rules and the AI judge section (`ScoringView`) |
 | GET    | `/scoring/judge-sample` | The 100-call judge sample; used only by the AI service |
+| GET    | `/query/options` | The allowed question list: 19 metrics, 9 groupings, known names, data range, 3 examples (`QueryOptions`) |
+| POST   | `/query` | Answer a structured question (`StructuredQuestion` → `QueryAnswer`); `422` names an unknown filter field |
 
 ### Metric definitions
 
@@ -139,5 +141,33 @@ every stored version in update-time order. Each version has:
   shows "Unknown / not yet classified"; other empty values show "—".
 - `changed_fields`: labels of fields whose stored value differs from the previous version
   (empty for the first version; the update time itself is not counted).
+
+`has_conversation` is true when Ingestion has conversation data for the call (spec 4). Call
+history uses it to show "Summarise this call".
+
+### Custom questions (spec 4)
+
+`POST /query` answers a question picked from a fixed list. The AI service turns a marketer's
+words into this form; the Ask page's dropdowns send it directly. Answers reuse the Dashboard,
+Spend and Agents calculations, so a figure always equals the same figure on those pages.
+
+- **Metrics (19).** Calls, answered calls, answer rate, booking rate, lead rate, not qualified
+  share, revenue, revenue per call, average booking value, average call length, spend, cost per
+  call, cost per lead, cost per booking, return on spend, and Good / OK / Poor / no-conversation
+  shares.
+- **Groupings (9).** None, campaign, channel, location, agent, agent type, outcome, day, week
+  (Monday start).
+- **Filters.** Dates, campaigns (`none` = no campaign), channels, locations, agent types,
+  outcomes (`unknown` = no outcome), answered. Lists match any value; fields combine with AND.
+- **Denominators.** Booking, lead and band shares are out of answered calls. Not qualified share
+  is out of answered calls when grouped by agent or agent type, and out of all calls otherwise.
+- **Spend.** Spend is tracked by campaign, so grouping spend metrics by agent, agent type or
+  outcome shows a dash with "Spend isn't tracked by agent" (or agent type, outcome). Outcome,
+  agent-type, answered and location filters narrow calls but not spend, and the answer says so.
+- **Every row** carries its numerator, denominator and confidence badge, like the other pages.
+- **The reading** says the question back in plain words, for example "Booking rate · grouped by
+  channel · all dates · latest version of each call · out of answered calls".
+- **Empty answers** say "No calls match this question. The data covers Oct 10, 2026 – Oct 12,
+  2026." (with the real range).
 
 The full contract is in [`openapi.json`](openapi.json) (generated with `make openapi`).

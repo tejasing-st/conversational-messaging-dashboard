@@ -10,6 +10,87 @@ its entries are grouped by those steps. Implementation entries are grouped by us
 the order they were built. Specs live under [`specs/`](specs/). Version numbers count specs;
 they are not git tags.
 
+## [0.4.0] - 2026-12-29 — Spec 004: AI questions, spend and insights (F10–F12)
+
+Spec: [specs/004-ai-questions-insights](specs/004-ai-questions-insights/spec.md)
+
+### Specify
+
+- Wrote the spec for four user stories, each with acceptance scenarios and requirements
+  FR-301 to FR-326:
+  - Ask my own question about the calls.
+  - See what the AI has cost.
+  - Get plain-English takeaways.
+  - Summarise one call.
+- Core views keep working with no key. Every AI call is logged and stops at the $250 cap.
+
+### Clarify
+
+- One configured model, Sonnet 5.6, writes question readings, takeaways and summaries.
+- A takeaway's cited figure must equal the page's value at the page's rounding, and every
+  number in its sentence must be one of its cited figures' shown values.
+- Questions can ask about Good / OK / Poor / no-conversation shares; paths stay on the Paths
+  page.
+- The AI spend export is both `make ai-spend` (writes `docs/ai-spend.md`) and a "Download
+  report" button with the same document.
+- Only checked takeaways are saved, so a failed check can be retried.
+- The Ask page's version mode is sent with the question.
+- The AI spend breakdown always lists all five purposes, with zeros.
+
+### Plan
+
+- The AI service reads a question into a structured question from an allowed list, then calls
+  Analytics `POST /query` itself. The Ask page's dropdowns call `/api/query` directly, with no
+  AI.
+- The AI service fetches the page figures for takeaways from Analytics itself, so the UI can't
+  change what the AI sees.
+- Saved answers are keyed on the latest upload ID from a new Ingestion `GET /data-state`.
+- Navigation: Upload data · Dashboard · Ask a question · Spend · Agents · Paths · Scoring ·
+  Call history · AI spend.
+- Wrote the research decisions (R1–R14), data model, contracts for every service and the
+  quickstart with 26 validation scenarios.
+
+### Tasks
+
+- Broke the work into 69 tasks (T001–T069) in seven phases, with tests first in each phase.
+
+### Analyze
+
+- `AiStatus` gains `cap_reached`; spec 4 screens use it instead of `limit_reached`, which also
+  covers the $15 judge limit.
+- Not qualified share follows the grouping: out of answered calls by agent or agent type,
+  otherwise out of all calls.
+- Spend grouped by agent, agent type or outcome shows a dash with "Spend isn't tracked by …".
+
+### Implement
+
+- **Setup:** fake model client helpers for queued results; the "AI-written" label.
+- **Foundational:**
+  - Ingestion: `GET /data-state`, `GET /call-versions?call_id=`, `GET /conversations/{call_id}`.
+  - AI service: saved readings, takeaways and summaries tables; Analytics and Ingestion client
+    methods; one shared runner for every spec 4 AI call (cache, key check, $250 cap,
+    reservation, logging); `cap_reached` in `/ai/status`.
+  - Gateway passes `Content-Disposition` through; UI `apiPost` and `formatByKind`.
+- **US1 Ask a question:**
+  - Analytics query engine: 19 metrics, 9 groupings, filters, spend rules, notes and a plain
+    reading sentence, built on the existing Dashboard, Spend and Agents calculations.
+    `GET /query/options` and `POST /query`.
+  - AI service `POST /ai/questions`: reads the question, matches names (with close
+    suggestions), and returns answered, unsupported, unknown names or unreadable.
+  - Ask a question page with the reading panel, answer table and bar chart.
+- **US2 AI spend:** `GET /ai/spend` and `GET /ai/spend/report.md` from one renderer;
+  `scripts/export_ai_spend.py` and `make ai-spend`; the AI spend page with "Download report".
+- **US3 AI takeaways:** `POST /ai/takeaways` flattens the page's figures, checks every cited
+  value and every number in each statement, and saves only checked results. "Get AI takeaways"
+  on Dashboard and Spend.
+- **US4 Call summaries:** Analytics `CallHistory.has_conversation`; `POST /ai/call-summaries`
+  sends only the transcript, steps, objection flag, outcome, duration and agent type, and saves
+  per call version. "Summarise this call" in Call history.
+- **Polish:**
+  - Performance tests: every question grouping computes in under 0.5 s on the sample data; the
+    spend report builds in under 0.5 s with 1,000 log rows.
+  - All READMEs updated.
+
 ## [0.3.0] - 2026-12-29 — Spec 003: Agent analysis and scoring (F6–F9)
 
 Spec: [specs/003-agent-analysis-scoring](specs/003-agent-analysis-scoring/spec.md)

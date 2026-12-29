@@ -42,6 +42,9 @@ Analytics); the UI reaches only the upload endpoint, through the gateway.
 | GET    | `/locations`     | All stored locations                      |
 | GET    | `/conversations` | All stored conversations (steps as a list) |
 | GET    | `/agents`        | All stored agents                         |
+| GET    | `/call-versions?call_id=` | One call's versions, oldest first (spec 4) |
+| GET    | `/conversations/{call_id}` | One call's conversation; `404` "No conversation data for this call." (spec 4) |
+| GET    | `/data-state`    | The latest finished upload's ID and time; the AI service keys its saved answers on it (spec 4) |
 
 ### Uploads
 

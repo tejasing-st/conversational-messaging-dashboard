@@ -4,10 +4,19 @@ A local web app for marketers. Upload call, campaign and location CSV files, see
 calls perform (answer rate, outcomes, revenue, calls per day, calls per campaign), see what the
 marketing spend bought (cost per lead, return on spend, and how much spend drew callers who were
 not real prospects), compare human and AI agents, see which conversation paths lead to
-bookings, score calls Good / OK / Poor, and open any call to see how it changed over time.
+bookings, score calls Good / OK / Poor, ask your own questions about the calls, and open any
+call to see how it changed over time.
 
-AI is optional. Everything works without a key. With a Claude key in `.env`, the Scoring page
-can also ask an AI judge to score a sample of calls and compare its verdicts with the rules.
+AI is optional. Everything works without a key. With a Claude key in `.env`, the app can also:
+
+- read questions typed in plain English on the **Ask a question** page;
+- write 3 to 5 plain-English takeaways on the Dashboard and Spend pages, each checked against
+  the page's figures;
+- summarise a call in Call history (what happened, what went well, what could be better);
+- score a sample of calls with an AI judge on the Scoring page.
+
+The **AI spend** page shows what all of this has cost against a $250 cap, and works with no
+key.
 
 ## Quick start
 
@@ -24,17 +33,24 @@ This installs every dependency, starts all services and the UI, and prints the a
    `conversations.csv` and `agents.csv` for the Agents, Paths and Scoring pages. Choose *Merge*
    or *Replace* for each.
 2. **Dashboard:** the numbers for the latest version of each call (5,000 calls for the sample
-   data). Switch to *All versions* to count every update (5,411).
-3. **Spend:** estimated spend (daily budget × days in the data: $85,800.00 over 60 days for the
+   data). Switch to *All versions* to count every update (5,411). With a key, *Get AI
+   takeaways* writes 3 to 5 next steps from the page's figures.
+3. **Ask a question:** type a question such as "Which channel had the highest booking rate?".
+   The AI reads it, the app computes the answer, and the page shows how it read the question
+   as dropdowns. Change any dropdown to re-ask without AI (the dropdowns work with no key).
+4. **Spend:** estimated spend (daily budget × days in the data: $85,800.00 over 60 days for the
    sample) by campaign, channel and location, with cost per call, lead and booking, return on
    spend, and the share and dollars that went to "Not qualified" callers. Rows above the average
-   non-lead share are tagged.
-4. **Agents:** human agents compared with AI agents, then each agent's booking and lead rates.
-5. **Paths:** the most common step sequences and how often each one ends in a booking, plus
+   non-lead share are tagged. *Get AI takeaways* works here too.
+5. **Agents:** human agents compared with AI agents, then each agent's booking and lead rates.
+6. **Paths:** the most common step sequences and how often each one ends in a booking, plus
    how each step changes the booking rate. Filter by all, human or AI agents.
-6. **Scoring:** every answered call banded Good, OK or Poor by plain rules. With a key, *Score
+7. **Scoring:** every answered call banded Good, OK or Poor by plain rules. With a key, *Score
    a sample with AI* runs the AI judge on 100 calls (judge spend is capped at $15).
-7. **Call history:** type a call ID such as `c_000113` to see each version and what changed.
+8. **Call history:** type a call ID such as `c_000113` to see each version and what changed.
+   With a key, *Summarise this call* gives a short AI summary for calls with a conversation.
+9. **AI spend:** total AI spend against the $250 cap (including any spend outside the app),
+   broken down by purpose and model, the 20 newest AI calls, and *Download report*.
 
 Every rate carries a High / Medium / Low confidence badge based on how many calls are behind it
 and how many have no outcome yet.
@@ -50,7 +66,11 @@ ANTHROPIC_API_KEY=your-key-here
 Then restart with `./run.sh`. Only the AI service reads the key. It never appears in logs or
 responses. Every AI call is logged with its tokens and cost. All AI calls stop at a $250 project
 cap. If you spent money outside the app, set `AI_SPEND_OFFSET_USD` to count it toward the cap.
+Repeated questions, takeaways and summaries on unchanged data are saved and cost nothing.
 Details: [AI service README](services/ai/README.md).
+
+To write the AI spend breakdown to `docs/ai-spend.md`, run `make ai-spend` while the app is
+running. It gives the same figures as the page's *Download report* button.
 
 Press `Ctrl+C` in the terminal to stop everything, or run `./stop.sh` (or `make stop`) from any
 terminal. It stops this app's processes and frees ports 8000, 8001, 8002, 8003 and 5173. If another
@@ -70,17 +90,18 @@ make test       # pytest in each service, then Vitest in the frontend
           ▼
  Gateway (:8000) ── the only API the UI calls; forwards requests unchanged
      │                         │
-     │ uploads (60 s)          │ metrics, call history (10 s)    │ AI status, judge runs (240 s)
+     │ uploads (60 s)          │ metrics, questions, history     │ AI status and spend (10 s),
+     │                         │ (10 s)                          │ AI features (60 s), judge (240 s)
      ▼                         ▼                                 ▼
- Ingestion (:8001) ◄──REST── Analytics (:8002) ──REST──► AI (:8003, optional)
- checks and stores CSVs      computes metrics, pages     holds the Claude key; AI judge,
- owns the SQLite database    and histories; stores       verdict cache and cost log
-        ▲                    nothing                     (its own SQLite file)
+ Ingestion (:8001) ◄──REST── Analytics (:8002) ◄─REST─► AI (:8003, optional)
+ checks and stores CSVs      computes metrics, pages,    holds the Claude key; judge,
+ owns the SQLite database    question answers and        questions, takeaways, summaries,
+        ▲                    histories; stores nothing   saved answers and cost log
         └───────────────────────── REST (calls, conversations) ──┘
 ```
 
 - **Microservices with separate data.** Ingestion stores the uploaded data; the AI service
-  stores only its verdicts and cost log. Services talk over REST and
+  stores only its verdicts, saved AI answers and cost log. Services talk over REST and
   never import each other's code.
 - **Thin UI.** The UI holds no business logic. It shows what the gateway returns, and its API
   types are generated from the gateway's OpenAPI spec.
@@ -101,15 +122,17 @@ Each part has its own README:
 | `services/ingestion/` | Upload checks and SQLite storage (FastAPI) |
 | `services/analytics/` | Metric and history calculations (FastAPI) |
 | `services/gateway/` | Single API for the UI (FastAPI) |
-| `services/ai/` | Optional AI judge, transcript rewrite and AI cost log (FastAPI, Anthropic SDK) |
+| `services/ai/` | Optional AI features (judge, questions, takeaways, summaries), AI spend report and cost log (FastAPI, Anthropic SDK) |
 | `frontend/` | React + TypeScript UI (Vite, Recharts) |
 | `sample-data/` | Sample calls (5,411 rows, 5,000 calls), campaigns (12), locations (8), conversations (3,945, one per answered call) and agents (32) |
 | `scripts/export_openapi.py` | Exports each service's OpenAPI spec and builds the gateway's |
 | `scripts/generate_conversations.py` | Rebuilds `sample-data/conversations.csv` from the calls (same output every run) |
 | `scripts/rewrite_transcripts.py` | One-off: had the AI rewrite 132 sample transcripts (already done and committed) |
+| `scripts/export_ai_spend.py` | Writes the AI spend report to `docs/ai-spend.md` (`make ai-spend`) |
 | `specs/001-call-data-dashboard/` | Spec 1: upload, cleaning, dashboard, call history |
 | `specs/002-spend-nonlead-view/` | Spec 2: Spend page (spend, cost per result, non-leads) |
 | `specs/003-agent-analysis-scoring/` | Spec 3: Agents, Paths and Scoring pages, AI judge, confidence badges |
+| `specs/004-ai-questions-insights/` | Spec 4: Ask a question, AI spend page and export, AI takeaways, call summaries |
 | `run.sh`, `Makefile` | Run and developer commands |
 | `CHANGELOG.md` | What changed in each spec, grouped by Spec Kit step |
 
@@ -122,6 +145,7 @@ Each part has its own README:
 | `make test` | All backend and UI tests |
 | `make openapi` | Refresh `services/*/openapi.json` (the gateway spec copies the services' operations and schemas) |
 | `make typegen` | Regenerate `frontend/src/api/types.ts` from the gateway spec |
+| `make ai-spend` | Write the AI spend report to `docs/ai-spend.md` (the app must be running) |
 
 After changing an API, run `make openapi` then `make typegen`.
 
@@ -135,7 +159,7 @@ Defaults work out of the box. Override these with environment variables if neede
 | `INGESTION_DB_PATH` | `services/ingestion/data/ingestion.db` | Ingestion |
 | `INGESTION_URL` | `http://localhost:8001` | Analytics, gateway |
 | `ANALYTICS_URL` | `http://localhost:8002` | Gateway, AI |
-| `AI_URL` | `http://localhost:8003` | Analytics, gateway |
+| `AI_URL` | `http://localhost:8003` | Analytics, gateway, `scripts/export_ai_spend.py` |
 | `ANTHROPIC_API_KEY` | none (AI off) | AI service only; put it in `.env` |
 | `AI_MODEL` | `claude-sonnet-5-6` | AI service |
 | `AI_SPEND_OFFSET_USD` | `0` | AI service: spend outside the app, counted toward the $250 cap |

@@ -32,17 +32,21 @@ Usually you start everything at once with `./run.sh` (or `make dev`) from the re
 |------|------------|
 | `src/App.tsx` | App shell and navigation |
 | `src/pages/UploadPage.tsx` | Upload calls, campaigns, locations, conversations and agents files (Merge or Replace) |
-| `src/pages/DashboardPage.tsx` | Headline numbers, charts and denominator captions |
-| `src/pages/SpendPage.tsx` | Spend, cost per result and non-lead numbers by campaign, channel and location, with a chart |
+| `src/pages/DashboardPage.tsx` | Headline numbers, charts and denominator captions, plus AI takeaways |
+| `src/pages/AskPage.tsx` | Ask a question: question box, reading panel dropdowns (answered through `/api/query`, no AI), answer table and bar chart |
+| `src/pages/SpendPage.tsx` | Spend, cost per result and non-lead numbers by campaign, channel and location, with a chart, plus AI takeaways |
 | `src/pages/AgentsPage.tsx` | Human vs AI agents, then each agent's rates |
 | `src/pages/PathsPage.tsx` | Conversation paths and step rates, with an all / human / AI filter |
 | `src/pages/ScoringPage.tsx` | Good / OK / Poor bands, the rules, and the optional AI judge panel |
 | `src/components/ConfidenceBadge.tsx` | High / Medium / Low badge with its reason, and the one-line explanation |
 | `src/components/RateCell.tsx`, `PageStates.tsx`, `useVersionedView.ts` | Shared rate cell, loading / empty / error states, and the version-mode fetch hook |
 | `src/components/VersionToggle.tsx` | Latest version / all versions switch |
-| `src/pages/CallHistoryPage.tsx` | Every version of one call, with changed fields highlighted |
+| `src/pages/CallHistoryPage.tsx` | Every version of one call, with changed fields highlighted, and "Summarise this call" when it has a conversation |
+| `src/pages/AiSpendPage.tsx` | AI spend: totals against the $250 cap, by purpose and by model, the 20 newest AI calls, and "Download report" |
+| `src/components/AiTakeaways.tsx`, `CallSummaryPanel.tsx` | AI takeaways panel and call summary panel |
+| `src/components/AiLabel.tsx` | "AI-written" label shown on every block of AI-written text |
 | `src/api/client.ts` | Plain `fetch` client for the gateway and its error type |
-| `src/format.ts` | Display formats: $1,234.56, 80.0%, 5m 14s, dates in UTC, "$3.41 per $1", the spend period, "+35.0 pts" |
+| `src/format.ts` | Display formats: $1,234.56, 80.0%, 5m 14s, dates in UTC, "$3.41 per $1", the spend period, "+35.0 pts", and `formatByKind` for question answers |
 | `tests/` | One Vitest file per page or component |
 
 ## API types

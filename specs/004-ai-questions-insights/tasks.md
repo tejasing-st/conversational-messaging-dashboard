@@ -283,14 +283,14 @@ costs $0.00. A call with no conversation shows no button. With a key, quickstart
 
 ## Phase 7: Polish & Cross-Cutting Concerns
 
-- [ ] T062 [P] Add performance tests:
+- [X] T062 [P] Add performance tests:
   - In services/analytics/tests/unit/test_query_performance.py: `POST /query` computes in under 0.5 s on the sample data for each grouping (SC-302, which allows 2 s end to end).
   - In services/ai/tests/test_spend_report_performance.py: the spend report builds in under 0.5 s with 1,000 log rows (SC-303).
-- [ ] T063 [P] Update services/analytics/README.md, services/ingestion/README.md, services/ai/README.md, services/gateway/README.md and frontend/README.md (new endpoints, pages, caches, purposes, `make ai-spend`)
-- [ ] T064 [P] Update README.md: the Ask a question and AI spend pages, the takeaway and summary buttons, AI being optional, and `make ai-spend`. Add a `[0.4.0]` spec 4 release to CHANGELOG.md, grouped by Spec Kit step like the earlier releases
-- [ ] T065 Audit docstrings and TSDoc on all new and changed files; review every new label, note, reading sentence and message for plain language
-- [ ] T066 Run `make openapi` and `make typegen` and confirm no diff
-- [ ] T067 Check that no secret is in the diff, the tracked files or `docs/ai-spend.md` (`git grep` for the key prefix), and that `.env` is still ignored
+- [X] T063 [P] Update services/analytics/README.md, services/ingestion/README.md, services/ai/README.md, services/gateway/README.md and frontend/README.md (new endpoints, pages, caches, purposes, `make ai-spend`)
+- [X] T064 [P] Update README.md: the Ask a question and AI spend pages, the takeaway and summary buttons, AI being optional, and `make ai-spend`. Add a `[0.4.0]` spec 4 release to CHANGELOG.md, grouped by Spec Kit step like the earlier releases
+- [X] T065 Audit docstrings and TSDoc on all new and changed files; review every new label, note, reading sentence and message for plain language
+- [X] T066 Run `make openapi` and `make typegen` and confirm no diff
+- [X] T067 Check that no secret is in the diff, the tracked files or `docs/ai-spend.md` (`git grep` for the key prefix), and that `.env` is still ignored
 - [ ] T068 **Paid, owner approval**: write the 20-question reading set with each question's expected structured question in services/ai/tests/question_set.json, and scripts/check_question_set.py (stdlib; posts each question to the running AI service and compares the reading with the expected one). Run it once and record the result and cost in quickstart.md (SC-301: at least 18 of 20)
 - [ ] T069 **Paid, owner approval**: run every scenario in specs/004-ai-questions-insights/quickstart.md and record the results there with the total spec 4 AI spend (SC-307 under $10). Scenario 26 needs a person: leave it open and note it. Then run `make ai-spend` and commit `docs/ai-spend.md`
 
