@@ -160,8 +160,10 @@ class SpendReport(BaseModel):
 class TakeawaysRequest(BaseModel):
     """Which page to write takeaways for, and the version mode it shows."""
 
-    page: Literal["dashboard", "spend"]
+    page: Literal["dashboard", "spend", "agents", "paths", "scoring"]
     version_mode: Literal["latest", "all"] = "latest"
+    agent_type: Literal["all", "human", "ai"] = Field(
+        "all", description="Paths page only: whose calls the page shows (all, human or AI agents)")
 
 
 class TakeawayFigure(BaseModel):

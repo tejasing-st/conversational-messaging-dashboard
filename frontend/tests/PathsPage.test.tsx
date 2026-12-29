@@ -166,3 +166,30 @@ describe("Paths page", () => {
     expect(await screen.findByRole("table", { name: "Conversation paths" })).toBeInTheDocument();
   });
 });
+
+describe("Paths page AI takeaways", () => {
+  it("opens the side panel from the header and asks for paths takeaways", async () => {
+    const fetchMock = vi.fn((url: string) => {
+      if (url.endsWith("/api/ai/status")) {
+        return Promise.resolve(json(200, { ai_enabled: true, cap_reached: false, limit_reached: false }));
+      }
+      if (url.endsWith("/api/ai/takeaways")) {
+        return Promise.resolve(json(200, { status: "ok", dropped: 0, message: null, cached: false, cost_usd: 0,
+          takeaways: [{ statement: "Takeaway one.", next_step: "Do it.", figures: [{ label: "A figure", shown_value: "1" }] }] }));
+      }
+      return Promise.resolve(json(200, pathsView()));
+    });
+    vi.stubGlobal("fetch", fetchMock);
+    render(<PathsPage />);
+    await screen.findByRole("table", { name: "Conversation paths" });
+    await userEvent.click(screen.getByLabelText("AI agents"));
+    await screen.findByRole("table", { name: "Conversation paths" });
+    const toggle = screen.getByRole("button", { name: "AI takeaways" });
+    expect(toggle.closest(".page-header")).not.toBeNull();
+    await userEvent.click(toggle);
+    await userEvent.click(await screen.findByRole("button", { name: "Get AI takeaways" }));
+    expect(await screen.findByText("Takeaway one.")).toBeInTheDocument();
+    const call = fetchMock.mock.calls.find(([url]) => url.endsWith("/api/ai/takeaways")) as unknown as [string, RequestInit];
+    expect(JSON.parse(call[1].body as string)).toEqual({ page: "paths", version_mode: "latest", agent_type: "ai" });
+  });
+});

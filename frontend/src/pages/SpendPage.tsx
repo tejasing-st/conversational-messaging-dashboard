@@ -67,7 +67,10 @@ export default function SpendPage() {
   return (
     <div>
       <PageHeader title="Spend">
-        <VersionToggle value={mode} onChange={setMode} />
+        <div className="header-controls">
+          <VersionToggle value={mode} onChange={setMode} />
+          <AiTakeaways page="spend" versionMode={mode} available={!loading && !error && !!view?.has_data} />
+        </div>
       </PageHeader>
       <p style={{ color: "#555", fontSize: 13 }}>{CONFIDENCE_EXPLANATION}</p>
       {loading && <p>Loading…</p>}
@@ -82,7 +85,6 @@ export default function SpendPage() {
         </div>
       )}
       {!loading && !error && view && !view.has_data && <p>{view.empty_message}</p>}
-      {!loading && !error && view?.has_data && <AiTakeaways page="spend" versionMode={mode} />}
       {!loading && !error && view?.has_data && <SpendBody view={view} />}
     </div>
   );

@@ -50,9 +50,9 @@ def test_unchecked_is_200(tmp_path) -> None:
 
 
 def test_bad_page_is_422(tmp_path) -> None:
-    """Only dashboard and spend are accepted."""
+    """Only pages with figures are accepted."""
     response = _client(tmp_path, QueueModelClient([])).post(
-        "/ai/takeaways", json={"page": "agents", "version_mode": "latest"})
+        "/ai/takeaways", json={"page": "upload", "version_mode": "latest"})
     assert response.status_code == 422
 
 

@@ -7,7 +7,7 @@ import httpx
 import pytest
 import respx
 from fakes import QueueModelClient, failure, parsed_result
-from takeaway_views import spend_view, summary_view
+from takeaway_views import agents_view, paths_view, scoring_view, spend_view, summary_view
 
 from ai.budget import Budget
 from ai.clients import AnalyticsClient, IngestionClient, ServiceUnavailable
@@ -54,19 +54,23 @@ def _backends(upload_id=3):
     return summary, spend
 
 
-def run(tmp_path, model, page="dashboard", version_mode="latest", setup=None):
+def run(tmp_path, model, page="dashboard", version_mode="latest", setup=None, agent_type="all"):
     """Run run_takeaways once."""
     settings, store, budget = setup or _setup(tmp_path)
     return asyncio.run(run_takeaways(
         settings=settings, store=store, budget=budget, model=model,
         analytics=AnalyticsClient(A), ingestion=IngestionClient(I),
-        request=TakeawaysRequest(page=page, version_mode=version_mode)))
+        request=TakeawaysRequest(page=page, version_mode=version_mode, agent_type=agent_type)))
 
 
-def test_page_must_be_dashboard_or_spend() -> None:
-    """Any other page is refused by the request model (422 at the route)."""
+def test_page_must_be_a_figures_page() -> None:
+    """Dashboard, Spend, Agents, Paths and Scoring are accepted; any other page is refused."""
+    for page in ("dashboard", "spend", "agents", "paths", "scoring"):
+        TakeawaysRequest(page=page, version_mode="latest")
     with pytest.raises(ValueError):
-        TakeawaysRequest(page="agents", version_mode="latest")
+        TakeawaysRequest(page="upload", version_mode="latest")
+    with pytest.raises(ValueError):
+        TakeawaysRequest(page="paths", agent_type="robots")
 
 
 @respx.mock
@@ -155,3 +159,54 @@ def test_page_with_no_data_makes_no_call(tmp_path) -> None:
         run(tmp_path, model)
     assert err.value.status == 409 and model.requests == []
     assert json.dumps(err.value.message)
+
+
+def good_paths() -> ModelTakeaways:
+    """Three takeaways that pass the check against paths_view()."""
+    return ModelTakeaways(takeaways=[
+        ModelTakeaway(statement="Calls that offer a booking book 69.2% of the time.",
+                      next_step="Coach agents to offer a time.",
+                      cited=[Citation(figure_id="step.offer_booking.with", shown_value="69.2%")]),
+        ModelTakeaway(statement="The overall booking rate is 30.5%.", next_step="Track weekly.",
+                      cited=[Citation(figure_id="overall.booking_rate", shown_value="30.5%")]),
+        ModelTakeaway(statement="Other paths sit 30.5 points below average.",
+                      next_step="Review those calls.",
+                      cited=[Citation(figure_id="path.2.difference", shown_value="-30.5 pts")]),
+    ])
+
+
+@respx.mock
+def test_new_pages_read_their_own_views(tmp_path) -> None:
+    """Agents, Paths (with its agent filter) and Scoring each read their Analytics view."""
+    respx.get(f"{I}/data-state").mock(return_value=httpx.Response(
+        200, json={"upload_id": 3, "uploaded_at": "2026-12-01T00:00:00Z"}))
+    agents = respx.get(f"{A}/metrics/agents").mock(return_value=httpx.Response(200, json=agents_view()))
+    paths = respx.get(f"{A}/metrics/paths").mock(return_value=httpx.Response(200, json=paths_view()))
+    scoring = respx.get(f"{A}/metrics/scoring").mock(
+        return_value=httpx.Response(200, json=scoring_view()))
+    empty = ModelTakeaways(takeaways=[])
+    run(tmp_path, QueueModelClient([parsed_result(empty)]), page="agents", version_mode="all")
+    assert agents.calls.last.request.url.params["version_mode"] == "all"
+    result = run(tmp_path, QueueModelClient([parsed_result(good_paths())]), page="paths",
+                 agent_type="ai")
+    assert result.status == "ok" and len(result.takeaways) == 3
+    assert paths.calls.last.request.url.params["agent_type"] == "ai"
+    model = QueueModelClient([parsed_result(empty)])
+    run(tmp_path, model, page="scoring")
+    assert scoring.called and "Scoring page" in model.requests[0]["system"]
+
+
+@respx.mock
+def test_paths_takeaways_are_saved_per_agent_filter(tmp_path) -> None:
+    """Saved Paths takeaways for AI agents are not reused for human agents."""
+    respx.get(f"{I}/data-state").mock(return_value=httpx.Response(
+        200, json={"upload_id": 3, "uploaded_at": "2026-12-01T00:00:00Z"}))
+    respx.get(f"{A}/metrics/paths").mock(return_value=httpx.Response(200, json=paths_view()))
+    setup = _setup(tmp_path)
+    first = run(tmp_path, QueueModelClient([parsed_result(good_paths())]), page="paths",
+                agent_type="ai", setup=setup)
+    again = run(tmp_path, QueueModelClient([]), page="paths", agent_type="ai", setup=setup)
+    assert first.cached is False and again.cached is True and again.cost_usd == 0.0
+    other = QueueModelClient([parsed_result(good_paths())])
+    human = run(tmp_path, other, page="paths", agent_type="human", setup=setup)
+    assert human.cached is False and len(other.requests) == 1

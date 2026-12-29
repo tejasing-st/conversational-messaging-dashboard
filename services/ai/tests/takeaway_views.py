@@ -54,3 +54,70 @@ def spend_view(has_data: bool = True) -> dict:
         "locations": [],
         "chart": [], "location_caption": "x",
     }
+
+
+def _rate(value, calls=200, label="answered calls"):
+    """A rate Figure with confidence."""
+    return {"value": value, "numerator": None, "denominator": calls, "denominator_label": label,
+            "note": None, "confidence": {"level": "High", "reason": "High", "calls": calls,
+                                         "missing_outcome": 0}}
+
+
+def _agent_stats(answered, booking):
+    """Rates shared by agent groups and agent rows."""
+    return {"answered": answered, "booking_rate": _rate(booking, answered),
+            "lead_rate": _rate(0.6, answered), "non_lead_share": _rate(0.4, answered),
+            "good_share": _rate(0.36, answered), "ok_share": _rate(0.45, answered),
+            "poor_share": _rate(0.19, answered), "no_conversation_share": _rate(None, answered)}
+
+
+def agents_view(has_data: bool = True) -> dict:
+    """An Agents page view: two groups and two agent rows."""
+    return {
+        "version_mode": "latest", "has_data": has_data, "empty_message": None,
+        "agents_file_loaded": True, "note": None, "caption": "Rates are out of answered calls.",
+        "groups": [{"label": "Human agents", "agents": 22, **_agent_stats(3287, 0.3051)},
+                   {"label": "AI agents", "agents": 10, **_agent_stats(658, 0.3055)}],
+        "rows": [{"agent_id": "agt_25", "label": "AI Assistant 1", "type_label": "AI",
+                  "locations": ["Bayside Office"], **_agent_stats(183, 0.2951)},
+                 {"agent_id": "agt_01", "label": "Logan Pierce", "type_label": "Human",
+                  "locations": ["Downtown"], **_agent_stats(150, 0.41)}],
+        "caller_number_hash": "SHOULD-NOT-APPEAR",
+    }
+
+
+def paths_view(has_data: bool = True, agent_type: str = "all") -> dict:
+    """A Paths page view: overall rate, two paths (one grouped) and one step."""
+    return {
+        "version_mode": "latest", "agent_type": agent_type, "has_data": has_data,
+        "empty_message": None, "conversations_loaded": True, "min_calls": 30,
+        "caption": "Booking rate = booked ÷ answered calls.",
+        "overall_booking_rate": _rate(0.3052, 3945),
+        "paths": [
+            {"kind": "path", "label": "Greeting → Qualify → Offer booking",
+             "steps": ["Greeting", "Qualify", "Offer booking"], "answered": 430, "bookings": 430,
+             "booking_rate": _rate(1.0, 430), "difference_points": 69.5},
+            {"kind": "other_paths", "label": "Other paths", "steps": [], "answered": 585,
+             "bookings": 0, "booking_rate": _rate(0.0, 585), "difference_points": -30.5}],
+        "steps": [{"step": "Offer booking", "with_step": _rate(0.6924, 1739),
+                   "without_step": _rate(0.0, 2206)}],
+    }
+
+
+def scoring_view(has_data: bool = True) -> dict:
+    """A Scoring page view: band summaries and a judge section with a disagreement."""
+    def summary(label, answered, not_answered=None):
+        return {"label": label, "answered": answered, "good": _rate(0.3612, answered),
+                "ok": _rate(0.4525, answered), "poor": _rate(0.1863, answered),
+                "no_conversation": _rate(0.0, answered), "not_answered": not_answered}
+    return {
+        "version_mode": "latest", "has_data": has_data, "empty_message": None,
+        "conversations_loaded": True, "rules_text": "Good: ...", "caption": "Shares ...",
+        "summaries": [summary("All agents", 3945, 1055), summary("AI agents", 658)],
+        "judge": {"available": True, "message": None, "has_run": True, "sample_size": 100,
+                  "scored": 100, "failed": 0,
+                  "agreement": _rate(0.65, 100, "calls the judge scored"),
+                  "disagreements": [{"call_id": "c_000330", "rule_band": "Good",
+                                     "judge_band": "OK", "reason": "TRANSCRIPT-TEXT"}],
+                  "failures": [], "note": "The AI judge uses the latest version of each call."},
+    }

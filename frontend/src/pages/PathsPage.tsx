@@ -15,6 +15,7 @@ import RateCell from "../components/RateCell";
 import { useVersionedView } from "../components/useVersionedView";
 import VersionToggle, { type VersionMode } from "../components/VersionToggle";
 import PageHeader from "../components/PageHeader";
+import AiTakeaways from "../components/AiTakeaways";
 import { formatCount, formatPercent, formatPoints } from "../format";
 
 type PathsView = components["schemas"]["PathsView"];
@@ -44,6 +45,8 @@ export default function PathsPage() {
         <div className="header-controls">
           <AgentFilter value={agentType} onChange={setAgentType} />
           <VersionToggle value={mode} onChange={setMode} />
+          <AiTakeaways page="paths" versionMode={mode} agentType={agentType}
+            available={!loading && !error && !!view?.has_data} />
         </div>
       </PageHeader>
       <PageStates loading={loading} error={error} onRetry={reload} />

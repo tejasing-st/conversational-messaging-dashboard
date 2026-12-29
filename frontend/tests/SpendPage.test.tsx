@@ -561,6 +561,9 @@ describe("Spend page AI takeaways (spec 4 T047)", () => {
     });
     vi.stubGlobal("fetch", fetchMock);
     render(<SpendPage />);
+    const toggle = await screen.findByRole("button", { name: "AI takeaways" });
+    expect(toggle.closest(".page-header")).not.toBeNull();
+    await userEvent.click(toggle);
     await userEvent.click(await screen.findByRole("button", { name: "Get AI takeaways" }));
     expect(await screen.findByText(/could not be checked/)).toBeInTheDocument();
     const call = fetchMock.mock.calls.find(([url]) => url.endsWith("/api/ai/takeaways")) as unknown as [string, RequestInit];

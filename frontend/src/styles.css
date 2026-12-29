@@ -122,3 +122,26 @@ thead th { background: var(--panel); color: var(--soft); font-size: 13px; font-w
 tbody tr:hover { background: #fafcfc; }
 
 [role="alert"] { border-left: 3px solid #a40000; padding-left: 10px; }
+
+/* AI takeaways: header button and the side panel it opens on the right. */
+button.ai-toggle { border-color: var(--lead); color: var(--lead); font-weight: 600; }
+button.ai-toggle::before { content: "✦ "; }
+button.ai-toggle[aria-expanded="true"] { background: var(--lead); color: #fff; }
+.side-panel {
+  position: fixed; top: 0; right: 0; bottom: 0; z-index: 20;
+  width: min(400px, 100vw); overflow-y: auto; box-sizing: border-box;
+  padding: 16px 18px 32px; background: #fff;
+  border-left: 1px solid var(--line); box-shadow: -8px 0 24px rgba(20, 32, 31, 0.12);
+}
+.side-panel-head { display: flex; align-items: center; justify-content: space-between; margin-bottom: 4px; }
+.side-panel-head h3 { margin: 0; }
+button.side-panel-close { border: none; background: none; font-size: 22px; line-height: 1; padding: 2px 8px; }
+.side-panel-note { color: var(--soft); font-size: 13px; }
+.takeaway-list { list-style: none; padding: 0; margin: 12px 0 0; }
+.takeaway-list li { padding: 10px 0; border-top: 1px solid var(--line); }
+.takeaway-statement { font-weight: 600; margin-bottom: 4px; }
+.takeaway-figures { color: var(--soft); font-size: 12px; margin-top: 4px; display: flex; flex-wrap: wrap; gap: 4px 12px; }
+/* On wide screens the page moves left so the panel does not cover it. */
+@media (min-width: 1100px) {
+  body.side-panel-open .app-main { margin-right: 400px; }
+}

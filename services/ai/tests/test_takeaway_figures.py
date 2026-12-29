@@ -1,8 +1,8 @@
 """Flattening page views into named figures (spec 4 task T042; research R9)."""
 
-from takeaway_views import spend_view, summary_view
+from takeaway_views import agents_view, paths_view, scoring_view, spend_view, summary_view
 
-from ai.takeaways import flatten
+from ai.takeaways import display, display_forms, flatten
 
 
 def _by_id(figures):
@@ -46,3 +46,46 @@ def test_no_call_level_field_appears() -> None:
     """Only page figures are flattened; unknown fields such as a caller hash never appear."""
     text = repr(flatten("dashboard", summary_view())) + repr(flatten("spend", spend_view()))
     assert "SHOULD-NOT-APPEAR" not in text and "caller" not in text.lower()
+
+
+def test_agents_figures_cover_groups_and_each_agent() -> None:
+    """Human and AI groups plus every agent row become named figures; nulls are left out."""
+    figs = _by_id(flatten("agents", agents_view()))
+    assert figs["group.human_agents.booking_rate"].kind == "percent"
+    assert figs["group.ai_agents.answered"].value == 658
+    assert figs["group.ai_agents.agents"].value == 10
+    assert figs["agent.ai_assistant_1.booking_rate"].label == "AI Assistant 1 (AI agent): booking rate"
+    assert figs["agent.logan_pierce.lead_rate"].value == 0.6
+    assert "group.human_agents.no_conversation_share" not in figs
+
+
+def test_paths_figures_cover_overall_paths_and_steps() -> None:
+    """Overall rate, each path (with its point difference) and each step's with/without rates."""
+    figs = _by_id(flatten("paths", paths_view()))
+    assert figs["overall.booking_rate"].value == 0.3052
+    assert figs["path.1.booking_rate"].label == "Path Greeting → Qualify → Offer booking: booking rate"
+    assert (figs["path.1.difference"].kind, figs["path.1.difference"].value) == ("points", 69.5)
+    assert figs["path.2.answered"].label == "Other paths: answered calls"
+    assert figs["step.offer_booking.with"].value == 0.6924
+    assert figs["step.offer_booking.without"].kind == "percent"
+
+
+def test_scoring_figures_cover_bands_and_judge_without_text() -> None:
+    """Band shares per group and judge counts; no transcript-derived text is sent."""
+    items = flatten("scoring", scoring_view())
+    figs = _by_id(items)
+    assert figs["band.all_agents.good"].value == 0.3612
+    assert figs["band.all_agents.not_answered"].value == 1055
+    assert "band.ai_agents.not_answered" not in figs
+    assert figs["judge.agreement"].value == 0.65
+    assert figs["judge.scored"].value == 100
+    assert "TRANSCRIPT-TEXT" not in repr(items) and "c_000330" not in repr(items)
+
+
+def test_point_differences_display_with_sign() -> None:
+    """Point differences show as +69.5 pts / −30.5 pts and accept the bare number too."""
+    figs = _by_id(flatten("paths", paths_view()))
+    up, down = figs["path.1.difference"], figs["path.2.difference"]
+    assert display(up) == "+69.5 pts" and display(down) == "-30.5 pts"
+    assert {"+69.5pts", "69.5", "69.5pts"} <= display_forms(up)
+    assert {"-30.5pts", "30.5"} <= display_forms(down)

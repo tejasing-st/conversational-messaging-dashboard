@@ -243,3 +243,27 @@ describe("Scoring page", () => {
     expect(await screen.findByText(message)).toBeInTheDocument();
   });
 });
+
+describe("Scoring page AI takeaways", () => {
+  it("opens the side panel from the header and asks for scoring takeaways", async () => {
+    const mock = vi.fn((url: string, _init?: RequestInit) => {
+      if (url.includes("/api/metrics/scoring")) return Promise.resolve(json(200, scoringView()));
+      if (url.includes("/api/ai/status")) return Promise.resolve(json(200, status()));
+      if (url.endsWith("/api/ai/takeaways")) {
+        return Promise.resolve(json(200, { status: "ok", dropped: 0, message: null, cached: false, cost_usd: 0,
+          takeaways: [{ statement: "Takeaway one.", next_step: "Do it.", figures: [{ label: "A figure", shown_value: "1" }] }] }));
+      }
+      return Promise.reject(new Error(`unexpected ${url}`));
+    });
+    vi.stubGlobal("fetch", mock);
+    render(<ScoringPage />);
+    await screen.findByRole("table", { name: "Score bands" });
+    const toggle = screen.getByRole("button", { name: "AI takeaways" });
+    expect(toggle.closest(".page-header")).not.toBeNull();
+    await userEvent.click(toggle);
+    await userEvent.click(await screen.findByRole("button", { name: "Get AI takeaways" }));
+    expect(await screen.findByText("Takeaway one.")).toBeInTheDocument();
+    const call = mock.mock.calls.find(([url]) => url.endsWith("/api/ai/takeaways")) as unknown as [string, RequestInit];
+    expect(JSON.parse(call[1].body as string)).toEqual({ page: "scoring", version_mode: "latest" });
+  });
+});

@@ -92,6 +92,21 @@ class AnalyticsClient:
         return await _get(self.base_url, "/metrics/spend", "Analytics",
                           params={"version_mode": version_mode})
 
+    async def metrics_agents(self, version_mode: str) -> dict[str, Any]:
+        """Return the Agents page figures for one version mode (takeaways)."""
+        return await _get(self.base_url, "/metrics/agents", "Analytics",
+                          params={"version_mode": version_mode})
+
+    async def metrics_paths(self, version_mode: str, agent_type: str = "all") -> dict[str, Any]:
+        """Return the Paths page figures for one version mode and agent filter (takeaways)."""
+        return await _get(self.base_url, "/metrics/paths", "Analytics",
+                          params={"version_mode": version_mode, "agent_type": agent_type})
+
+    async def metrics_scoring(self, version_mode: str) -> dict[str, Any]:
+        """Return the Scoring page figures for one version mode (takeaways)."""
+        return await _get(self.base_url, "/metrics/scoring", "Analytics",
+                          params={"version_mode": version_mode})
+
 
 class IngestionClient:
     """Reads call versions and conversations from Ingestion."""

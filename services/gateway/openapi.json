@@ -3775,7 +3775,10 @@
             "type": "string",
             "enum": [
               "dashboard",
-              "spend"
+              "spend",
+              "agents",
+              "paths",
+              "scoring"
             ],
             "title": "Page"
           },
@@ -3787,6 +3790,17 @@
             ],
             "title": "Version Mode",
             "default": "latest"
+          },
+          "agent_type": {
+            "type": "string",
+            "enum": [
+              "all",
+              "human",
+              "ai"
+            ],
+            "title": "Agent Type",
+            "description": "Paths page only: whose calls the page shows (all, human or AI agents)",
+            "default": "all"
           }
         },
         "type": "object",

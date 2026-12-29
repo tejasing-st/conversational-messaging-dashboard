@@ -16,6 +16,7 @@ import RateCell from "../components/RateCell";
 import { useVersionedView } from "../components/useVersionedView";
 import VersionToggle from "../components/VersionToggle";
 import PageHeader from "../components/PageHeader";
+import AiTakeaways from "../components/AiTakeaways";
 import { formatCount, formatMoney } from "../format";
 
 type ScoringView = components["schemas"]["ScoringView"];
@@ -62,7 +63,10 @@ export default function ScoringPage() {
   return (
     <div>
       <PageHeader title="Scoring">
-        <VersionToggle value={mode} onChange={setMode} />
+        <div className="header-controls">
+          <VersionToggle value={mode} onChange={setMode} />
+          <AiTakeaways page="scoring" versionMode={mode} available={!loading && !error && !!view?.has_data} />
+        </div>
       </PageHeader>
       <PageStates loading={loading} error={error} onRetry={reload} />
       {!loading && !error && view && !view.has_data && <p>{view.empty_message}</p>}

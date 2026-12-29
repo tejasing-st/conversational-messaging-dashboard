@@ -1757,13 +1757,20 @@ export interface components {
              * Page
              * @enum {string}
              */
-            page: "dashboard" | "spend";
+            page: "dashboard" | "spend" | "agents" | "paths" | "scoring";
             /**
              * Version Mode
              * @default latest
              * @enum {string}
              */
             version_mode: "latest" | "all";
+            /**
+             * Agent Type
+             * @description Paths page only: whose calls the page shows (all, human or AI agents)
+             * @default all
+             * @enum {string}
+             */
+            agent_type: "all" | "human" | "ai";
         };
         /**
          * TakeawaysResult

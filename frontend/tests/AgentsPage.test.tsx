@@ -166,3 +166,28 @@ describe("Agents page", () => {
     expect(fetchMock.mock.calls.at(-1)?.[0]).toMatch(/version_mode=all$/);
   });
 });
+
+describe("Agents page AI takeaways", () => {
+  it("opens the side panel from the header and asks for agents takeaways", async () => {
+    const fetchMock = vi.fn((url: string) => {
+      if (url.endsWith("/api/ai/status")) {
+        return Promise.resolve(json(200, { ai_enabled: true, cap_reached: false, limit_reached: false }));
+      }
+      if (url.endsWith("/api/ai/takeaways")) {
+        return Promise.resolve(json(200, { status: "ok", dropped: 0, message: null, cached: false, cost_usd: 0,
+          takeaways: [{ statement: "Takeaway one.", next_step: "Do it.", figures: [{ label: "A figure", shown_value: "1" }] }] }));
+      }
+      return Promise.resolve(json(200, agentsView()));
+    });
+    vi.stubGlobal("fetch", fetchMock);
+    render(<AgentsPage />);
+    await screen.findByRole("table", { name: "Every agent" });
+    const toggle = screen.getByRole("button", { name: "AI takeaways" });
+    expect(toggle.closest(".page-header")).not.toBeNull();
+    await userEvent.click(toggle);
+    await userEvent.click(await screen.findByRole("button", { name: "Get AI takeaways" }));
+    expect(await screen.findByText("Takeaway one.")).toBeInTheDocument();
+    const call = fetchMock.mock.calls.find(([url]) => url.endsWith("/api/ai/takeaways")) as unknown as [string, RequestInit];
+    expect(JSON.parse(call[1].body as string)).toEqual({ page: "agents", version_mode: "latest" });
+  });
+});
