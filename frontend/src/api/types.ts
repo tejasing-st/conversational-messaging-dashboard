@@ -48,6 +48,26 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/metrics/summary": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Metrics Summary
+         * @description Return the core dashboard metrics (spec FR-012 to FR-017a).
+         */
+        get: operations["metrics_summary_metrics_summary_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
 }
 export type webhooks = Record<string, never>;
 export interface components {
@@ -113,6 +133,20 @@ export interface components {
          */
         Channel: "paid_search" | "social" | "display" | "organic" | "direct" | "referral";
         /**
+         * DayCount
+         * @description Calls started on one UTC date.
+         */
+        DayCount: {
+            /**
+             * Date
+             * Format: date
+             * @description UTC date of started_at
+             */
+            date: string;
+            /** Count */
+            count: number;
+        };
+        /**
          * FileType
          * @description Kinds of CSV file that can be uploaded (Upload.file_type).
          * @enum {string}
@@ -122,6 +156,26 @@ export interface components {
         HTTPValidationError: {
             /** Detail */
             detail?: components["schemas"]["ValidationError"][];
+        };
+        /**
+         * LabeledCount
+         * @description A count and share for one group (an outcome or a campaign).
+         */
+        LabeledCount: {
+            /** Label */
+            label: string;
+            /** Count */
+            count: number;
+            /**
+             * Share
+             * @description Fraction of total_calls, 0-1
+             */
+            share: number;
+            /**
+             * Denominator
+             * @description total_calls the share is computed from (FR-022)
+             */
+            denominator: number;
         };
         /**
          * Location
@@ -134,6 +188,63 @@ export interface components {
             name: string;
             /** Timezone */
             timezone: string;
+        };
+        /**
+         * MetricsSummary
+         * @description Core dashboard metrics for one version mode (spec FR-012 to FR-017a).
+         */
+        MetricsSummary: {
+            version_mode: components["schemas"]["VersionMode"];
+            /**
+             * Has Data
+             * @description False when no calls are loaded
+             */
+            has_data: boolean;
+            /** Total Calls */
+            total_calls: number;
+            answer_rate: components["schemas"]["NullableNumberWithNote"];
+            /** Outcome Breakdown */
+            outcome_breakdown: components["schemas"]["LabeledCount"][];
+            /** Total Revenue */
+            total_revenue: number;
+            revenue_per_call: components["schemas"]["NullableNumberWithNote"];
+            average_booking_value: components["schemas"]["NullableNumberWithNote"];
+            /** Calls By Day */
+            calls_by_day: components["schemas"]["DayCount"][];
+            average_duration_seconds: components["schemas"]["NullableNumberWithNote"];
+            /** Calls By Campaign */
+            calls_by_campaign: components["schemas"]["LabeledCount"][];
+        };
+        /**
+         * NullableNumberWithNote
+         * @description A rate or average with the parts needed for its caption (spec FR-022).
+         */
+        NullableNumberWithNote: {
+            /**
+             * Value
+             * @description The value, or null when the denominator is zero
+             */
+            value: number | null;
+            /**
+             * Numerator
+             * @description Top of the calculation, e.g. answered calls or total revenue
+             */
+            numerator?: number | null;
+            /**
+             * Denominator
+             * @description Count the value is divided by, e.g. total or booked calls
+             */
+            denominator?: number | null;
+            /**
+             * Denominator Label
+             * @description Plain name of the denominator, e.g. "calls", "booked calls"
+             */
+            denominator_label?: string | null;
+            /**
+             * Note
+             * @description Plain reason when value is null, e.g. no booked calls
+             */
+            note?: string | null;
         };
         /**
          * Outcome
@@ -228,6 +339,12 @@ export interface components {
             /** Context */
             ctx?: Record<string, never>;
         };
+        /**
+         * VersionMode
+         * @description Which call versions the metrics count (spec FR-018).
+         * @enum {string}
+         */
+        VersionMode: "latest" | "all";
     };
     responses: never;
     parameters: never;
@@ -288,6 +405,47 @@ export interface operations {
             };
             /** @description File rejected or invalid input */
             422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
+    metrics_summary_metrics_summary_get: {
+        parameters: {
+            query: {
+                /** @description latest = one version per call; all = every version */
+                version_mode: components["schemas"]["VersionMode"];
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["MetricsSummary"];
+                };
+            };
+            /** @description Invalid version_mode */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Ingestion service unreachable */
+            502: {
                 headers: {
                     [name: string]: unknown;
                 };

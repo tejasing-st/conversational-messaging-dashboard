@@ -35,5 +35,31 @@ None. Analytics is stateless.
 | Method | Path      | Purpose        |
 |--------|-----------|----------------|
 | GET    | `/health` | Liveness check |
+| GET    | `/metrics/summary?version_mode=latest` | Core dashboard metrics (`MetricsSummary`) |
+
+### Metric definitions
+
+`latest` counts only the latest version of each call (the version with the greatest
+`updated_at`). `all` counts every version and is wired up in user story 3.
+
+| Metric | Definition |
+|--------|------------|
+| `total_calls` | Number of calls counted |
+| `answer_rate` | Calls with `answered = true` ÷ total calls |
+| `outcome_breakdown` | Count and share for all six outcomes, always in this order: Booked, Qualified lead, Not qualified, Missed, Voicemail, Unknown / not yet classified. Share = count ÷ all calls, so shares add up to 100% |
+| `total_revenue` | Sum of `revenue_usd`, rounded to cents |
+| `revenue_per_call` | Total revenue ÷ all calls |
+| `average_booking_value` | Total revenue ÷ booked calls |
+| `calls_by_day` | Calls per UTC date of `started_at`, every day from the first to the last call date (days with no calls show 0) |
+| `average_duration_seconds` | Total `duration_seconds` ÷ all calls (includes ring time) |
+| `calls_by_campaign` | Count and share per campaign, grouped by campaign ID and labelled with the campaign's current name. Sorted by count (ties by name), then "No campaign" (empty ID), then "Unknown campaign" (every ID not in the loaded campaigns) |
+
+Every rate, share and average carries its numerator, denominator and a plain denominator label
+so the UI can caption it (e.g. "4,000 of 5,000 calls"). When the denominator is zero the value is
+`null` with a plain `note` ("No calls yet", "No booked calls yet"). With no calls loaded,
+`has_data` is `false` and the lists are empty.
+
+Campaign names are looked up on every request, so uploading campaigns later replaces
+"Unknown campaign" without re-uploading calls.
 
 The full contract is in [`openapi.json`](openapi.json) (generated with `make openapi`).

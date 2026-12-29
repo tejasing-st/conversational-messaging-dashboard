@@ -82,3 +82,15 @@ async def upload(request: Request, file_type: str) -> Response:
     return await forward(
         request, f"{backends.ingestion}/uploads/{file_type}", UPLOAD_TIMEOUT_SECONDS, "Ingestion"
     )
+
+
+@router.get("/api/metrics/summary", tags=["metrics"])
+async def metrics_summary(request: Request) -> Response:
+    """Forward a metrics request to Analytics (10-second timeout) and return its answer unchanged.
+
+    The documented contract for this route is copied from Analytics by `make openapi`.
+    """
+    backends: Backends = request.app.state.backends
+    return await forward(
+        request, f"{backends.analytics}/metrics/summary", READ_TIMEOUT_SECONDS, "Analytics"
+    )

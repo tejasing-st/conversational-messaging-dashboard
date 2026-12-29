@@ -9,6 +9,7 @@ import os
 
 from fastapi import FastAPI
 
+from analytics.api import router
 from analytics.errors import install_error_handlers
 from analytics.ingestion_client import IngestionClient
 
@@ -40,6 +41,7 @@ def create_app(ingestion_url: str | None = None) -> FastAPI:
         """Report that the service is running."""
         return {"status": "ok"}
 
+    app.include_router(router)
     return app
 
 

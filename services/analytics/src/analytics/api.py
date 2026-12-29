@@ -1,0 +1,54 @@
+"""HTTP routes for the Analytics service.
+
+Each request fetches fresh data from Ingestion (Analytics stores nothing) and computes the
+answer. If Ingestion cannot be reached, the route answers 502 with a plain-language Problem.
+"""
+
+import asyncio
+
+from fastapi import APIRouter, Query, Request
+
+from analytics.errors import ProblemError
+from analytics.ingestion_client import IngestionClient, IngestionUnavailable
+from analytics.metrics import compute_summary
+from analytics.models import MetricsSummary, Problem, VersionMode
+
+router = APIRouter()
+
+
+def _ingestion(request: Request) -> IngestionClient:
+    """Return the app's Ingestion client.
+
+    Args:
+        request: The incoming request.
+
+    Returns:
+        The IngestionClient attached to the app.
+    """
+    return request.app.state.ingestion
+
+
+@router.get(
+    "/metrics/summary",
+    response_model=MetricsSummary,
+    responses={
+        422: {"model": Problem, "description": "Invalid version_mode"},
+        502: {"model": Problem, "description": "Ingestion service unreachable"},
+    },
+    tags=["metrics"],
+)
+async def metrics_summary(
+    request: Request,
+    version_mode: VersionMode = Query(
+        ..., description="latest = one version per call; all = every version"
+    ),
+) -> MetricsSummary:
+    """Return the core dashboard metrics (spec FR-012 to FR-017a)."""
+    client = _ingestion(request)
+    try:
+        calls, campaigns = await asyncio.gather(
+            client.fetch_call_versions(), client.fetch_campaigns()
+        )
+    except IngestionUnavailable as error:
+        raise ProblemError(502, str(error), {"service": "Ingestion"}) from error
+    return compute_summary(calls, campaigns, version_mode)

@@ -91,6 +91,60 @@
           }
         }
       }
+    },
+    "/api/metrics/summary": {
+      "get": {
+        "tags": [
+          "metrics"
+        ],
+        "summary": "Metrics Summary",
+        "description": "Return the core dashboard metrics (spec FR-012 to FR-017a).",
+        "operationId": "metrics_summary_metrics_summary_get",
+        "parameters": [
+          {
+            "name": "version_mode",
+            "in": "query",
+            "required": true,
+            "schema": {
+              "$ref": "#/components/schemas/VersionMode",
+              "description": "latest = one version per call; all = every version"
+            },
+            "description": "latest = one version per call; all = every version"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MetricsSummary"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Invalid version_mode",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "502": {
+            "description": "Ingestion service unreachable",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          }
+        }
+      }
     }
   },
   "components": {
@@ -255,6 +309,27 @@
         "title": "Channel",
         "description": "Allowed marketing channels (CallVersion.marketing_channel, Campaign.channel)."
       },
+      "DayCount": {
+        "properties": {
+          "date": {
+            "type": "string",
+            "format": "date",
+            "title": "Date",
+            "description": "UTC date of started_at"
+          },
+          "count": {
+            "type": "integer",
+            "title": "Count"
+          }
+        },
+        "type": "object",
+        "required": [
+          "date",
+          "count"
+        ],
+        "title": "DayCount",
+        "description": "Calls started on one UTC date."
+      },
       "FileType": {
         "type": "string",
         "enum": [
@@ -277,6 +352,37 @@
         },
         "type": "object",
         "title": "HTTPValidationError"
+      },
+      "LabeledCount": {
+        "properties": {
+          "label": {
+            "type": "string",
+            "title": "Label"
+          },
+          "count": {
+            "type": "integer",
+            "title": "Count"
+          },
+          "share": {
+            "type": "number",
+            "title": "Share",
+            "description": "Fraction of total_calls, 0-1"
+          },
+          "denominator": {
+            "type": "integer",
+            "title": "Denominator",
+            "description": "total_calls the share is computed from (FR-022)"
+          }
+        },
+        "type": "object",
+        "required": [
+          "label",
+          "count",
+          "share",
+          "denominator"
+        ],
+        "title": "LabeledCount",
+        "description": "A count and share for one group (an outcome or a campaign)."
       },
       "Location": {
         "properties": {
@@ -301,6 +407,145 @@
         ],
         "title": "Location",
         "description": "One row of locations.csv; identified by location_id."
+      },
+      "MetricsSummary": {
+        "properties": {
+          "version_mode": {
+            "$ref": "#/components/schemas/VersionMode"
+          },
+          "has_data": {
+            "type": "boolean",
+            "title": "Has Data",
+            "description": "False when no calls are loaded"
+          },
+          "total_calls": {
+            "type": "integer",
+            "title": "Total Calls"
+          },
+          "answer_rate": {
+            "$ref": "#/components/schemas/NullableNumberWithNote"
+          },
+          "outcome_breakdown": {
+            "items": {
+              "$ref": "#/components/schemas/LabeledCount"
+            },
+            "type": "array",
+            "title": "Outcome Breakdown"
+          },
+          "total_revenue": {
+            "type": "number",
+            "title": "Total Revenue"
+          },
+          "revenue_per_call": {
+            "$ref": "#/components/schemas/NullableNumberWithNote"
+          },
+          "average_booking_value": {
+            "$ref": "#/components/schemas/NullableNumberWithNote"
+          },
+          "calls_by_day": {
+            "items": {
+              "$ref": "#/components/schemas/DayCount"
+            },
+            "type": "array",
+            "title": "Calls By Day"
+          },
+          "average_duration_seconds": {
+            "$ref": "#/components/schemas/NullableNumberWithNote"
+          },
+          "calls_by_campaign": {
+            "items": {
+              "$ref": "#/components/schemas/LabeledCount"
+            },
+            "type": "array",
+            "title": "Calls By Campaign"
+          }
+        },
+        "type": "object",
+        "required": [
+          "version_mode",
+          "has_data",
+          "total_calls",
+          "answer_rate",
+          "outcome_breakdown",
+          "total_revenue",
+          "revenue_per_call",
+          "average_booking_value",
+          "calls_by_day",
+          "average_duration_seconds",
+          "calls_by_campaign"
+        ],
+        "title": "MetricsSummary",
+        "description": "Core dashboard metrics for one version mode (spec FR-012 to FR-017a)."
+      },
+      "NullableNumberWithNote": {
+        "properties": {
+          "value": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Value",
+            "description": "The value, or null when the denominator is zero"
+          },
+          "numerator": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Numerator",
+            "description": "Top of the calculation, e.g. answered calls or total revenue"
+          },
+          "denominator": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Denominator",
+            "description": "Count the value is divided by, e.g. total or booked calls"
+          },
+          "denominator_label": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Denominator Label",
+            "description": "Plain name of the denominator, e.g. \"calls\", \"booked calls\""
+          },
+          "note": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Note",
+            "description": "Plain reason when value is null, e.g. no booked calls"
+          }
+        },
+        "type": "object",
+        "required": [
+          "value"
+        ],
+        "title": "NullableNumberWithNote",
+        "description": "A rate or average with the parts needed for its caption (spec FR-022)."
       },
       "Outcome": {
         "type": "string",
@@ -487,6 +732,15 @@
           "type"
         ],
         "title": "ValidationError"
+      },
+      "VersionMode": {
+        "type": "string",
+        "enum": [
+          "latest",
+          "all"
+        ],
+        "title": "VersionMode",
+        "description": "Which call versions the metrics count (spec FR-018)."
       }
     }
   }

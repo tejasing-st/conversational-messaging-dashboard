@@ -1,6 +1,265 @@
 /**
- * Dashboard page placeholder. The core dashboard is built in User Story 2 (T054).
+ * Dashboard page (spec US2, FR-012 to FR-017a, FR-020 to FR-022).
+ *
+ * Shows the metrics the gateway returns for the latest version of each call. Every rate,
+ * share and average carries a caption naming its denominator. The page calculates nothing:
+ * it only formats and draws the numbers it receives.
+ */
+import { useCallback, useEffect, useState } from "react";
+import { Bar, BarChart, CartesianGrid, Tooltip, XAxis, YAxis } from "recharts";
+
+import { ApiError, apiGet } from "../api/client";
+import type { components } from "../api/types";
+import { formatCount, formatDate, formatDuration, formatMoney, formatPercent } from "../format";
+
+type MetricsSummary = components["schemas"]["MetricsSummary"];
+type NumberWithNote = components["schemas"]["NullableNumberWithNote"];
+type LabeledCount = components["schemas"]["LabeledCount"];
+
+/** Chart size; fixed so charts render the same in every browser and in tests. */
+const CHART_WIDTH = 640;
+const CHART_HEIGHT = 240;
+const BAR_COLOR = "#3b6fb6";
+
+/**
+ * Dashboard page: fetches the summary and shows headline numbers and charts.
+ * @returns The page.
  */
 export default function DashboardPage() {
-  return <p>The dashboard will appear here in the next step of the build.</p>;
+  const [summary, setSummary] = useState<MetricsSummary | null>(null);
+  const [error, setError] = useState<ApiError | null>(null);
+  const [loading, setLoading] = useState(true);
+
+  const load = useCallback(async () => {
+    setLoading(true);
+    setError(null);
+    try {
+      setSummary(await apiGet<MetricsSummary>("/api/metrics/summary?version_mode=latest"));
+    } catch (caught) {
+      setError(caught instanceof ApiError ? caught : new ApiError(0, String(caught)));
+    } finally {
+      setLoading(false);
+    }
+  }, []);
+
+  useEffect(() => {
+    void load();
+  }, [load]);
+
+  return (
+    <div>
+      <h2>Dashboard</h2>
+      {loading && <p>Loading…</p>}
+      {error && (
+        <div role="alert" style={{ color: "#a40000" }}>
+          <p>{error.message}</p>
+          {error.isUnavailable && (
+            <button type="button" onClick={() => void load()}>
+              Try again
+            </button>
+          )}
+        </div>
+      )}
+      {!loading && !error && summary && !summary.has_data && (
+        <p>No call data yet. Upload your files on the Upload data page.</p>
+      )}
+      {!loading && !error && summary?.has_data && <DashboardBody summary={summary} />}
+    </div>
+  );
 }
+
+/**
+ * Headline numbers and charts for a summary with data.
+ * @param props - The metrics summary.
+ * @returns The dashboard content.
+ */
+function DashboardBody({ summary }: { summary: MetricsSummary }) {
+  return (
+    <>
+      <p style={{ color: "#555" }}>Counting the latest version of each call.</p>
+      <div
+        style={{
+          display: "grid",
+          gridTemplateColumns: "repeat(auto-fill, minmax(220px, 1fr))",
+          gap: 12,
+          marginBottom: 24,
+        }}
+      >
+        <Tile title="Total calls" value={formatCount(summary.total_calls)} />
+        <RatioTile title="Answer rate" metric={summary.answer_rate} format={formatPercent} style="of" />
+        <Tile title="Total revenue" value={formatMoney(summary.total_revenue)} />
+        <RatioTile title="Revenue per call" metric={summary.revenue_per_call} format={formatMoney} />
+        <RatioTile
+          title="Average booking value"
+          metric={summary.average_booking_value}
+          format={formatMoney}
+        />
+        <RatioTile
+          title="Average call length (includes ring time)"
+          metric={summary.average_duration_seconds}
+          format={formatDuration}
+        />
+      </div>
+
+      <GroupSection
+        title="Calls by outcome"
+        groupLabel="Outcome"
+        groups={summary.outcome_breakdown}
+        total={summary.total_calls}
+      />
+      <DaySection days={summary.calls_by_day} />
+      <GroupSection
+        title="Calls by campaign"
+        groupLabel="Campaign"
+        groups={summary.calls_by_campaign}
+        total={summary.total_calls}
+      />
+    </>
+  );
+}
+
+/** Shared tile style. */
+const tileStyle = { border: "1px solid #ddd", borderRadius: 8, padding: 12 } as const;
+
+/**
+ * A headline number with a title.
+ * @param props - Tile title, formatted value and optional caption.
+ * @returns The tile.
+ */
+function Tile({ title, value, caption }: { title: string; value: string; caption?: string }) {
+  const id = `tile-${title.replace(/\W+/g, "-")}`;
+  return (
+    <div role="group" aria-labelledby={id} style={tileStyle}>
+      <div id={id} style={{ color: "#555", fontSize: 14 }}>
+        {title}
+      </div>
+      <div style={{ fontSize: 28, fontWeight: 600 }}>{value}</div>
+      {caption && <div style={{ color: "#555", fontSize: 13 }}>{caption}</div>}
+    </div>
+  );
+}
+
+/** Props for a rate or average tile. */
+interface RatioTileProps {
+  /** Tile title. */
+  title: string;
+  /** The value with its numerator and denominator. */
+  metric: NumberWithNote;
+  /** Formats the value for display. */
+  format: (value: number) => string;
+  /** "of" → "4,000 of 5,000 calls"; "across" → "across 5,000 calls". */
+  style?: "of" | "across";
+}
+
+/**
+ * A rate or average with its denominator caption, or its note when empty (FR-022).
+ * @param props - Title, metric, formatter and caption style.
+ * @returns The tile.
+ */
+function RatioTile({ title, metric, format, style = "across" }: RatioTileProps) {
+  if (metric.value === null || metric.value === undefined) {
+    return <Tile title={title} value="—" caption={metric.note ?? undefined} />;
+  }
+  const denominator = `${formatCount(metric.denominator ?? 0)} ${metric.denominator_label ?? ""}`.trim();
+  const caption =
+    style === "of" ? `${formatCount(metric.numerator ?? 0)} of ${denominator}` : `across ${denominator}`;
+  return <Tile title={title} value={format(metric.value)} caption={caption} />;
+}
+
+/** Props for a section listing groups with counts and shares. */
+interface GroupSectionProps {
+  /** Section heading. */
+  title: string;
+  /** Header for the group column, e.g. "Outcome". */
+  groupLabel: string;
+  /** Groups returned by the gateway, in display order. */
+  groups: LabeledCount[];
+  /** Total calls the shares are divided by. */
+  total: number;
+}
+
+/**
+ * A bar chart and table of counts and shares (outcomes or campaigns).
+ * @param props - Heading, column label, groups and total.
+ * @returns The section.
+ */
+function GroupSection({ title, groupLabel, groups, total }: GroupSectionProps) {
+  const id = `section-${title.replace(/\W+/g, "-")}`;
+  return (
+    <section aria-labelledby={id} style={{ marginBottom: 24 }}>
+      <h3 id={id}>{title}</h3>
+      <p style={{ color: "#555", marginTop: 0 }}>Shares of all {formatCount(total)} calls</p>
+      <BarChart width={CHART_WIDTH} height={CHART_HEIGHT} data={groups} layout="vertical"
+        margin={{ left: 120 }}>
+        <CartesianGrid strokeDasharray="3 3" />
+        <XAxis type="number" allowDecimals={false} />
+        <YAxis type="category" dataKey="label" width={180} />
+        <Tooltip />
+        <Bar dataKey="count" name="Calls" fill={BAR_COLOR} />
+      </BarChart>
+      <table style={tableStyle}>
+        <thead>
+          <tr>
+            <th style={cellStyle}>{groupLabel}</th>
+            <th style={cellStyle}>Calls</th>
+            <th style={cellStyle}>Share</th>
+          </tr>
+        </thead>
+        <tbody>
+          {groups.map((group, index) => (
+            <tr key={`${group.label}-${index}`}>
+              <td style={cellStyle}>{group.label}</td>
+              <td style={cellStyle}>{formatCount(group.count)}</td>
+              <td style={cellStyle}>{formatPercent(group.share)}</td>
+            </tr>
+          ))}
+        </tbody>
+      </table>
+    </section>
+  );
+}
+
+/**
+ * Calls per UTC day as a bar chart and table (FR-016).
+ * @param props - Day counts from the gateway, every day included.
+ * @returns The section.
+ */
+function DaySection({ days }: { days: components["schemas"]["DayCount"][] }) {
+  const id = "section-calls-per-day";
+  const data = days.map((day) => ({ ...day, label: formatDate(day.date) }));
+  return (
+    <section aria-labelledby={id} style={{ marginBottom: 24 }}>
+      <h3 id={id}>Calls per day (UTC)</h3>
+      <BarChart width={CHART_WIDTH} height={CHART_HEIGHT} data={data}>
+        <CartesianGrid strokeDasharray="3 3" />
+        <XAxis dataKey="label" />
+        <YAxis allowDecimals={false} />
+        <Tooltip />
+        <Bar dataKey="count" name="Calls" fill={BAR_COLOR} />
+      </BarChart>
+      <details>
+        <summary>Show daily numbers</summary>
+        <table style={tableStyle}>
+          <thead>
+            <tr>
+              <th style={cellStyle}>Date (UTC)</th>
+              <th style={cellStyle}>Calls</th>
+            </tr>
+          </thead>
+          <tbody>
+            {data.map((day) => (
+              <tr key={day.date}>
+                <td style={cellStyle}>{day.label}</td>
+                <td style={cellStyle}>{formatCount(day.count)}</td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      </details>
+    </section>
+  );
+}
+
+/** Shared table styles. */
+const tableStyle = { borderCollapse: "collapse", width: "100%", maxWidth: CHART_WIDTH } as const;
+const cellStyle = { borderBottom: "1px solid #eee", padding: "4px 8px", textAlign: "left" } as const;

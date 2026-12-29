@@ -1,0 +1,62 @@
+/**
+ * Display formats for numbers shown to marketers (spec FR-020b). Presentation only: the
+ * values themselves always come from the gateway.
+ */
+
+const MONEY = new Intl.NumberFormat("en-US", {
+  style: "currency",
+  currency: "USD",
+  minimumFractionDigits: 2,
+  maximumFractionDigits: 2,
+});
+
+/**
+ * Format US dollars with 2 decimals, e.g. $1,234.56.
+ * @param value - Amount in dollars.
+ * @returns The formatted amount.
+ */
+export function formatMoney(value: number): string {
+  return MONEY.format(value);
+}
+
+/**
+ * Format a fraction as a percentage with 1 decimal, e.g. 0.8 → 80.0%.
+ * @param fraction - Value between 0 and 1.
+ * @returns The formatted percentage.
+ */
+export function formatPercent(fraction: number): string {
+  return `${(fraction * 100).toFixed(1)}%`;
+}
+
+/**
+ * Format a whole count with thousands separators, e.g. 5,000.
+ * @param value - The count.
+ * @returns The formatted count.
+ */
+export function formatCount(value: number): string {
+  return Math.round(value).toLocaleString("en-US");
+}
+
+/**
+ * Format seconds as minutes and seconds, e.g. 314 → 5m 14s.
+ * @param seconds - Duration in seconds (rounded to the nearest second).
+ * @returns The formatted duration.
+ */
+export function formatDuration(seconds: number): string {
+  const total = Math.round(seconds);
+  return `${Math.floor(total / 60)}m ${total % 60}s`;
+}
+
+/**
+ * Format a UTC calendar date, e.g. "2026-10-13" → "Oct 13, 2026".
+ * @param isoDate - Date in YYYY-MM-DD form.
+ * @returns The formatted date.
+ */
+export function formatDate(isoDate: string): string {
+  return new Date(`${isoDate}T00:00:00Z`).toLocaleDateString("en-US", {
+    month: "short",
+    day: "numeric",
+    year: "numeric",
+    timeZone: "UTC",
+  });
+}
