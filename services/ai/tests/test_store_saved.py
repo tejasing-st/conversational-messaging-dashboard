@@ -37,13 +37,14 @@ def test_saved_takeaways_keyed_by_page_mode_state(tmp_path) -> None:
 
 
 def test_saved_summary_keyed_by_call_version(tmp_path) -> None:
-    """Summaries are kept per call ID and update time; lists survive the round trip."""
+    """Summaries are kept per call ID, update time and conversation; lists survive the trip."""
     store = Store(tmp_path / "ai.db")
-    store.save_summary("c1", "2026-10-12T10:00:00Z", "Booked a visit.", ["Greeted"], ["Slow"])
-    saved = store.get_summary("c1", "2026-10-12T10:00:00Z")
+    store.save_summary("c1", "2026-10-12T10:00:00Z", "h1", "Booked a visit.", ["Greeted"], ["Slow"])
+    saved = store.get_summary("c1", "2026-10-12T10:00:00Z", "h1")
     assert saved == {"summary": "Booked a visit.", "went_well": ["Greeted"],
                      "could_be_better": ["Slow"]}
-    assert store.get_summary("c1", "2026-10-13T10:00:00Z") is None
+    assert store.get_summary("c1", "2026-10-13T10:00:00Z", "h1") is None
+    assert store.get_summary("c1", "2026-10-12T10:00:00Z", "h2") is None
 
 
 def test_cost_log_rows_are_kept(tmp_path) -> None:
@@ -52,5 +53,5 @@ def test_cost_log_rows_are_kept(tmp_path) -> None:
     store.add_cost("claude-sonnet-5-6", "question", 10, 5, 0.01, None)
     store.save_reading("q", "latest", 1, {})
     store.save_takeaways("spend", "all", 1, {})
-    store.save_summary("c", "t", "s", [], [])
+    store.save_summary("c", "t", "h", "s", [], [])
     assert len(store.list_costs()) == 1

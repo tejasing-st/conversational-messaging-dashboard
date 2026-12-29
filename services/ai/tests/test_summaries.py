@@ -18,6 +18,7 @@ from ai.summaries import (
     NO_CONVERSATION_MESSAGE,
     UNUSABLE_MESSAGE,
     ModelSummary,
+    conversation_hash,
     summarise_call,
 )
 
@@ -118,6 +119,44 @@ def test_saved_per_call_version(tmp_path) -> None:
 
 
 @respx.mock
+def test_new_conversation_for_same_version_is_summarised_again(tmp_path) -> None:
+    """Re-uploading conversations can change a transcript without a new call version. The saved
+    summary would then describe a transcript that is no longer on screen, so a changed
+    transcript, step list or objection flag calls the model again (found by end-to-end
+    testing: uploading rewritten transcripts kept the old summaries)."""
+    _backends()
+    setup = _setup(tmp_path)
+    model = QueueModelClient([parsed_result(GOOD)] * 4)
+    run(tmp_path, model, setup=setup)
+    _backends(conversation={**CONVERSATION, "transcript": "Agent: Hello. Caller: My AC is broken."})
+    changed = run(tmp_path, model, setup=setup)
+    assert (changed.cached, len(model.requests)) == (False, 2)
+    assert "My AC is broken" in model.requests[1]["prompt"]
+    _backends(conversation={**CONVERSATION, "transcript": "Agent: Hello. Caller: My AC is broken.",
+                            "objection_raised": False})
+    assert run(tmp_path, model, setup=setup).cached is False
+    assert run(tmp_path, model, setup=setup).cached is True
+    assert len(model.requests) == 3
+
+
+def test_old_summary_table_is_replaced_once(tmp_path) -> None:
+    """A database from before the fix has call_summaries without conversation_hash; the store
+    drops that cache table on open and creates the new one (nothing else is touched)."""
+    import sqlite3
+    db = tmp_path / "ai.db"
+    with sqlite3.connect(db) as conn:
+        conn.execute("CREATE TABLE call_summaries (call_id TEXT NOT NULL, updated_at TEXT NOT NULL,"
+                     " summary TEXT NOT NULL, went_well TEXT NOT NULL, could_be_better TEXT NOT NULL,"
+                     " created_at TEXT NOT NULL, PRIMARY KEY (call_id, updated_at))")
+        conn.execute("INSERT INTO call_summaries VALUES ('c_1', ?, 'old', '[]', '[]', 'x')", (NEW,))
+    store = Store(db)
+    assert store.get_summary("c_1", NEW, "anything") is None
+    with sqlite3.connect(db) as conn:
+        columns = [row[1] for row in conn.execute("PRAGMA table_info(call_summaries)")]
+    assert "conversation_hash" in columns
+
+
+@respx.mock
 def test_not_found_errors(tmp_path) -> None:
     """No conversation and an unknown call are 404 with plain messages; no model call."""
     _backends(conversation=None)
@@ -148,7 +187,7 @@ def test_unusable_answer_is_502_with_cost_logged(tmp_path, outcome) -> None:
     assert UNUSABLE_MESSAGE == "The AI couldn't summarise this call. Try again."
     costs = setup[1].list_costs()
     assert [(c.purpose, c.call_id) for c in costs] == [("call_summary", "c_1")]
-    assert setup[1].get_summary("c_1", NEW) is None
+    assert setup[1].get_summary("c_1", NEW, conversation_hash(CONVERSATION)) is None
 
 
 @respx.mock

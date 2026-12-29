@@ -3,10 +3,12 @@
 The AI service reads the call's versions, its conversation and the agents from Ingestion. It
 sends Claude only the transcript, the steps, the objection flag, the outcome, the duration and
 the agent type (FR-319). The caller hash and the tracking number are never placed in the
-prompt. Summaries are saved per call ID and latest `updated_at`, so a repeat costs $0.00 and a
-newer version is summarised again (FR-320).
+prompt. Summaries are saved per call ID, latest `updated_at` and a fingerprint of the
+conversation, so a repeat costs $0.00, and a newer version or a re-uploaded conversation with a
+different transcript, steps or objection flag is summarised again (FR-320).
 """
 
+import hashlib
 import json
 from datetime import datetime
 from typing import Any
@@ -89,6 +91,20 @@ def _items(values: list[str]) -> list[str]:
     return [v.strip() for v in values if v.strip()][:MAX_ITEMS]
 
 
+def conversation_hash(conversation: dict[str, Any]) -> str:
+    """Fingerprint of the conversation fields the summary is based on.
+
+    Args:
+        conversation: The Conversation from Ingestion.
+
+    Returns:
+        A short hex digest of the transcript, steps and objection flag.
+    """
+    key = json.dumps([conversation.get("transcript") or "", conversation.get("steps") or [],
+                      bool(conversation.get("objection_raised"))], ensure_ascii=False)
+    return hashlib.sha256(key.encode()).hexdigest()[:16]
+
+
 async def summarise_call(*, settings: Settings, store: Store, budget: Budget,
                          model: ModelClient | None, ingestion: IngestionClient,
                          request: CallSummaryRequest) -> CallSummary:
@@ -116,18 +132,19 @@ async def summarise_call(*, settings: Settings, store: Store, budget: Budget,
         raise FeatureError(404, NO_CALL_MESSAGE)
     latest = max(versions, key=lambda v: _when(v["updated_at"]))
     updated_at = latest["updated_at"]
+    conversation = await ingestion.conversation(call_id)
+    if conversation is None:
+        raise FeatureError(404, NO_CONVERSATION_MESSAGE)
+    fingerprint = conversation_hash(conversation)
     cost = 0.0
 
     def lookup() -> dict | None:
-        """The saved summary for this call version."""
-        return store.get_summary(call_id, updated_at)
+        """The saved summary for this call version and conversation."""
+        return store.get_summary(call_id, updated_at, fingerprint)
 
     async def compute() -> dict:
-        """Read the conversation, ask the model, check and save."""
+        """Ask the model, check and save."""
         nonlocal cost
-        conversation = await ingestion.conversation(call_id)
-        if conversation is None:
-            raise FeatureError(404, NO_CONVERSATION_MESSAGE)
         agent_type = _agent_type(latest, await ingestion.agents())
         outcome = await call_model(
             settings=settings, budget=budget, model=model, feature=FEATURES["call_summary"],
@@ -141,7 +158,7 @@ async def summarise_call(*, settings: Settings, store: Store, budget: Budget,
         if not parsed.summary.strip() or not went or not better:
             raise FeatureError(502, UNUSABLE_MESSAGE)
         saved = {"summary": parsed.summary.strip(), "went_well": went, "could_be_better": better}
-        store.save_summary(call_id, updated_at, **saved)
+        store.save_summary(call_id, updated_at, fingerprint, **saved)
         return saved
 
     saved, was_cached = await cached(lookup, compute)

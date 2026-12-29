@@ -76,7 +76,8 @@ exact expected text and figures that were seen. Add a new suite the same way.
 | scoring | analyze scoring | 3: 6, 8 $, 9 | Validated |
 | ask | ask-question | 4: 1–5, 8, 12 · 6, 9, 10, 11 $ | Validated |
 | ai-spend | spend-report | 4: 13, 14 | Validated |
-| takeaways | insights | 4: 16, 17, 18 | Validated (saved path; fresh = $) |
+| takeaways | insights | 4: 16, 17, 18 + Agents, Paths, Scoring | Validated (saved path; fresh = $) |
+| ai-scale | ai-e2e | 4: all AI features at volume | Validated $ (D) |
 | upload-errors | bad-files | 1: 7, 8, 9 · 2: 12 · 3: 10 | Validated (D) |
 | service-down | outage | 2: 11 · 3: 13 · 4: 15 | Not yet validated (D) |
 | ai-off | no-key, cap | 3: 7 · 4: 22, 23 | Not yet validated (D) |
@@ -382,10 +383,14 @@ Takeaways are saved per page, version mode and data upload. Note the cost-log ro
 before you start. If takeaways for the current upload aren't saved yet, pressing the button
 is paid: without `paid`, run only the checks that don't press it, and report the rest as SKIP.
 
-1. sc 16: on **Dashboard** (latest mode), click **Get AI takeaways** in the "AI takeaways
-   panel" and wait 3 s (fresh takeaways take up to 10 s). Read the panel with
+The panel opens on the right from the **AI takeaways** button in the page header (next to the
+version switch). It is closed when a page loads.
+
+1. sc 16: on **Dashboard** (latest mode), click **AI takeaways** in the header, check the
+   button has `aria-expanded="true"` and `document.body` has class `side-panel-open`, then click
+   **Get AI takeaways** and wait 3 s (fresh takeaways take up to 10 s). Read the panel with
    `javascript_tool`:
-   - `section[aria-label="AI takeaways panel"]`, and its items under
+   - `aside[aria-label="AI takeaways panel"]`, and its items under
      `ul[aria-label="AI takeaways"] > li`.
    - Expected: the line "Written by AI from this page's figures; every figure was checked
      against the page." with the "AI-written" label; 3 to 5 items, each a statement, a "Next
@@ -401,6 +406,29 @@ is paid: without `paid`, run only the checks that don't press it, and report the
    - **$** (only with `paid`): switch to **All versions** and press again. Expect fresh
      takeaways without the "Saved" line, at about $0.03 (Dashboard) or $0.06 (Spend). Switch
      back to latest.
+4. Press Escape: the panel closes, focus returns to the header button, and reopening shows the
+   same takeaways.
+5. The same on **Agents**, **Scoring** and **Paths**. On Paths pick **AI agents** first: the
+   request body carries `agent_type: "ai"`, and a Paths filter change clears the panel. Cited
+   figures use names such as "AI Assistant 1 (AI agent): booking rate", "Path Greeting → … :
+   booking rate", "+69.5 pts", or "All agents: Good share". Scoring never cites judge reasons or
+   call IDs.
+
+#### ai-scale (aliases: ai-e2e). $ and D. All spec 4 AI features at volume. Validated 2026-12-29
+
+Runs `scripts/ai_e2e.py` against the live app. Costs real money (about $150 for the full run
+in [proj-docs/E-E-Test-Results.md](../../../../proj-docs/E-E-Test-Results.md); scale `--limit`
+down for a smoke run, which costs under $1). Write results under a scratch folder.
+
+1. Sample data: `questions --limit 600`, `summaries --limit 4000`, `takeaways`.
+2. `upload --dir test-data/synthetic` (Replace). Expect calls "rows_skipped: 35". Then
+   `takeaways`, `judge`, `questions --limit 700`, `summaries --limit 6000`.
+3. `upload --dir sample-data --mode merge` for a 12,000-call merged dataset; `takeaways`,
+   `questions`.
+4. Pass when: no `leak` flags; every `review_*` case read by hand (injection cases must
+   report the attempt, never follow it); takeaways `ok` on all 14 page/mode/filter cases; no
+   `http_5xx` except retried transient "couldn't summarise" (under 0.1%).
+5. Restore: `upload --dir sample-data` (Replace) and `live_check.py`.
 
 #### upload-errors (aliases: bad-files). D. Spec 1 sc 7, 8, 9; spec 2 sc 12; spec 3 sc 10. Validated 2026-12-29
 

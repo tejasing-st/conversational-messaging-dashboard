@@ -20,9 +20,27 @@ they are not git tags.
   instant mock responses hid the cleared render.
 - Ask a question: when the requested dates match no calls, the reading names those dates
   ("Jan 1, 2025 – Jan 31, 2025", "from …" or "until …") instead of "all dates".
+- Ask a question: when the AI reads a filter with several values (for example channels Paid
+  search and Social), the "What's being answered" dropdown shows "Paid search + Social" and
+  keeps both values. Before, it showed only the first value, so the form disagreed with the
+  reading and editing it dropped the others. Found by end-to-end AI testing.
+- AI service: a request refused because its worst-case cost would pass the $250 cap now says
+  spend is "too close to the $250 cap", not that the cap "has reached", which matched neither
+  the spend figure nor the status (cap_reached false).
+- AI call summaries are saved per call version *and* conversation. Re-uploading conversations
+  with a different transcript, step list or objection flag (same call version) used to return
+  the old summary, describing a transcript no longer on screen. The old summary cache table is
+  dropped once on start-up. The AI judge still keys on call version only (follow-up).
+- Analytics runs each page and query computation in a worker thread. On a 12,000-call merged
+  dataset, one Paths computation (about 3 s) on the event loop held up every other request, so
+  the AI service's 10 s reads timed out (16 of 700 questions, 10 of 14 takeaways) while several
+  pages were asked for at once. The AI service also now waits up to 30 s for page figures.
 
 ### Changed
 
+- AI takeaways open in a panel on the right, from an "AI takeaways" button in the page header,
+  instead of a card above the page. The panel keeps its takeaways while closed, closes on
+  Escape or ×, and the page moves left on wide screens so nothing is covered.
 - UI refresh: a shared stylesheet (type, colours, buttons, fields, tables), a top bar with the
   page tabs (active tab underlined), and teal primary buttons for each page's main action.
 - The "Count calls by" choice is now a small Latest / All versions switch at the right of each
@@ -34,6 +52,14 @@ they are not git tags.
 
 ### Added
 
+- AI takeaways on the Agents, Paths and Scoring pages (as well as Dashboard and Spend). Agents
+  names each group and agent; Paths sends its agent filter and saves takeaways per filter, with
+  path differences shown as signed points; Scoring covers band shares and the AI judge's counts
+  but never the judge's transcript-based reasons or call IDs.
+- Messy synthetic dataset ([test-data/synthetic/](test-data/synthetic/), built by
+  `scripts/generate_synthetic.py`; 4,737 transcripts rewritten once by the AI) and an AI
+  end-to-end harness (`scripts/ai_e2e.py`) that drives questions, takeaways, summaries, the
+  judge and rewrites at scale and checks every answer.
 - Architecture diagram ([docs/architecture.svg](docs/architecture.svg), PNG copy) in the README.
 - Technical overview page ([docs/technical-overview.html](docs/technical-overview.html)): architecture
   and rejected alternatives, data model and freshness, messy data, failure modes, testing,

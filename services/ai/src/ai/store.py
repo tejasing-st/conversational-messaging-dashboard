@@ -53,11 +53,12 @@ CREATE TABLE IF NOT EXISTS takeaways (
 CREATE TABLE IF NOT EXISTS call_summaries (
     call_id TEXT NOT NULL,
     updated_at TEXT NOT NULL,
+    conversation_hash TEXT NOT NULL,
     summary TEXT NOT NULL,
     went_well TEXT NOT NULL,
     could_be_better TEXT NOT NULL,
     created_at TEXT NOT NULL,
-    PRIMARY KEY (call_id, updated_at)
+    PRIMARY KEY (call_id, updated_at, conversation_hash)
 );
 """
 
@@ -117,6 +118,11 @@ class Store:
         self.db_path = Path(db_path)
         self.db_path.parent.mkdir(parents=True, exist_ok=True)
         with self._connect() as conn:
+            # call_summaries is a cache. Before conversation_hash was part of its key, a changed
+            # transcript kept its old summary; such a table is dropped once and rebuilt.
+            columns = [row[1] for row in conn.execute("PRAGMA table_info(call_summaries)")]
+            if columns and "conversation_hash" not in columns:
+                conn.execute("DROP TABLE call_summaries")
             conn.executescript(_SCHEMA)
 
     def _connect(self) -> sqlite3.Connection:
@@ -230,23 +236,24 @@ class Store:
             ).fetchone()
         return json.loads(row["result"]) if row else None
 
-    def save_summary(self, call_id: str, updated_at: str, summary: str, went_well: list[str],
-                     could_be_better: list[str]) -> None:
-        """Save a call summary for one call version, replacing any."""
+    def save_summary(self, call_id: str, updated_at: str, conversation_hash: str, summary: str,
+                     went_well: list[str], could_be_better: list[str]) -> None:
+        """Save a call summary for one call version and conversation, replacing any."""
         with self._connect() as conn:
             conn.execute(
-                "INSERT OR REPLACE INTO call_summaries (call_id, updated_at, summary, went_well,"
-                " could_be_better, created_at) VALUES (?, ?, ?, ?, ?, ?)",
-                (call_id, updated_at, summary, json.dumps(went_well),
+                "INSERT OR REPLACE INTO call_summaries (call_id, updated_at, conversation_hash,"
+                " summary, went_well, could_be_better, created_at) VALUES (?, ?, ?, ?, ?, ?, ?)",
+                (call_id, updated_at, conversation_hash, summary, json.dumps(went_well),
                  json.dumps(could_be_better), now_utc()),
             )
 
-    def get_summary(self, call_id: str, updated_at: str) -> dict | None:
-        """The saved summary for this call version, or None."""
+    def get_summary(self, call_id: str, updated_at: str, conversation_hash: str) -> dict | None:
+        """The saved summary for this call version and conversation, or None."""
         with self._connect() as conn:
             row = conn.execute(
-                "SELECT * FROM call_summaries WHERE call_id = ? AND updated_at = ?",
-                (call_id, updated_at),
+                "SELECT * FROM call_summaries WHERE call_id = ? AND updated_at = ?"
+                " AND conversation_hash = ?",
+                (call_id, updated_at, conversation_hash),
             ).fetchone()
         if row is None:
             return None

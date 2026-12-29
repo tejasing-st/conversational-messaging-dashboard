@@ -3,7 +3,7 @@
 Each subcommand drives one AI feature through the gateway at scale, runs automatic checks on
 every answer, and writes one JSON line per case to --out (plus a summary line at the end).
 
-    upload      Upload a five-file dataset with Replace (no AI cost).
+    upload      Upload a five-file dataset with Replace or Merge (no AI cost).
     rewrite     AI-rewrite the plain transcripts of a dataset's conversations.csv in place.
     questions   Ask generated complex questions (multi-filter, vague, misspelt, unsupported,
                 injection, non-English, very long) built from the loaded data's names.
@@ -60,13 +60,13 @@ def request(method: str, url: str, body: dict | None = None, timeout: int = 300)
         return 0, str(err)
 
 
-def upload_file(file_type: str, path: Path) -> tuple[int, dict | str]:
-    """Upload one CSV with mode=replace as multipart/form-data."""
+def upload_file(file_type: str, path: Path, mode: str = "replace") -> tuple[int, dict | str]:
+    """Upload one CSV (mode replace or merge) as multipart/form-data."""
     boundary = uuid.uuid4().hex
     content = path.read_bytes()
     body = (f"--{boundary}\r\nContent-Disposition: form-data; name=\"file\"; filename=\"{path.name}\"\r\n"
             f"Content-Type: text/csv\r\n\r\n").encode() + content + f"\r\n--{boundary}--\r\n".encode()
-    req = urllib.request.Request(f"{GATEWAY}/api/uploads/{file_type}?mode=replace", data=body, method="POST",
+    req = urllib.request.Request(f"{GATEWAY}/api/uploads/{file_type}?mode={mode}", data=body, method="POST",
                                  headers={"content-type": f"multipart/form-data; boundary={boundary}"})
     try:
         with urllib.request.urlopen(req, timeout=300) as resp:
@@ -108,9 +108,9 @@ class Writer:
 
 
 def cmd_upload(args) -> None:
-    """Upload the five files of a dataset directory with Replace."""
+    """Upload the five files of a dataset directory with Replace (or Merge with --mode merge)."""
     for file_type in UPLOAD_ORDER:
-        status, body = upload_file(file_type, Path(args.dir) / f"{file_type}.csv")
+        status, body = upload_file(file_type, Path(args.dir) / f"{file_type}.csv", args.mode)
         if isinstance(body, dict):
             print(file_type, status, {k: body.get(k) for k in ("upload_id", "rows_loaded", "rows_skipped", "issues_total")})
         else:
@@ -434,6 +434,7 @@ def main() -> None:
     sub = parser.add_subparsers(dest="cmd", required=True)
     p = sub.add_parser("upload")
     p.add_argument("--dir", required=True)
+    p.add_argument("--mode", default="replace", choices=["replace", "merge"])
     for name in ("rewrite", "questions", "takeaways", "summaries", "judge"):
         p = sub.add_parser(name)
         p.add_argument("--out", required=True)

@@ -2,6 +2,7 @@
 
 Each request fetches fresh data from Ingestion (Analytics stores nothing) and computes the
 answer. If Ingestion cannot be reached, the route answers 502 with a plain-language Problem.
+The computation runs in a worker thread, so one large page does not hold up other requests.
 """
 
 import asyncio
@@ -69,7 +70,7 @@ async def metrics_summary(
         )
     except IngestionUnavailable as error:
         raise ProblemError(502, str(error), {"service": "Ingestion"}) from error
-    return compute_summary(calls, campaigns, version_mode)
+    return await asyncio.to_thread(compute_summary, calls, campaigns, version_mode)
 
 
 @router.get(
@@ -95,7 +96,7 @@ async def metrics_spend(
         )
     except IngestionUnavailable as error:
         raise ProblemError(502, str(error), {"service": "Ingestion"}) from error
-    return compute_spend_view(calls, campaigns, locations, version_mode)
+    return await asyncio.to_thread(compute_spend_view, calls, campaigns, locations, version_mode)
 
 
 @router.get(
@@ -122,7 +123,8 @@ async def metrics_agents(
         )
     except IngestionUnavailable as error:
         raise ProblemError(502, str(error), {"service": "Ingestion"}) from error
-    return compute_agents_view(calls, conversations, agents, locations, version_mode)
+    return await asyncio.to_thread(
+        compute_agents_view, calls, conversations, agents, locations, version_mode)
 
 
 @router.get(
@@ -151,7 +153,8 @@ async def metrics_paths(
         )
     except IngestionUnavailable as error:
         raise ProblemError(502, str(error), {"service": "Ingestion"}) from error
-    return compute_paths_view(calls, conversations, agents, version_mode, agent_type)
+    return await asyncio.to_thread(
+        compute_paths_view, calls, conversations, agents, version_mode, agent_type)
 
 
 @router.get(
@@ -181,7 +184,8 @@ async def metrics_scoring(
         )
     except IngestionUnavailable as error:
         raise ProblemError(502, str(error), {"service": "Ingestion"}) from error
-    return compute_scoring_view(calls, conversations, agents, version_mode, summary)
+    return await asyncio.to_thread(
+        compute_scoring_view, calls, conversations, agents, version_mode, summary)
 
 
 @router.get(
@@ -202,7 +206,7 @@ async def scoring_judge_sample(request: Request) -> list[JudgeSampleItem]:
         )
     except IngestionUnavailable as error:
         raise ProblemError(502, str(error), {"service": "Ingestion"}) from error
-    return judge_sample(calls, conversations, agents)
+    return await asyncio.to_thread(judge_sample, calls, conversations, agents)
 
 
 @router.get(
@@ -250,7 +254,7 @@ async def get_query_options(request: Request) -> QueryOptions:
         )
     except IngestionUnavailable as error:
         raise ProblemError(502, str(error), {"service": "Ingestion"}) from error
-    return query_options(calls, campaigns, locations, agents)
+    return await asyncio.to_thread(query_options, calls, campaigns, locations, agents)
 
 
 @router.post(
@@ -273,6 +277,7 @@ async def post_query(request: Request, question: StructuredQuestion) -> QueryAns
     except IngestionUnavailable as error:
         raise ProblemError(502, str(error), {"service": "Ingestion"}) from error
     try:
-        return compute_query(question, calls, campaigns, locations, conversations, agents)
+        return await asyncio.to_thread(
+            compute_query, question, calls, campaigns, locations, conversations, agents)
     except QueryError as error:
         raise ProblemError(422, error.message, {"fields": [error.field]}) from error

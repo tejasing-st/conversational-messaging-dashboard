@@ -10,6 +10,9 @@ from urllib.parse import quote
 import httpx
 
 READ_TIMEOUT_SECONDS = 10.0
+# Page figures for takeaways: a large dataset with several pages asked at once can take longer
+# than 10 s in Analytics. The gateway gives AI features 60 s, so 30 s still leaves room for Claude.
+PAGE_VIEW_TIMEOUT_SECONDS = 30.0
 
 
 class ServiceUnavailable(Exception):
@@ -30,10 +33,11 @@ class QueryRejected(Exception):
 
 
 async def _send(method: str, base_url: str, path: str, service: str,
-                params: dict[str, str] | None = None, body: Any = None) -> httpx.Response:
+                params: dict[str, str] | None = None, body: Any = None,
+                timeout: float = READ_TIMEOUT_SECONDS) -> httpx.Response:
     """Send one request to a backend, raising ServiceUnavailable when it can't be reached."""
     try:
-        async with httpx.AsyncClient(timeout=READ_TIMEOUT_SECONDS) as client:
+        async with httpx.AsyncClient(timeout=timeout) as client:
             return await client.request(method, f"{base_url.rstrip('/')}{path}", params=params,
                                         json=body)
     except httpx.HTTPError as error:
@@ -41,9 +45,10 @@ async def _send(method: str, base_url: str, path: str, service: str,
 
 
 async def _get(base_url: str, path: str, service: str,
-               params: dict[str, str] | None = None) -> Any:
+               params: dict[str, str] | None = None,
+               timeout: float = READ_TIMEOUT_SECONDS) -> Any:
     """GET JSON from a backend, raising ServiceUnavailable on failure."""
-    response = await _send("GET", base_url, path, service, params=params)
+    response = await _send("GET", base_url, path, service, params=params, timeout=timeout)
     if response.status_code != 200:
         raise ServiceUnavailable(service)
     return response.json()
@@ -85,27 +90,27 @@ class AnalyticsClient:
     async def metrics_summary(self, version_mode: str) -> dict[str, Any]:
         """Return the Dashboard figures for one version mode (spec 4 takeaways)."""
         return await _get(self.base_url, "/metrics/summary", "Analytics",
-                          params={"version_mode": version_mode})
+                          params={"version_mode": version_mode}, timeout=PAGE_VIEW_TIMEOUT_SECONDS)
 
     async def metrics_spend(self, version_mode: str) -> dict[str, Any]:
         """Return the Spend page figures for one version mode (spec 4 takeaways)."""
         return await _get(self.base_url, "/metrics/spend", "Analytics",
-                          params={"version_mode": version_mode})
+                          params={"version_mode": version_mode}, timeout=PAGE_VIEW_TIMEOUT_SECONDS)
 
     async def metrics_agents(self, version_mode: str) -> dict[str, Any]:
         """Return the Agents page figures for one version mode (takeaways)."""
         return await _get(self.base_url, "/metrics/agents", "Analytics",
-                          params={"version_mode": version_mode})
+                          params={"version_mode": version_mode}, timeout=PAGE_VIEW_TIMEOUT_SECONDS)
 
     async def metrics_paths(self, version_mode: str, agent_type: str = "all") -> dict[str, Any]:
         """Return the Paths page figures for one version mode and agent filter (takeaways)."""
         return await _get(self.base_url, "/metrics/paths", "Analytics",
-                          params={"version_mode": version_mode, "agent_type": agent_type})
+                          params={"version_mode": version_mode, "agent_type": agent_type}, timeout=PAGE_VIEW_TIMEOUT_SECONDS)
 
     async def metrics_scoring(self, version_mode: str) -> dict[str, Any]:
         """Return the Scoring page figures for one version mode (takeaways)."""
         return await _get(self.base_url, "/metrics/scoring", "Analytics",
-                          params={"version_mode": version_mode})
+                          params={"version_mode": version_mode}, timeout=PAGE_VIEW_TIMEOUT_SECONDS)
 
 
 class IngestionClient:

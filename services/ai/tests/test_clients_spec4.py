@@ -84,3 +84,32 @@ def test_ingestion_down_names_service() -> None:
     assert err.value.service == "Ingestion"
     with pytest.raises(ServiceUnavailable):
         run(IngestionClient(I).conversation("x"))
+
+
+@respx.mock
+def test_page_views_wait_longer_than_other_reads() -> None:
+    """Page figures for takeaways get PAGE_VIEW_TIMEOUT_SECONDS (a big dataset under load can
+    take over 10 s); other reads keep READ_TIMEOUT_SECONDS. Found by end-to-end testing on
+    12,000 calls, where Paths took 3 s alone and timed out when several pages ran at once."""
+    from ai.clients import PAGE_VIEW_TIMEOUT_SECONDS, READ_TIMEOUT_SECONDS
+
+    seen: dict[str, float] = {}
+
+    def record(request: httpx.Request) -> httpx.Response:
+        seen[request.url.path] = request.extensions["timeout"]["read"]
+        return httpx.Response(200, json={"has_data": True})
+
+    for path in ("/metrics/summary", "/metrics/spend", "/metrics/agents", "/metrics/paths",
+                 "/metrics/scoring", "/query/options"):
+        respx.get(f"{A}{path}").mock(side_effect=record)
+    client = AnalyticsClient(A)
+    run(client.metrics_summary("latest"))
+    run(client.metrics_spend("latest"))
+    run(client.metrics_agents("latest"))
+    run(client.metrics_paths("latest", "ai"))
+    run(client.metrics_scoring("latest"))
+    run(client.query_options())
+    assert PAGE_VIEW_TIMEOUT_SECONDS == 30.0 and READ_TIMEOUT_SECONDS == 10.0
+    for path in ("/metrics/summary", "/metrics/spend", "/metrics/agents", "/metrics/paths", "/metrics/scoring"):
+        assert seen[path] == PAGE_VIEW_TIMEOUT_SECONDS, path
+    assert seen["/query/options"] == READ_TIMEOUT_SECONDS
