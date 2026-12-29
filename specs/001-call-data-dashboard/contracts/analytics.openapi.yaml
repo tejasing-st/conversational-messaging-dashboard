@@ -1,0 +1,139 @@
+openapi: 3.1.0
+info:
+  title: Analytics Service
+  version: 0.1.0
+  description: >
+    Computes dashboard metrics and call history. Stores no data; reads call versions,
+    campaigns and locations from the Ingestion service on each request. Internal service;
+    the UI reaches it only through the gateway. Port 8002.
+paths:
+  /health:
+    get:
+      summary: Liveness check
+      responses:
+        "200":
+          description: Service is up
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [status]
+                properties:
+                  status: { type: string, enum: [ok] }
+  /metrics/summary:
+    get:
+      summary: Core dashboard metrics (FR-012 to FR-018)
+      parameters:
+        - name: version_mode
+          in: query
+          required: true
+          schema: { $ref: "#/components/schemas/VersionMode" }
+      responses:
+        "200":
+          description: Metrics for the selected version mode
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/MetricsSummary" }
+        "502":
+          description: Ingestion service unreachable
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Problem" }
+  /calls/{call_id}/history:
+    get:
+      summary: All versions of one call in update-time order (FR-019)
+      parameters:
+        - name: call_id
+          in: path
+          required: true
+          schema: { type: string }
+      responses:
+        "200":
+          description: Call history
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/CallHistory" }
+        "404":
+          description: No call with this ID
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Problem" }
+components:
+  schemas:
+    VersionMode:
+      type: string
+      enum: [latest, all]
+    Problem:
+      type: object
+      required: [message]
+      properties:
+        message: { type: string, description: Plain-language error }
+    NullableNumberWithNote:
+      type: object
+      required: [value]
+      properties:
+        value: { type: [number, "null"] }
+        note:
+          type: [string, "null"]
+          description: Plain-language reason when value is null (e.g. no booked calls)
+    LabeledCount:
+      type: object
+      required: [label, count, share]
+      properties:
+        label: { type: string }
+        count: { type: integer }
+        share: { type: number, description: Fraction of total_calls, 0-1 }
+    DayCount:
+      type: object
+      required: [date, count]
+      properties:
+        date: { type: string, format: date, description: UTC date of started_at }
+        count: { type: integer }
+    MetricsSummary:
+      type: object
+      required: [version_mode, has_data, total_calls, answer_rate, outcome_breakdown,
+                 total_revenue, revenue_per_call, average_booking_value, calls_by_day,
+                 average_duration_seconds, calls_by_campaign]
+      properties:
+        version_mode: { $ref: "#/components/schemas/VersionMode" }
+        has_data:
+          type: boolean
+          description: False when no calls are loaded; UI shows an "upload data" message
+        total_calls: { type: integer }
+        answer_rate: { $ref: "#/components/schemas/NullableNumberWithNote" }
+        outcome_breakdown:
+          type: array
+          items: { $ref: "#/components/schemas/LabeledCount" }
+        total_revenue: { type: number }
+        revenue_per_call: { $ref: "#/components/schemas/NullableNumberWithNote" }
+        average_booking_value: { $ref: "#/components/schemas/NullableNumberWithNote" }
+        calls_by_day:
+          type: array
+          items: { $ref: "#/components/schemas/DayCount" }
+        average_duration_seconds: { $ref: "#/components/schemas/NullableNumberWithNote" }
+        calls_by_campaign:
+          type: array
+          items: { $ref: "#/components/schemas/LabeledCount" }
+    CallVersionView:
+      type: object
+      required: [updated_at, fields, changed_fields]
+      properties:
+        updated_at: { type: string, format: date-time }
+        fields:
+          type: object
+          description: >
+            All CallVersion fields, with campaign and location shown by display name
+            ("No campaign", "Unknown campaign", "Unknown location" where applicable)
+          additionalProperties: true
+        changed_fields:
+          type: array
+          description: Field names that differ from the previous version (empty for the first)
+          items: { type: string }
+    CallHistory:
+      type: object
+      required: [call_id, versions]
+      properties:
+        call_id: { type: string }
+        versions:
+          type: array
+          items: { $ref: "#/components/schemas/CallVersionView" }

@@ -1,0 +1,169 @@
+openapi: 3.1.0
+info:
+  title: Ingestion Service
+  version: 0.1.0
+  description: >
+    Owns uploaded call versions, campaigns, locations and upload records (SQLite).
+    Validates and stores CSV uploads. Internal service; the UI reaches it only through the
+    gateway. Port 8001.
+paths:
+  /health:
+    get:
+      summary: Liveness check
+      responses:
+        "200":
+          description: Service is up
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Health" }
+  /uploads/{file_type}:
+    post:
+      summary: Upload a CSV file of the given type (FR-001 to FR-007)
+      parameters:
+        - name: file_type
+          in: path
+          required: true
+          schema: { $ref: "#/components/schemas/FileType" }
+        - name: mode
+          in: query
+          required: true
+          schema: { $ref: "#/components/schemas/UploadMode" }
+      requestBody:
+        required: true
+        content:
+          multipart/form-data:
+            schema:
+              type: object
+              required: [file]
+              properties:
+                file: { type: string, format: binary }
+      responses:
+        "200":
+          description: File processed; valid rows loaded, issues listed
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/UploadSummary" }
+        "422":
+          description: File rejected (missing required columns, empty, or not a CSV)
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Problem" }
+  /call-versions:
+    get:
+      summary: All stored call versions (read by Analytics)
+      responses:
+        "200":
+          description: Every stored CallVersion
+          content:
+            application/json:
+              schema:
+                type: array
+                items: { $ref: "#/components/schemas/CallVersion" }
+  /campaigns:
+    get:
+      summary: All stored campaigns
+      responses:
+        "200":
+          description: Campaign list
+          content:
+            application/json:
+              schema:
+                type: array
+                items: { $ref: "#/components/schemas/Campaign" }
+  /locations:
+    get:
+      summary: All stored locations
+      responses:
+        "200":
+          description: Location list
+          content:
+            application/json:
+              schema:
+                type: array
+                items: { $ref: "#/components/schemas/Location" }
+components:
+  schemas:
+    Health:
+      type: object
+      required: [status]
+      properties:
+        status: { type: string, enum: [ok] }
+    FileType:
+      type: string
+      enum: [calls, campaigns, locations]
+    UploadMode:
+      type: string
+      enum: [merge, replace]
+    Channel:
+      type: string
+      enum: [paid_search, social, display, organic, direct, referral]
+    Outcome:
+      type: string
+      enum: [booked, qualified_lead, not_qualified, missed, voicemail]
+    UploadIssue:
+      type: object
+      required: [row_number, severity, reason]
+      properties:
+        row_number: { type: integer, minimum: 1 }
+        severity: { type: string, enum: [skipped, warning] }
+        reason: { type: string, description: Plain-language explanation }
+    UploadSummary:
+      type: object
+      required: [upload_id, file_type, mode, uploaded_at, rows_loaded,
+                 rows_ignored_as_repeats, rows_skipped, issues]
+      properties:
+        upload_id: { type: integer }
+        file_type: { $ref: "#/components/schemas/FileType" }
+        mode: { $ref: "#/components/schemas/UploadMode" }
+        uploaded_at: { type: string, format: date-time }
+        rows_loaded: { type: integer }
+        rows_ignored_as_repeats: { type: integer }
+        rows_skipped: { type: integer }
+        issues:
+          type: array
+          items: { $ref: "#/components/schemas/UploadIssue" }
+    CallVersion:
+      type: object
+      required: [call_id, started_at, ended_at, duration_seconds, caller_number_hash,
+                 tracking_number, marketing_channel, location_id, answered, updated_at]
+      properties:
+        call_id: { type: string }
+        started_at: { type: string, format: date-time }
+        ended_at: { type: string, format: date-time }
+        duration_seconds: { type: integer, minimum: 0 }
+        caller_number_hash: { type: string }
+        tracking_number: { type: string }
+        campaign_id: { type: [string, "null"] }
+        marketing_channel: { $ref: "#/components/schemas/Channel" }
+        location_id: { type: string }
+        answered: { type: boolean }
+        outcome:
+          oneOf:
+            - { $ref: "#/components/schemas/Outcome" }
+            - { type: "null" }
+        revenue_usd: { type: [number, "null"] }
+        agent_id: { type: [string, "null"] }
+        updated_at: { type: string, format: date-time }
+    Campaign:
+      type: object
+      required: [campaign_id, name, channel, daily_budget_usd]
+      properties:
+        campaign_id: { type: string }
+        name: { type: string }
+        channel: { $ref: "#/components/schemas/Channel" }
+        daily_budget_usd: { type: number, minimum: 0 }
+    Location:
+      type: object
+      required: [location_id, name, timezone]
+      properties:
+        location_id: { type: string }
+        name: { type: string }
+        timezone: { type: string, description: IANA time zone name }
+    Problem:
+      type: object
+      required: [message]
+      properties:
+        message: { type: string, description: Plain-language error }
+        missing_columns:
+          type: array
+          items: { type: string }
