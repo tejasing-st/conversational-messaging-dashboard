@@ -1,0 +1,4 @@
+call_id,steps,objection_raised,transcript
+c_000002,greeting|dance|wrap_up,false,"Agent: Hello. Caller: Bye."
+c_000010,greeting|identify_need|wrap_up,maybe,"Agent: Hello. Caller: Bye."
+c_999999,greeting|identify_need|wrap_up,false,"Agent: Hello. Caller: Bye."
