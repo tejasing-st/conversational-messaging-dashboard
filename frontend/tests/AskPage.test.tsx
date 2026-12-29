@@ -294,4 +294,21 @@ describe("Ask a question page", () => {
     await ask();
     expect(screen.getByText("Reading your question…")).toBeInTheDocument();
   });
+
+  it("shows a filter the AI read with two values and keeps both when another field changes", async () => {
+    const two = { ...STRUCTURED, filters: { ...STRUCTURED.filters, channels: ["social", "paid_search"] } };
+    const mock = routes(base({ "POST /api/ai/questions": () => json(200, result({ structured: two, answer: answer({ question: two }) })) }));
+    vi.stubGlobal("fetch", mock);
+    render(<AskPage />);
+    await ask("Booking rate for social and paid search?");
+    await screen.findByRole("table", { name: "Answer" });
+    const channel = screen.getByLabelText("Channel") as HTMLSelectElement;
+    expect(channel.selectedOptions[0].textContent).toBe("Social + Paid Search");
+    await userEvent.selectOptions(screen.getByLabelText("Group by"), "none");
+    const body = JSON.parse((mock.mock.calls.at(-1)?.[1] as RequestInit).body as string);
+    expect(body.filters.channels).toEqual(["social", "paid_search"]);
+    await userEvent.selectOptions(screen.getByLabelText("Channel"), "social");
+    const after = JSON.parse((mock.mock.calls.at(-1)?.[1] as RequestInit).body as string);
+    expect(after.filters.channels).toEqual(["social"]);
+  });
 });

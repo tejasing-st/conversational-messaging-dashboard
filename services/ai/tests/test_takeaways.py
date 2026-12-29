@@ -139,7 +139,7 @@ def test_no_key_cap_and_analytics_down(tmp_path) -> None:
     assert err.value.message == "AI takeaways are off. Add a Claude key to turn them on."
     (tmp_path / "cap").mkdir()
     with pytest.raises(FeatureError) as err:
-        run(tmp_path, QueueModelClient([]), setup=_setup(tmp_path / "cap", offset=249.999))
+        run(tmp_path, QueueModelClient([]), setup=_setup(tmp_path / "cap", offset=250.0))
     assert (err.value.status, err.value.message) == (409, CAP_MESSAGE)
     respx.get(f"{A}/metrics/summary").mock(side_effect=httpx.ConnectError("down"))
     with pytest.raises(ServiceUnavailable) as down:

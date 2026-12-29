@@ -78,7 +78,7 @@ def test_no_key_and_cap_are_409(tmp_path) -> None:
     assert off.status_code == 409
     assert off.json()["message"] == "AI questions are off. Add a Claude key to turn them on."
     (tmp_path / "cap").mkdir()
-    cap = _post(_client(tmp_path / "cap", QueueModelClient([]), offset=249.999))
+    cap = _post(_client(tmp_path / "cap", QueueModelClient([]), offset=250.0))
     assert cap.status_code == 409
     assert cap.json()["message"] == "AI spend has reached the $250 cap. Nothing else will be sent."
 

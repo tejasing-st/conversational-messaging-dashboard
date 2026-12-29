@@ -37,6 +37,9 @@ const CHART_WIDTH = 720;
 const BAR_HEIGHT = 32;
 const BAR_COLOR = "#2563eb";
 
+/** Dropdown key for a filter the AI read with several values (shown as "A + B"; kept as is). */
+const SEVERAL = "__several__";
+
 /** Filter fields shown as single-choice dropdowns in the reading panel. */
 const FILTER_FIELDS: { field: keyof Filters & keyof QueryOptions; label: string }[] = [
   { field: "campaigns", label: "Campaign" },
@@ -241,8 +244,10 @@ interface ReadingPanelProps {
  * @returns The panel.
  */
 function ReadingPanel({ options, panel, onChange }: ReadingPanelProps) {
-  const setFilter = (field: keyof Filters, value: string) =>
+  const setFilter = (field: keyof Filters, value: string) => {
+    if (value === SEVERAL) return;
     onChange({ filters: { ...panel.filters, [field]: value ? [value] : [] } });
+  };
   const setDate = (field: "date_from" | "date_to", value: string) =>
     onChange({ filters: { ...panel.filters, [field]: value || null } });
   return (
@@ -256,12 +261,20 @@ function ReadingPanel({ options, panel, onChange }: ReadingPanelProps) {
           onChange={(v) => onChange({ group_by: v })} choices={options.groupings} />
         <Select id="ask-sort" label="Sort" value={panel.sort} onChange={(v) => onChange({ sort: v })}
           choices={[{ key: "highest", label: "Highest first" }, { key: "lowest", label: "Lowest first" }]} />
-        {FILTER_FIELDS.map(({ field, label }) => (
-          <Select key={field} id={`ask-${field}`} label={label}
-            value={(panel.filters[field] as string[] | undefined)?.[0] ?? ""}
-            onChange={(v) => setFilter(field, v)}
-            choices={[{ key: "", label: "Any" }, ...(options[field] as { key: string; label: string }[])]} />
-        ))}
+        {FILTER_FIELDS.map(({ field, label }) => {
+          const all = options[field] as { key: string; label: string }[];
+          const values = (panel.filters[field] as string[] | undefined) ?? [];
+          // The AI can read several values for one filter; show them all rather than only the first.
+          const several = values.length > 1
+            ? [{ key: SEVERAL, label: values.map((v) => all.find((o) => o.key === v)?.label ?? v).join(" + ") }]
+            : [];
+          return (
+            <Select key={field} id={`ask-${field}`} label={label}
+              value={values.length > 1 ? SEVERAL : values[0] ?? ""}
+              onChange={(v) => setFilter(field, v)}
+              choices={[{ key: "", label: "Any" }, ...several, ...all]} />
+          );
+        })}
         <DateInput id="ask-from" label="From" value={panel.filters.date_from ?? ""}
           onChange={(v) => setDate("date_from", v)} range={options.data_range} />
         <DateInput id="ask-to" label="To" value={panel.filters.date_to ?? ""}

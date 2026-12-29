@@ -236,7 +236,7 @@ def test_no_key_and_cap_are_409(tmp_path) -> None:
     assert (err.value.status, err.value.message) == (
         409, "AI questions are off. Add a Claude key to turn them on.")
     (tmp_path / "cap").mkdir(exist_ok=True)
-    setup = _setup(tmp_path / "cap", offset=249.999)
+    setup = _setup(tmp_path / "cap", offset=250.0)
     with pytest.raises(FeatureError) as err:
         ask(tmp_path, QueueModelClient([]), setup=setup)
     assert (err.value.status, err.value.message) == (409, CAP_MESSAGE)

@@ -12,6 +12,7 @@ from ai.config import Settings
 from ai.feature_call import (
     CAP_MESSAGE,
     FEATURES,
+    NEAR_CAP_MESSAGE,
     FeatureError,
     call_model,
     cached,
@@ -101,12 +102,23 @@ def test_no_key_is_409_with_feature_message(tmp_path, feature, message) -> None:
 
 
 def test_cap_is_409(tmp_path) -> None:
-    """A call that would pass logged + offset + reservations > $250 is refused."""
-    settings, store, budget = _setup(tmp_path, offset=249.999)
+    """Once logged + offset has reached $250, every call is refused with the cap message."""
+    settings, store, budget = _setup(tmp_path, offset=250.0)
     with pytest.raises(FeatureError) as err:
         _call(settings, budget, QueueModelClient([]))
     assert (err.value.status, err.value.message) == (409, CAP_MESSAGE)
     assert CAP_MESSAGE == "AI spend has reached the $250 cap. Nothing else will be sent."
+
+
+def test_near_cap_is_409_with_its_own_message(tmp_path) -> None:
+    """Under the cap but too close for this call's worst case: refused without claiming the cap
+    was reached (the status still says cap_reached false, so the wording must match it)."""
+    settings, store, budget = _setup(tmp_path, offset=249.999)
+    assert not budget.cap_reached()
+    with pytest.raises(FeatureError) as err:
+        _call(settings, budget, QueueModelClient([]))
+    assert (err.value.status, err.value.message) == (409, NEAR_CAP_MESSAGE)
+    assert store.list_costs() == []
 
 
 def test_claude_unreachable_releases_reservation(tmp_path) -> None:

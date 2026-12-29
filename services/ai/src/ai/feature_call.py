@@ -25,6 +25,8 @@ from ai.config import Settings
 from ai.model_client import ClaudeUnavailable, ModelClient
 
 CAP_MESSAGE = "AI spend has reached the $250 cap. Nothing else will be sent."
+# Spend is under the cap, but this call's worst-case cost would pass it.
+NEAR_CAP_MESSAGE = "AI spend is too close to the $250 cap for this request, so nothing was sent."
 
 T = TypeVar("T")
 
@@ -115,7 +117,7 @@ async def call_model(*, settings: Settings, budget: Budget, model: ModelClient |
         reservation = await budget.reserve(
             feature.purpose, estimate_cost(settings.model, system + prompt, max_tokens))
     except LimitReached as error:
-        raise FeatureError(409, CAP_MESSAGE) from error
+        raise FeatureError(409, CAP_MESSAGE if budget.cap_reached() else NEAR_CAP_MESSAGE) from error
     try:
         result = await model.parse(system=system, prompt=prompt, output_model=output_model,
                                    max_tokens=max_tokens)

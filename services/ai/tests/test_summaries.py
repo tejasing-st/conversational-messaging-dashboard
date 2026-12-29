@@ -161,5 +161,5 @@ def test_no_key_and_cap(tmp_path) -> None:
         409, "AI summaries are off. Add a Claude key to turn them on.")
     (tmp_path / "cap").mkdir()
     with pytest.raises(FeatureError) as err:
-        run(tmp_path, QueueModelClient([]), setup=_setup(tmp_path / "cap", offset=249.999))
+        run(tmp_path, QueueModelClient([]), setup=_setup(tmp_path / "cap", offset=250.0))
     assert (err.value.status, err.value.message) == (409, CAP_MESSAGE)
