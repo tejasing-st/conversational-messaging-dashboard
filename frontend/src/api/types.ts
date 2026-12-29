@@ -88,6 +88,26 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/metrics/agents": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Metrics Agents
+         * @description Return the Agents page: human vs AI groups and every agent (spec 3 FR-207 to FR-209).
+         */
+        get: operations["metrics_agents_metrics_agents_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/calls/{call_id}/history": {
         parameters: {
             query?: never;
@@ -112,6 +132,121 @@ export interface paths {
 export type webhooks = Record<string, never>;
 export interface components {
     schemas: {
+        /**
+         * Agent
+         * @description One row of agents.csv; identified by agent_id (spec 3 data-model.md).
+         */
+        Agent: {
+            /** Agent Id */
+            agent_id: string;
+            /**
+             * Name
+             * @description Display name; None shows the agent_id
+             */
+            name?: string | null;
+            type: components["schemas"]["AgentType"];
+        };
+        /**
+         * AgentGroupSummary
+         * @description One summary for Human agents, AI agents or Type unknown (FR-207).
+         */
+        AgentGroupSummary: {
+            /**
+             * Answered
+             * @description Answered calls (versions in all-versions mode)
+             */
+            answered: number;
+            /** @description Booked ÷ answered calls */
+            booking_rate: components["schemas"]["Figure"];
+            /** @description (Booked + qualified lead) ÷ answered calls */
+            lead_rate: components["schemas"]["Figure"];
+            /** @description Not qualified ÷ answered calls */
+            non_lead_share: components["schemas"]["Figure"];
+            good_share: components["schemas"]["Figure"];
+            ok_share: components["schemas"]["Figure"];
+            poor_share: components["schemas"]["Figure"];
+            /** @description Answered calls with no conversation data */
+            no_conversation_share: components["schemas"]["Figure"];
+            /** Label */
+            label: string;
+            /**
+             * Agents
+             * @description Agents in the group, including listed agents with no calls
+             */
+            agents: number;
+        };
+        /**
+         * AgentRow
+         * @description One agent in the agent table (FR-208).
+         */
+        AgentRow: {
+            /**
+             * Answered
+             * @description Answered calls (versions in all-versions mode)
+             */
+            answered: number;
+            /** @description Booked ÷ answered calls */
+            booking_rate: components["schemas"]["Figure"];
+            /** @description (Booked + qualified lead) ÷ answered calls */
+            lead_rate: components["schemas"]["Figure"];
+            /** @description Not qualified ÷ answered calls */
+            non_lead_share: components["schemas"]["Figure"];
+            good_share: components["schemas"]["Figure"];
+            ok_share: components["schemas"]["Figure"];
+            poor_share: components["schemas"]["Figure"];
+            /** @description Answered calls with no conversation data */
+            no_conversation_share: components["schemas"]["Figure"];
+            /** Agent Id */
+            agent_id: string;
+            /**
+             * Label
+             * @description Name, or agent_id when there is no name
+             */
+            label: string;
+            /**
+             * Type Label
+             * @description "Human", "AI" or "Type unknown"
+             */
+            type_label: string;
+            /**
+             * Locations
+             * @description Location names of the agent's calls
+             */
+            locations: string[];
+        };
+        /**
+         * AgentType
+         * @description Allowed agent types (spec 3 FR-203; Agent.type).
+         * @enum {string}
+         */
+        AgentType: "human" | "ai";
+        /**
+         * AgentsView
+         * @description Everything the Agents page shows (spec 3 FR-207 to FR-209).
+         */
+        AgentsView: {
+            version_mode: components["schemas"]["VersionMode"];
+            /**
+             * Has Data
+             * @description False when no calls are loaded
+             */
+            has_data: boolean;
+            /** Empty Message */
+            empty_message?: string | null;
+            /** Agents File Loaded */
+            agents_file_loaded: boolean;
+            /**
+             * Note
+             * @description Plain note, e.g. upload an agents file
+             */
+            note?: string | null;
+            /** Groups */
+            groups: components["schemas"]["AgentGroupSummary"][];
+            /** Rows */
+            rows: components["schemas"]["AgentRow"][];
+            /** Caption */
+            caption: string;
+        };
         /** Body_upload_file_uploads__file_type__post */
         Body_upload_file_uploads__file_type__post: {
             /**
@@ -218,6 +353,60 @@ export interface components {
             other_spend: number;
         };
         /**
+         * Confidence
+         * @description Confidence badge for a shown rate (spec 3 FR-225 to FR-227; research R6).
+         *
+         *     Absent (null) on a figure whose value is null.
+         */
+        Confidence: {
+            level: components["schemas"]["ConfidenceLevel"];
+            /**
+             * Reason
+             * @description Plain reason, e.g. "Low: based on 22 calls"
+             */
+            reason: string;
+            /**
+             * Calls
+             * @description Calls behind the rate
+             */
+            calls: number;
+            /**
+             * Missing Outcome
+             * @description How many of those calls have an empty outcome
+             */
+            missing_outcome: number;
+        };
+        /**
+         * ConfidenceLevel
+         * @description How far a rate can be trusted (spec 3 FR-225).
+         * @enum {string}
+         */
+        ConfidenceLevel: "High" | "Medium" | "Low";
+        /**
+         * Conversation
+         * @description One row of conversations.csv; identified by call_id (spec 3 data-model.md).
+         */
+        Conversation: {
+            /** Call Id */
+            call_id: string;
+            /**
+             * Steps
+             * @description Conversation steps in order
+             */
+            steps: components["schemas"]["Step"][];
+            /**
+             * Objection Raised
+             * @description Whether the caller raised an objection
+             */
+            objection_raised: boolean;
+            /**
+             * Transcript
+             * @description Short transcript; may be empty
+             * @default
+             */
+            transcript: string;
+        };
+        /**
          * DayCount
          * @description Calls started on one UTC date.
          */
@@ -263,13 +452,15 @@ export interface components {
              * @description Plain reason when value is null
              */
             note?: string | null;
+            /** @description Spec 3 badge; optional */
+            confidence?: components["schemas"]["Confidence"] | null;
         };
         /**
          * FileType
          * @description Kinds of CSV file that can be uploaded (Upload.file_type).
          * @enum {string}
          */
-        FileType: "calls" | "campaigns" | "locations";
+        FileType: "calls" | "campaigns" | "locations" | "conversations" | "agents";
         /** HTTPValidationError */
         HTTPValidationError: {
             /** Detail */
@@ -294,6 +485,8 @@ export interface components {
              * @description total_calls the share is computed from (FR-022)
              */
             denominator: number;
+            /** @description Spec 3 badge; optional */
+            confidence?: components["schemas"]["Confidence"] | null;
         };
         /**
          * Location
@@ -363,6 +556,8 @@ export interface components {
              * @description Plain reason when value is null, e.g. no booked calls
              */
             note?: string | null;
+            /** @description Spec 3 badge; optional */
+            confidence?: components["schemas"]["Confidence"] | null;
         };
         /**
          * Outcome
@@ -521,6 +716,12 @@ export interface components {
             /** Location Caption */
             location_caption: string;
         };
+        /**
+         * Step
+         * @description Allowed conversation steps, in display order (spec 3 FR-202; Conversation.steps).
+         * @enum {string}
+         */
+        Step: "greeting" | "identify_need" | "qualify" | "quote_price" | "handle_objection" | "confirm_details" | "offer_booking" | "wrap_up";
         /**
          * UploadIssue
          * @description A skipped row or a warning attached to an upload.
@@ -725,6 +926,47 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["SpendView"];
+                };
+            };
+            /** @description Invalid version_mode */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Ingestion service unreachable */
+            502: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
+    metrics_agents_metrics_agents_get: {
+        parameters: {
+            query: {
+                /** @description latest = one version per call; all = every version */
+                version_mode: components["schemas"]["VersionMode"];
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AgentsView"];
                 };
             };
             /** @description Invalid version_mode */

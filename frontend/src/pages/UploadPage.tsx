@@ -20,6 +20,8 @@ const FILE_TYPES: { type: FileType; title: string; hint: string }[] = [
   { type: "calls", title: "Calls", hint: "calls.csv: one row per call version" },
   { type: "campaigns", title: "Campaigns", hint: "campaigns.csv: campaign names and budgets" },
   { type: "locations", title: "Locations", hint: "locations.csv: office names and time zones" },
+  { type: "conversations", title: "Conversations", hint: "conversations.csv: steps, objection and transcript per call" },
+  { type: "agents", title: "Agents", hint: "agents.csv: agent names and type (human or ai)" },
 ];
 
 /** Plain labels for the two load modes (FR-002). */
@@ -43,7 +45,7 @@ export default function UploadPage() {
     <div>
       <h2>Upload data</h2>
       <p>
-        Upload your calls, campaigns and locations files. For each file, choose whether to merge it
+        Upload your calls, campaigns, locations, conversations and agents files. For each file, choose whether to merge it
         with what is already loaded or replace it.
       </p>
       {FILE_TYPES.map((item) => (

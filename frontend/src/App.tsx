@@ -1,19 +1,21 @@
 /**
- * App shell: page title plus navigation between Upload, Dashboard, Spend and Call History.
+ * App shell: page title plus navigation between Upload, Dashboard, Spend, Agents and Call History.
  */
 import { useState } from "react";
 import UploadPage from "./pages/UploadPage";
 import DashboardPage from "./pages/DashboardPage";
 import CallHistoryPage from "./pages/CallHistoryPage";
 import SpendPage from "./pages/SpendPage";
+import AgentsPage from "./pages/AgentsPage";
 
 /** The pages a marketer can switch between. */
-type PageKey = "upload" | "dashboard" | "spend" | "history";
+type PageKey = "upload" | "dashboard" | "spend" | "agents" | "history";
 
 const PAGES: { key: PageKey; label: string }[] = [
   { key: "upload", label: "Upload data" },
   { key: "dashboard", label: "Dashboard" },
   { key: "spend", label: "Spend" },
+  { key: "agents", label: "Agents" },
   { key: "history", label: "Call history" },
 ];
 
@@ -43,6 +45,7 @@ export default function App() {
         {page === "upload" && <UploadPage />}
         {page === "dashboard" && <DashboardPage />}
         {page === "spend" && <SpendPage />}
+        {page === "agents" && <AgentsPage />}
         {page === "history" && <CallHistoryPage />}
       </main>
     </div>

@@ -220,3 +220,48 @@ class SpendView(BaseModel):
     locations: list[SpendRow]
     chart: list[ChartBar]
     location_caption: str
+
+
+# Agents view models (spec 3; specs/003-agent-analysis-scoring/data-model.md).
+
+
+class AgentRates(BaseModel):
+    """Rates shared by agent groups and agent rows; each is out of answered calls (FR-207)."""
+
+    answered: int = Field(description="Answered calls (versions in all-versions mode)")
+    booking_rate: Figure = Field(description="Booked ÷ answered calls")
+    lead_rate: Figure = Field(description="(Booked + qualified lead) ÷ answered calls")
+    non_lead_share: Figure = Field(description="Not qualified ÷ answered calls")
+    good_share: Figure
+    ok_share: Figure
+    poor_share: Figure
+    no_conversation_share: Figure = Field(description="Answered calls with no conversation data")
+
+
+class AgentGroupSummary(AgentRates):
+    """One summary for Human agents, AI agents or Type unknown (FR-207)."""
+
+    label: str
+    agents: int = Field(description="Agents in the group, including listed agents with no calls")
+
+
+class AgentRow(AgentRates):
+    """One agent in the agent table (FR-208)."""
+
+    agent_id: str
+    label: str = Field(description="Name, or agent_id when there is no name")
+    type_label: str = Field(description='"Human", "AI" or "Type unknown"')
+    locations: list[str] = Field(description="Location names of the agent's calls")
+
+
+class AgentsView(BaseModel):
+    """Everything the Agents page shows (spec 3 FR-207 to FR-209)."""
+
+    version_mode: VersionMode
+    has_data: bool = Field(description="False when no calls are loaded")
+    empty_message: str | None = None
+    agents_file_loaded: bool
+    note: str | None = Field(default=None, description="Plain note, e.g. upload an agents file")
+    groups: list[AgentGroupSummary]
+    rows: list[AgentRow]
+    caption: str

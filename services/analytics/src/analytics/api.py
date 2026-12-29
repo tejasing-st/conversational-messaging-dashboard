@@ -8,11 +8,19 @@ import asyncio
 
 from fastapi import APIRouter, Query, Request
 
+from analytics.agents import compute_agents_view
 from analytics.errors import ProblemError
 from analytics.history import build_history
 from analytics.ingestion_client import IngestionClient, IngestionUnavailable
 from analytics.metrics import compute_summary
-from analytics.models import CallHistory, MetricsSummary, Problem, SpendView, VersionMode
+from analytics.models import (
+    AgentsView,
+    CallHistory,
+    MetricsSummary,
+    Problem,
+    SpendView,
+    VersionMode,
+)
 from analytics.spend import compute_spend_view
 
 router = APIRouter()
@@ -80,6 +88,33 @@ async def metrics_spend(
     except IngestionUnavailable as error:
         raise ProblemError(502, str(error), {"service": "Ingestion"}) from error
     return compute_spend_view(calls, campaigns, locations, version_mode)
+
+
+@router.get(
+    "/metrics/agents",
+    response_model=AgentsView,
+    responses={
+        422: {"model": Problem, "description": "Invalid version_mode"},
+        502: {"model": Problem, "description": "Ingestion service unreachable"},
+    },
+    tags=["metrics"],
+)
+async def metrics_agents(
+    request: Request,
+    version_mode: VersionMode = Query(
+        ..., description="latest = one version per call; all = every version"
+    ),
+) -> AgentsView:
+    """Return the Agents page: human vs AI groups and every agent (spec 3 FR-207 to FR-209)."""
+    client = _ingestion(request)
+    try:
+        calls, conversations, agents, locations = await asyncio.gather(
+            client.fetch_call_versions(), client.fetch_conversations(), client.fetch_agents(),
+            client.fetch_locations(),
+        )
+    except IngestionUnavailable as error:
+        raise ProblemError(502, str(error), {"service": "Ingestion"}) from error
+    return compute_agents_view(calls, conversations, agents, locations, version_mode)
 
 
 @router.get(

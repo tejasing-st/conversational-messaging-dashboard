@@ -200,6 +200,60 @@
         }
       }
     },
+    "/api/metrics/agents": {
+      "get": {
+        "tags": [
+          "metrics"
+        ],
+        "summary": "Metrics Agents",
+        "description": "Return the Agents page: human vs AI groups and every agent (spec 3 FR-207 to FR-209).",
+        "operationId": "metrics_agents_metrics_agents_get",
+        "parameters": [
+          {
+            "name": "version_mode",
+            "in": "query",
+            "required": true,
+            "schema": {
+              "$ref": "#/components/schemas/VersionMode",
+              "description": "latest = one version per call; all = every version"
+            },
+            "description": "latest = one version per call; all = every version"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AgentsView"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Invalid version_mode",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "502": {
+            "description": "Ingestion service unreachable",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/calls/{call_id}/history": {
       "get": {
         "tags": [
@@ -266,6 +320,244 @@
   },
   "components": {
     "schemas": {
+      "Agent": {
+        "properties": {
+          "agent_id": {
+            "type": "string",
+            "title": "Agent Id"
+          },
+          "name": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Name",
+            "description": "Display name; None shows the agent_id"
+          },
+          "type": {
+            "$ref": "#/components/schemas/AgentType"
+          }
+        },
+        "type": "object",
+        "required": [
+          "agent_id",
+          "type"
+        ],
+        "title": "Agent",
+        "description": "One row of agents.csv; identified by agent_id (spec 3 data-model.md)."
+      },
+      "AgentGroupSummary": {
+        "properties": {
+          "answered": {
+            "type": "integer",
+            "title": "Answered",
+            "description": "Answered calls (versions in all-versions mode)"
+          },
+          "booking_rate": {
+            "$ref": "#/components/schemas/Figure",
+            "description": "Booked \u00f7 answered calls"
+          },
+          "lead_rate": {
+            "$ref": "#/components/schemas/Figure",
+            "description": "(Booked + qualified lead) \u00f7 answered calls"
+          },
+          "non_lead_share": {
+            "$ref": "#/components/schemas/Figure",
+            "description": "Not qualified \u00f7 answered calls"
+          },
+          "good_share": {
+            "$ref": "#/components/schemas/Figure"
+          },
+          "ok_share": {
+            "$ref": "#/components/schemas/Figure"
+          },
+          "poor_share": {
+            "$ref": "#/components/schemas/Figure"
+          },
+          "no_conversation_share": {
+            "$ref": "#/components/schemas/Figure",
+            "description": "Answered calls with no conversation data"
+          },
+          "label": {
+            "type": "string",
+            "title": "Label"
+          },
+          "agents": {
+            "type": "integer",
+            "title": "Agents",
+            "description": "Agents in the group, including listed agents with no calls"
+          }
+        },
+        "type": "object",
+        "required": [
+          "answered",
+          "booking_rate",
+          "lead_rate",
+          "non_lead_share",
+          "good_share",
+          "ok_share",
+          "poor_share",
+          "no_conversation_share",
+          "label",
+          "agents"
+        ],
+        "title": "AgentGroupSummary",
+        "description": "One summary for Human agents, AI agents or Type unknown (FR-207)."
+      },
+      "AgentRow": {
+        "properties": {
+          "answered": {
+            "type": "integer",
+            "title": "Answered",
+            "description": "Answered calls (versions in all-versions mode)"
+          },
+          "booking_rate": {
+            "$ref": "#/components/schemas/Figure",
+            "description": "Booked \u00f7 answered calls"
+          },
+          "lead_rate": {
+            "$ref": "#/components/schemas/Figure",
+            "description": "(Booked + qualified lead) \u00f7 answered calls"
+          },
+          "non_lead_share": {
+            "$ref": "#/components/schemas/Figure",
+            "description": "Not qualified \u00f7 answered calls"
+          },
+          "good_share": {
+            "$ref": "#/components/schemas/Figure"
+          },
+          "ok_share": {
+            "$ref": "#/components/schemas/Figure"
+          },
+          "poor_share": {
+            "$ref": "#/components/schemas/Figure"
+          },
+          "no_conversation_share": {
+            "$ref": "#/components/schemas/Figure",
+            "description": "Answered calls with no conversation data"
+          },
+          "agent_id": {
+            "type": "string",
+            "title": "Agent Id"
+          },
+          "label": {
+            "type": "string",
+            "title": "Label",
+            "description": "Name, or agent_id when there is no name"
+          },
+          "type_label": {
+            "type": "string",
+            "title": "Type Label",
+            "description": "\"Human\", \"AI\" or \"Type unknown\""
+          },
+          "locations": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Locations",
+            "description": "Location names of the agent's calls"
+          }
+        },
+        "type": "object",
+        "required": [
+          "answered",
+          "booking_rate",
+          "lead_rate",
+          "non_lead_share",
+          "good_share",
+          "ok_share",
+          "poor_share",
+          "no_conversation_share",
+          "agent_id",
+          "label",
+          "type_label",
+          "locations"
+        ],
+        "title": "AgentRow",
+        "description": "One agent in the agent table (FR-208)."
+      },
+      "AgentType": {
+        "type": "string",
+        "enum": [
+          "human",
+          "ai"
+        ],
+        "title": "AgentType",
+        "description": "Allowed agent types (spec 3 FR-203; Agent.type)."
+      },
+      "AgentsView": {
+        "properties": {
+          "version_mode": {
+            "$ref": "#/components/schemas/VersionMode"
+          },
+          "has_data": {
+            "type": "boolean",
+            "title": "Has Data",
+            "description": "False when no calls are loaded"
+          },
+          "empty_message": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Empty Message"
+          },
+          "agents_file_loaded": {
+            "type": "boolean",
+            "title": "Agents File Loaded"
+          },
+          "note": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Note",
+            "description": "Plain note, e.g. upload an agents file"
+          },
+          "groups": {
+            "items": {
+              "$ref": "#/components/schemas/AgentGroupSummary"
+            },
+            "type": "array",
+            "title": "Groups"
+          },
+          "rows": {
+            "items": {
+              "$ref": "#/components/schemas/AgentRow"
+            },
+            "type": "array",
+            "title": "Rows"
+          },
+          "caption": {
+            "type": "string",
+            "title": "Caption"
+          }
+        },
+        "type": "object",
+        "required": [
+          "version_mode",
+          "has_data",
+          "agents_file_loaded",
+          "groups",
+          "rows",
+          "caption"
+        ],
+        "title": "AgentsView",
+        "description": "Everything the Agents page shows (spec 3 FR-207 to FR-209)."
+      },
       "Body_upload_file_uploads__file_type__post": {
         "properties": {
           "file": {
@@ -505,6 +797,83 @@
         "title": "ChartBar",
         "description": "One campaign bar: spend split into spend on non-leads and the rest (FR-117a)."
       },
+      "Confidence": {
+        "properties": {
+          "level": {
+            "$ref": "#/components/schemas/ConfidenceLevel"
+          },
+          "reason": {
+            "type": "string",
+            "title": "Reason",
+            "description": "Plain reason, e.g. \"Low: based on 22 calls\""
+          },
+          "calls": {
+            "type": "integer",
+            "title": "Calls",
+            "description": "Calls behind the rate"
+          },
+          "missing_outcome": {
+            "type": "integer",
+            "title": "Missing Outcome",
+            "description": "How many of those calls have an empty outcome"
+          }
+        },
+        "type": "object",
+        "required": [
+          "level",
+          "reason",
+          "calls",
+          "missing_outcome"
+        ],
+        "title": "Confidence",
+        "description": "Confidence badge for a shown rate (spec 3 FR-225 to FR-227; research R6).\n\nAbsent (null) on a figure whose value is null."
+      },
+      "ConfidenceLevel": {
+        "type": "string",
+        "enum": [
+          "High",
+          "Medium",
+          "Low"
+        ],
+        "title": "ConfidenceLevel",
+        "description": "How far a rate can be trusted (spec 3 FR-225)."
+      },
+      "Conversation": {
+        "properties": {
+          "call_id": {
+            "type": "string",
+            "title": "Call Id"
+          },
+          "steps": {
+            "items": {
+              "$ref": "#/components/schemas/Step"
+            },
+            "type": "array",
+            "minItems": 1,
+            "title": "Steps",
+            "description": "Conversation steps in order"
+          },
+          "objection_raised": {
+            "type": "boolean",
+            "title": "Objection Raised",
+            "description": "Whether the caller raised an objection"
+          },
+          "transcript": {
+            "type": "string",
+            "title": "Transcript",
+            "description": "Short transcript; may be empty",
+            "default": ""
+          }
+        },
+        "type": "object",
+        "required": [
+          "call_id",
+          "steps",
+          "objection_raised"
+        ],
+        "title": "Conversation",
+        "description": "One row of conversations.csv; identified by call_id (spec 3 data-model.md)."
+      },
       "DayCount": {
         "properties": {
           "date": {
@@ -587,6 +956,17 @@
             ],
             "title": "Note",
             "description": "Plain reason when value is null"
+          },
+          "confidence": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/Confidence"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Spec 3 badge; optional"
           }
         },
         "type": "object",
@@ -601,7 +981,9 @@
         "enum": [
           "calls",
           "campaigns",
-          "locations"
+          "locations",
+          "conversations",
+          "agents"
         ],
         "title": "FileType",
         "description": "Kinds of CSV file that can be uploaded (Upload.file_type)."
@@ -638,6 +1020,17 @@
             "type": "integer",
             "title": "Denominator",
             "description": "total_calls the share is computed from (FR-022)"
+          },
+          "confidence": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/Confidence"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Spec 3 badge; optional"
           }
         },
         "type": "object",
@@ -804,6 +1197,17 @@
             ],
             "title": "Note",
             "description": "Plain reason when value is null, e.g. no booked calls"
+          },
+          "confidence": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/Confidence"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Spec 3 badge; optional"
           }
         },
         "type": "object",
@@ -1181,6 +1585,21 @@
         ],
         "title": "SpendView",
         "description": "Everything the Spend page shows (spec 2)."
+      },
+      "Step": {
+        "type": "string",
+        "enum": [
+          "greeting",
+          "identify_need",
+          "qualify",
+          "quote_price",
+          "handle_objection",
+          "confirm_details",
+          "offer_booking",
+          "wrap_up"
+        ],
+        "title": "Step",
+        "description": "Allowed conversation steps, in display order (spec 3 FR-202; Conversation.steps)."
       },
       "UploadIssue": {
         "properties": {

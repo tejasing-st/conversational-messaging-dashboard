@@ -82,20 +82,20 @@ Agents; check group totals and each agent row against an independent count.
 
 ### Tests for User Story 1 ⚠️
 
-- [ ] T019 [P] [US1] Write failing unit tests for agent groups and rows (data-model.md "Response shapes" AgentGroupSummary, AgentRow; FR-207–FR-209) in services/analytics/tests/unit/test_agents.py: rates over answered calls with numerator/denominator, band shares, untyped agents in "Type unknown", agents-file-not-loaded note, sort order, agent listed in agents but with no calls shows 0
-- [ ] T020 [P] [US1] Write tests/agents_reference.py (no analytics imports) and a failing check of every Agents number on the sample data in services/analytics/tests/unit/test_sample_data_agents.py (SC-201)
-- [ ] T021 [P] [US1] Write a failing contract test for GET /metrics/agents in services/analytics/tests/contract/test_agents_endpoint.py: shape, 422 bad version_mode, 502 when Ingestion is down, empty state
-- [ ] T022 [P] [US1] Write a failing gateway test for GET /api/metrics/agents (10 s, pass-through, 502) in services/gateway/tests/test_agents_route.py
-- [ ] T023 [P] [US1] Write failing Vitest tests in frontend/tests/AgentsPage.test.tsx: group cards, agent table, "N of M calls" captions, confidence badge rendered from the response, "Upload an agents file…" note, loading/error/empty states, version toggle, the one-line confidence explanation (FR-229)
+- [X] T019 [P] [US1] Write failing unit tests for agent groups and rows (data-model.md "Response shapes" AgentGroupSummary, AgentRow; FR-207–FR-209) in services/analytics/tests/unit/test_agents.py: rates over answered calls with numerator/denominator, band shares, untyped agents in "Type unknown", agents-file-not-loaded note, sort order, agent listed in agents but with no calls shows 0
+- [X] T020 [P] [US1] Write tests/agents_reference.py (no analytics imports) and a failing check of every Agents number on the sample data in services/analytics/tests/unit/test_sample_data_agents.py (SC-201)
+- [X] T021 [P] [US1] Write a failing contract test for GET /metrics/agents in services/analytics/tests/contract/test_agents_endpoint.py: shape, 422 bad version_mode, 502 when Ingestion is down, empty state
+- [X] T022 [P] [US1] Write a failing gateway test for GET /api/metrics/agents (10 s, pass-through, 502) in services/gateway/tests/test_agents_route.py
+- [X] T023 [P] [US1] Write failing Vitest tests in frontend/tests/AgentsPage.test.tsx: group cards, agent table, "N of M calls" captions, confidence badge rendered from the response, "Upload an agents file…" note, loading/error/empty states, version toggle, the one-line confidence explanation (FR-229)
 
 ### Implementation for User Story 1
 
-- [ ] T024 [US1] Add AgentsView models to services/analytics/src/analytics/models.py and `compute_agents_view(...)` in services/analytics/src/analytics/agents.py using scoring.rule_band and confidence; make T019 and T020 pass
-- [ ] T025 [US1] Add GET /metrics/agents in services/analytics/src/analytics/api.py; make T021 pass
-- [ ] T026 [US1] Add GET /api/metrics/agents in services/gateway/src/gateway/routes.py; make T022 pass
-- [ ] T027 [US1] Add `/api/metrics/agents` to ROUTE_MAP in scripts/export_openapi.py; run `make openapi` and `make typegen`
-- [ ] T028 [P] [US1] Create frontend/src/components/ConfidenceBadge.tsx (shows level and reason from the response; nothing when absent) with its test in frontend/tests/ConfidenceBadge.test.tsx written first
-- [ ] T029 [US1] Add `getAgents(versionMode)` to frontend/src/api/client.ts, create frontend/src/pages/AgentsPage.tsx, add "Agents" nav after Spend in frontend/src/App.tsx, and add the `agents` and `conversations` choices to frontend/src/pages/UploadPage.tsx; make T023 pass
+- [X] T024 [US1] Add AgentsView models to services/analytics/src/analytics/models.py and `compute_agents_view(...)` in services/analytics/src/analytics/agents.py using scoring.rule_band and confidence; make T019 and T020 pass
+- [X] T025 [US1] Add GET /metrics/agents in services/analytics/src/analytics/api.py; make T021 pass
+- [X] T026 [US1] Add GET /api/metrics/agents in services/gateway/src/gateway/routes.py; make T022 pass
+- [X] T027 [US1] Add `/api/metrics/agents` to ROUTE_MAP in scripts/export_openapi.py; run `make openapi` and `make typegen`
+- [X] T028 [P] [US1] Create frontend/src/components/ConfidenceBadge.tsx (shows level and reason from the response; nothing when absent) with its test in frontend/tests/ConfidenceBadge.test.tsx written first
+- [X] T029 [US1] Add `getAgents(versionMode)` to frontend/src/api/client.ts, create frontend/src/pages/AgentsPage.tsx, add "Agents" nav after Spend in frontend/src/App.tsx, and add the `agents` and `conversations` choices to frontend/src/pages/UploadPage.tsx; make T023 pass
 
 **Checkpoint**: Agents page works on sample data without conversations or AI.
 

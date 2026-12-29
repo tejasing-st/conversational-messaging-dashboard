@@ -109,6 +109,18 @@ async def metrics_spend(request: Request) -> Response:
     )
 
 
+@router.get("/api/metrics/agents", tags=["metrics"])
+async def metrics_agents(request: Request) -> Response:
+    """Forward an Agents page request to Analytics (10-second timeout), unchanged (spec 3).
+
+    The documented contract for this route is copied from Analytics by `make openapi`.
+    """
+    backends: Backends = request.app.state.backends
+    return await forward(
+        request, f"{backends.analytics}/metrics/agents", READ_TIMEOUT_SECONDS, "Analytics"
+    )
+
+
 @router.get("/api/calls/{call_id:path}/history", tags=["calls"])
 async def call_history(request: Request, call_id: str) -> Response:
     """Forward a call history request to Analytics (10-second timeout), unchanged.

@@ -98,3 +98,14 @@ export function getSpend(
 ): Promise<components["schemas"]["SpendView"]> {
   return apiGet<components["schemas"]["SpendView"]>(`/api/metrics/spend?version_mode=${versionMode}`);
 }
+
+/**
+ * Fetch the Agents page data for one version mode (spec 3).
+ * @param versionMode - "latest" for one version per call, "all" for every version.
+ * @returns The agents view as the gateway returns it.
+ */
+export function getAgents(
+  versionMode: components["schemas"]["VersionMode"],
+): Promise<components["schemas"]["AgentsView"]> {
+  return apiGet<components["schemas"]["AgentsView"]>(`/api/metrics/agents?version_mode=${versionMode}`);
+}
