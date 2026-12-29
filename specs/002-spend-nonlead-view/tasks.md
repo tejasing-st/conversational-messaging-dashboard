@@ -277,3 +277,7 @@ T032 SpendPage.test.tsx (channel, location tables)
 - Each finished phase is committed to master (owner preference)
 - Stop at any checkpoint to validate the story independently
 - Never commit secrets; `.env` is gitignored
+
+## Phase 8: Convergence
+
+- [ ] T050 Make the Spend page's version toggle meet the visible-caption and visible-label rule: resolved by the same change as spec 001 T081 in frontend/src/components/VersionToggle.tsx (visible caption next to the toggle and the full "Latest version of each call" label, or an owner decision recorded in FR-119 / spec 001 FR-018); update the SpendPage Vitest check so it no longer passes on screen-reader-only text, per US4/AC1, US4/AC2, FR-119 (partial)

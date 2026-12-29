@@ -261,3 +261,9 @@ then T054 gateway, then T055 UI.
 - [P] tasks touch different files with no dependency on unfinished tasks.
 - The AI judge and rewrite are the only parts that spend money; tests never call the real model.
 - The rewrite (T061) runs once; its output is committed so normal runs never repeat it.
+
+## Phase 8: Convergence
+
+- [ ] T069 Count answered calls with an empty agent_id in the Agents page's "Type unknown" group (for example as a "No agent recorded" row) in services/analytics/src/analytics/agents.py, so group totals match all answered calls and agree with the Scoring page; add a unit test in services/analytics/tests/unit/test_agents.py, per FR-232, SC-202, Constitution VI (partial)
+- [ ] T070 Either always add the "Type unknown" band summary in compute_scoring_view (0 answered calls, "—" shares) in services/analytics/src/analytics/scoring.py, or add "(when any exist)" to FR-216 to match FR-207, per FR-216, US3/AC1 (partial)
+- [ ] T071 Decide whether a per-request Claude API error (other than a connection or auth failure) should mark only that call "AI could not score" and let the judge run continue; then either change services/ai/src/ai/judge.py and model_client.py to do that, or reword the spec's judge "call fails" edge case to match the current 502-and-retry design, per spec edge case: judge call fails (partial)

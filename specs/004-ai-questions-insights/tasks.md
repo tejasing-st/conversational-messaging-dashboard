@@ -364,3 +364,20 @@ T042–T047 tests at once; then T048 → T049 → T050 → T051.
 - Only T068 and T069 spend money; tests never call the real model.
 - The model never produces numbers. Every figure shown comes from Analytics (FR-303), or is
   checked against figures from Analytics (FR-316).
+
+## Phase 8: Convergence
+
+- [ ] T070 Load /api/query/options separately from /api/ai/status in frontend/src/pages/AskPage.tsx so the reading panel's dropdowns still answer when the AI service is down (only the question box shows "can't reach" with "Try again"); add a Vitest case where /api/ai/status returns 502, per edge case: AI service down, FR-305 (contradicts)
+- [ ] T071 When ai_enabled is false, replace the AI takeaways button with "AI takeaways are off. Add a Claude key to turn them on." in frontend/src/components/AiTakeaways.tsx (today the button shows and the message appears only inside the opened panel), or amend US3/AC4 and FR-324 to describe the open-panel behaviour, per US3/AC4, FR-324 (contradicts)
+- [ ] T072 Let AiTakeaways and CallSummaryPanel fetch and show saved takeaways and summaries when cap_reached is true, blocking only a new paid request; add tests, per edge case: $250 cap reached (missing)
+- [ ] T073 When an AI answer arrives in frontend/src/pages/AskPage.tsx, set the version toggle to the reading's version_mode and keep its limit in the panel state, so later dropdown changes keep both; add a test, per edge case: version mode, US1/AC2, FR-305 (partial)
+- [ ] T074 Show a "can't reach" message with "Try again" in frontend/src/components/CallSummaryPanel.tsx when /api/ai/status fails (today the button is silently disabled); add a test, per edge case: AI service down (US4) (partial)
+- [ ] T075 Record AI takeaways on the Agents, Paths and Scoring pages (including the Paths agent_type filter, its cache key and the "points" figure kind) in spec.md (US3, FR-314), plan.md, data-model.md (SavedTakeaways.page) and contracts/ai.md, or remove them, per US3, FR-314, data-model SavedTakeaways.page, T044 (unrequested)
+- [ ] T076 Record the "AI takeaways" header button, right-hand side panel and write-on-open behaviour (no inner "Get AI takeaways" button) in spec.md (FR-314, US3/AC1) and plan.md, or restore the "Get AI takeaways" button, per FR-314, US3/AC1, plan file list (unrequested)
+- [ ] T077 Record the Ask page's "Try:" sample-question buttons and the "Browse questions" list (42 questions in 7 topics, each pick asks at once) in spec.md and plan.md, and consider serving the list from Analytics /query/options so the UI only renders it, or remove them, per FR-306, data-model QueryOptions.examples, Constitution II (unrequested)
+- [ ] T078 Add an "Answered" dropdown (any / yes / no) to the reading panel's filters in frontend/src/pages/AskPage.tsx; add a test, per FR-305, FR-302 filters (partial)
+- [ ] T079 Record the conversation fingerprint in the saved-summary key (and the start-up drop of the old call_summaries table) in FR-320 and data-model.md SavedSummary, or remove it, per FR-320, data-model SavedSummary key (unrequested)
+- [ ] T080 Update plan.md and T041 to the current nav order ("Upload data" after "AI spend", on the right), or move "AI spend" back to last, per plan: nav order, T041 (contradicts)
+- [ ] T081 Record the paid AI end-to-end harness (scripts/ai_e2e.py) and synthetic dataset (scripts/generate_synthetic.py) in plan.md and tasks.md with a paid-run approval note, or remove them, per tasks.md: Paid runs (unrequested)
+- [ ] T082 Record the 30 s page-figure timeout (services/ai/src/ai/clients.py) in plan.md, T008 and contracts/ai.md, or go back to the existing timeout, per T008 (contradicts)
+- [ ] T083 Return a purpose label on each recent-call entry from the AI service and drop the UI's own PURPOSE_LABELS in frontend/src/pages/AiSpendPage.tsx, per Constitution II (unrequested)
