@@ -14,7 +14,7 @@ from spend_reference import reference
 CENT = 0.01
 
 
-@pytest.fixture(scope="module", params=["latest"])
+@pytest.fixture(scope="module", params=["latest", "all"])
 def mode(request) -> str:
     """Version modes checked against the reference."""
     return request.param
@@ -133,3 +133,13 @@ def test_paid_search_spend(view) -> None:
     """Paid search channel spend is $58,800.00 (quickstart #8)."""
     paid = next(r for r in view.channels if r.label == "Paid search")
     assert paid.spend == pytest.approx(58800.0)
+
+
+def test_all_versions_sample_figures(view, mode) -> None:
+    """All mode: 5,411 calls, same $85,800.00 spend, $28,303.57 on non-leads (quickstart #10)."""
+    if mode != "all":
+        pytest.skip("all-versions figures")
+    assert sum(r.calls for r in view.campaigns) == 5411
+    assert view.totals is not None
+    assert view.totals.spend == pytest.approx(85800.0)
+    assert view.totals.spend_on_non_leads.value == pytest.approx(28303.57, abs=CENT)

@@ -2,7 +2,8 @@
  * Spend page (spec 2, FR-101 to FR-123).
  *
  * Shows estimated spend, cost per result and non-lead numbers by campaign, channel and
- * location for the chosen version mode. Every number comes from the gateway: the page only
+ * location for the chosen version mode (latest version of each call by default, or all
+ * versions; FR-119). Every number comes from the gateway: the page only
  * formats and draws it.
  */
 import { useCallback, useEffect, useRef, useState } from "react";
@@ -10,7 +11,7 @@ import { Bar, BarChart, CartesianGrid, Legend, Tooltip, XAxis, YAxis } from "rec
 
 import { ApiError, getSpend } from "../api/client";
 import type { components } from "../api/types";
-import type { VersionMode } from "../components/VersionToggle";
+import VersionToggle, { VERSION_MODE_LABELS, type VersionMode } from "../components/VersionToggle";
 import { formatCount, formatMoney, formatPercent, formatPeriod, formatReturnOnSpend } from "../format";
 
 type SpendView = components["schemas"]["SpendView"];
@@ -32,7 +33,7 @@ const ABOVE_AVERAGE_TAG = "Above average non-leads";
  * @returns The page.
  */
 export default function SpendPage() {
-  const [mode] = useState<VersionMode>("latest");
+  const [mode, setMode] = useState<VersionMode>("latest");
   const [view, setView] = useState<SpendView | null>(null);
   const [error, setError] = useState<ApiError | null>(null);
   const [loading, setLoading] = useState(true);
@@ -63,6 +64,8 @@ export default function SpendPage() {
   return (
     <div>
       <h2>Spend</h2>
+      <VersionToggle value={mode} onChange={setMode} />
+      <p style={{ fontWeight: 600 }}>Showing: {VERSION_MODE_LABELS[mode].toLowerCase()}</p>
       {loading && <p>Loading…</p>}
       {error && (
         <div role="alert" style={{ color: "#a40000" }}>

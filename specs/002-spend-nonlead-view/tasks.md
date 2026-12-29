@@ -161,17 +161,17 @@ generated types and the page shell that every story builds on.
 
 ### Tests for User Story 4 ⚠️
 
-- [ ] T036 [P] [US4] Write failing tests for all-versions mode in services/analytics/tests/unit/test_spend_all_versions.py:
+- [X] T036 [P] [US4] Write failing tests for all-versions mode in services/analytics/tests/unit/test_spend_all_versions.py:
   - Calls, outcomes and revenue count every version.
   - The period uses all versions' `started_at`.
   - Spend is unchanged when the period is the same (FR-119).
-- [ ] T037 [P] [US4] Extend services/analytics/tests/spend_reference.py and test_sample_data_spend.py to check every number in "all" mode against the reference (SC-102; 5,411 calls, $28,303.57 spend on non-leads), failing first
-- [ ] T038 [P] [US4] Extend frontend/tests/SpendPage.test.tsx with failing tests: VersionToggle present with "Latest version of each call" selected first; switching refetches with version_mode=all; the spec 1 all-versions caption is shown; a stale response from the previous mode is ignored
+- [X] T037 [P] [US4] Extend services/analytics/tests/spend_reference.py and test_sample_data_spend.py to check every number in "all" mode against the reference (SC-102; 5,411 calls, $28,303.57 spend on non-leads), failing first
+- [X] T038 [P] [US4] Extend frontend/tests/SpendPage.test.tsx with failing tests: VersionToggle present with "Latest version of each call" selected first; switching refetches with version_mode=all; the spec 1 all-versions caption is shown; a stale response from the previous mode is ignored
 
 ### Implementation for User Story 4
 
-- [ ] T039 [US4] Fix any failures from T036/T037 in services/analytics/src/analytics/spend.py (the version_mode path is wired in T008; this task makes the all-versions rules pass)
-- [ ] T040 [US4] Add the existing VersionToggle component and caption to frontend/src/pages/SpendPage.tsx and pass the selected mode to `getSpend`; make T038 pass
+- [X] T039 [US4] Fix any failures from T036/T037 in services/analytics/src/analytics/spend.py (the version_mode path is wired in T008; this task makes the all-versions rules pass). Result 2026-12-29: T036/T037 passed on first run because T008 already wired the mode; mutation check (forcing latest-only) made 9 tests fail, so the tests do guard the path
+- [X] T040 [US4] Add the existing VersionToggle component and caption to frontend/src/pages/SpendPage.tsx and pass the selected mode to `getSpend`; make T038 pass
 
 **Checkpoint**: Toggle works; both modes match the reference (quickstart #10).
 

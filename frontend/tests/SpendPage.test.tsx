@@ -457,3 +457,46 @@ describe("Spend page: channel and location tables (US3)", () => {
     expect(within(channel).queryByText("Total")).not.toBeInTheDocument();
   });
 });
+
+describe("Spend page: version toggle (US4)", () => {
+  it("opens on latest version of each call with the toggle and caption (FR-119)", async () => {
+    vi.stubGlobal("fetch", vi.fn().mockResolvedValue(json(200, spendView())));
+    render(<SpendPage />);
+    await screen.findByText(/60 days/);
+    expect(screen.getByRole("radio", { name: "Latest version of each call" })).toBeChecked();
+    expect(
+      screen.getByText("All versions counts every update of a call, so one call can be counted more than once."),
+    ).toBeInTheDocument();
+  });
+
+  it("refetches with version_mode=all when switched", async () => {
+    const fetchMock = vi
+      .fn()
+      .mockResolvedValueOnce(json(200, spendView()))
+      .mockResolvedValueOnce(json(200, spendView({ version_mode: "all" })));
+    vi.stubGlobal("fetch", fetchMock);
+    render(<SpendPage />);
+    await screen.findByText(/60 days/);
+    await userEvent.click(screen.getByRole("radio", { name: "All versions" }));
+    await screen.findByText(/60 days/);
+    expect(fetchMock.mock.calls[1][0]).toMatch(/\/api\/metrics\/spend\?version_mode=all$/);
+    expect(screen.getByRole("radio", { name: "All versions" })).toBeChecked();
+  });
+
+  it("ignores a late answer from the previous mode", async () => {
+    let finishLatest: (r: Response) => void = () => {};
+    const fetchMock = vi
+      .fn()
+      .mockImplementationOnce(() => new Promise<Response>((resolve) => (finishLatest = resolve)))
+      .mockResolvedValueOnce(json(200, spendView({ version_mode: "all",
+        period: { start: "2026-09-01", end: "2026-10-30", days: 60 } })));
+    vi.stubGlobal("fetch", fetchMock);
+    render(<SpendPage />);
+    await userEvent.click(screen.getByRole("radio", { name: "All versions" }));
+    await screen.findByText(/60 days/);
+    finishLatest(json(200, spendView({ period: { start: "2026-10-01", end: "2026-10-01", days: 1 } })));
+    await new Promise((r) => setTimeout(r, 0));
+    expect(screen.queryByText(/1 day$/)).not.toBeInTheDocument();
+    expect(screen.getByText(/60 days/)).toBeInTheDocument();
+  });
+});
