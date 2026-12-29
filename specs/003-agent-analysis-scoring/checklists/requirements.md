@@ -34,6 +34,5 @@
 - The model tier (Sonnet) and the file formats (column names, "|" step separator) are named
   because the owner decided them and they form the upload contract; they are product decisions,
   not implementation choices.
-- Edge-case rules not decided by the owner (answered calls without a conversation can be at
-  most OK; missing outcome = empty outcome; orphan conversation rows load with a warning) are
-  candidates for `/speckit-clarify`.
+- Edge-case rules flagged after specify (calls without a conversation, missing outcome, judge
+  sample, judge cap, objection handling) were settled in `/speckit-clarify` on 2026-12-29.

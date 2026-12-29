@@ -42,7 +42,8 @@ extended (the brief allows this).
 - Q: Which scoring method? → A: Rule-based bands for every call, plus an optional AI judge that
   scores a sample so the two can be compared on agreement and cost.
 - Q: What are the rule-based bands? → A: Good / OK / Poor. Good = booked or qualified lead and
-  all 4 key steps happened. OK = answered and at least 2 key steps happened, or a qualified
+  all 4 key steps happened (refined in the clarify answers: handle objection counts only when an
+  objection was raised). OK = answered and at least 2 key steps happened, or a qualified
   lead. Poor = everything else.
 - Q: Which model and limits for the AI judge? → A: The stronger model tier (Sonnet), 100 sampled
   calls, run on demand, stopping at $15 of judge spend; results cached.
@@ -53,6 +54,21 @@ extended (the brief allows this).
 - Q: Where do confidence indicators appear? → A: On every rate on every page: Dashboard, Spend,
   and the three new pages.
 - Q: Where do the new views live? → A: Three new pages: Agents, Paths and Scoring.
+
+Clarify answers:
+
+- Q: Many callers never object, so how does "handle objection" count toward Good? → A: Only
+  when the caller raised an objection. Each conversation row says whether an objection was
+  raised; handle_objection is a required key step only for those calls.
+- Q: What band does an answered call with no conversation row get? → A: None. It goes in its
+  own "No conversation data" group next to Good / OK / Poor, kept in counts but not banded.
+- Q: Which 100 calls does the AI judge score? → A: A sample balanced by rule band (about a
+  third each of Good, OK and Poor), with at least 20 AI-agent calls, the same pick for the same
+  data.
+- Q: Which calls count as "missing outcome" for confidence? → A: Only calls with an empty
+  outcome (not yet classified); missed and voicemail are real outcomes.
+- Q: Is the $15 judge limit per run or in total, and is spend shown? → A: $15 across all judge
+  runs ever, shown on the Scoring page as "AI judge spend: $X of $15".
 
 ## User Scenarios & Testing *(mandatory)*
 
@@ -127,8 +143,8 @@ second run costs nothing.
 **Acceptance Scenarios**:
 
 1. **Given** sample data with conversations, **When** the user opens Scoring, **Then** they see
-   counts and shares of Good, OK and Poor answered calls, overall and for Human, AI and Type
-   unknown agents, plus a "Not answered" count kept separate.
+   counts and shares of Good, OK, Poor and No conversation data among answered calls, overall
+   and for Human, AI and Type unknown agents, plus a "Not answered" count kept separate.
 2. **Given** an AI key is configured and the judge has not run, **When** the user presses
    "Score a sample with AI", **Then** 100 sampled calls are scored Good / OK / Poor with a short
    reason each, and the page shows the agreement rate with the rule bands, a table of
@@ -137,8 +153,10 @@ second run costs nothing.
    the button again, **Then** cached results are shown and no new AI cost is added.
 4. **Given** no AI key is configured, **When** the user opens Scoring, **Then** the rule bands
    show and the AI section says "AI scoring is off. Add a Claude key to turn it on."
-5. **Given** the judge has spent $15 in total, **When** the user presses the button,
-   **Then** no AI call is made and the page says the AI scoring limit has been reached.
+5. **Given** the judge has spent $15 in total across all runs, **When** the user presses the
+   button, **Then** no AI call is made and the page says the AI scoring limit has been reached.
+6. **Given** the judge has run before, **When** the user opens Scoring, **Then** the page shows
+   "AI judge spend: $X of $15".
 
 ---
 
@@ -175,9 +193,10 @@ calls behind the figure and missing-outcome share by hand and check the badge an
 - A conversations row has an unknown step name, an empty step list, or a repeated call_id in one
   file: unknown step or empty list → row skipped with its line number and reason; repeated
   call_id → last row wins with a warning (same rule as spec 1).
-- An answered call has no conversation row: path "No conversation data"; its band is based on
-  outcome only, so it cannot be Good (it can be OK if a qualified lead, otherwise Poor), and the
-  page says how many calls were scored without conversation data.
+- An answered call has no conversation row: path "No conversation data" and score group "No
+  conversation data" (not banded, still counted in every total).
+- A conversations row has an objection_raised value other than true or false: row skipped with
+  its line number and reason.
 - An agents row has a type other than human or ai: row skipped with its line number and reason.
 - An agents row names an agent never seen in calls: loaded; shown in the agent table with 0
   calls.
@@ -201,18 +220,21 @@ calls behind the figure and missing-outcome share by hand and check the badge an
 **New data files**
 
 - **FR-201**: Users MUST be able to upload a conversations file with columns call_id, steps
-  (the ordered step names separated by "|") and transcript, using the same upload page, Merge /
+  (the ordered step names separated by "|"), objection_raised (true or false) and transcript, using the same upload page, Merge /
   Replace choice, and upload summary as the existing files.
 - **FR-202**: Allowed step names MUST be exactly: greeting, identify_need, qualify,
   quote_price, handle_objection, confirm_details, offer_booking, wrap_up. The key steps MUST be
-  identify_need, qualify, handle_objection and offer_booking.
+  identify_need, qualify and offer_booking for every call, plus handle_objection for calls whose
+  objection_raised is true (the call's "required key steps": 3 or 4).
 - **FR-203**: Users MUST be able to upload an agents file with columns agent_id, name and type
   (human or ai), with the same upload behaviour.
 - **FR-204**: Uploading a conversations or agents file MUST NOT change any figure on the
   Dashboard or Spend page.
 - **FR-205**: The project MUST ship sample conversations and agents files: conversations for
   every answered sample call, built by a repeatable script that gives the same output every
-  run and fits each call's outcome (for example, booked calls include offer_booking); agents
+  run and fits each call's outcome (for example, booked calls include offer_booking; calls with
+  objection_raised true include handle_objection unless the script deliberately models a
+  missed one); agents
   marking agt_25–agt_28 as ai and all other sample agents as human.
 - **FR-206**: About 100 of the sample transcripts MUST be rewritten once by the AI model at
   build time and saved into the sample file, so the app never repeats this step. The rewrite
@@ -246,25 +268,29 @@ calls behind the figure and missing-outcome share by hand and check the badge an
 
 **Scoring page (F8)**
 
-- **FR-215**: Every answered call MUST get one rule band: **Good** if its outcome is booked or
-  qualified lead and all four key steps happened; otherwise **OK** if at least two key steps
-  happened or its outcome is qualified lead; otherwise **Poor**. Calls not answered MUST be
-  counted as "Not answered" and not banded.
-- **FR-216**: The Scoring page MUST show Good / OK / Poor counts and shares overall and for
-  Human, AI and Type unknown agents, plus the Not answered count, and state how many calls were
-  banded without conversation data.
+- **FR-215**: Every answered call with a conversation MUST get one rule band: **Good** if its
+  outcome is booked or qualified lead and all its required key steps happened; otherwise **OK**
+  if at least two of its required key steps happened or its outcome is qualified lead;
+  otherwise **Poor**. Answered calls with no conversation MUST be counted as "No conversation
+  data" and not banded. Calls not answered MUST be counted as "Not answered" and not banded.
+- **FR-216**: The Scoring page MUST show Good / OK / Poor / No conversation data counts and
+  shares of answered calls, overall and for Human, AI and Type unknown agents, plus the Not
+  answered count.
 - **FR-217**: The Scoring page MUST explain the band rules in plain words on the page.
 - **FR-218**: When an AI key is configured, the Scoring page MUST offer "Score a sample with
-  AI". It MUST pick 100 answered calls that have a conversation, the same calls each time for
-  the same data, and ask the AI judge to band each one Good / OK / Poor from its transcript,
+  AI". It MUST pick 100 answered calls that have a conversation, balanced by rule band (about
+  a third each of Good, OK and Poor, filling from the other bands when one runs short) and
+  including at least 20 AI-agent calls when that many exist, the same calls each time for the
+  same data, and ask the AI judge to band each one Good / OK / Poor from its transcript,
   steps and call details, with a one-sentence reason.
 - **FR-219**: After a judge run the page MUST show: calls scored, agreement rate (calls where
   judge band = rule band ÷ calls the judge scored), a table of disagreements (call, rule band,
   judge band, reason), and the run's AI cost.
 - **FR-220**: Judge results MUST be kept and reused for the same call and version, so repeating
   a run or reopening the page adds no AI cost.
-- **FR-221**: Total AI judge spend MUST stop at $15; when reached, no further judge call is made
-  and the page says so.
+- **FR-221**: AI judge spend MUST stop at $15 in total across all runs; when reached, no further
+  judge call is made and the page says so. The Scoring page MUST show "AI judge spend: $X of
+  $15".
 - **FR-222**: Every AI call (judge and rewrite) MUST be logged with model, purpose, tokens and
   cost, and MUST be blocked if it would take total project AI spend past the $250 cap.
 - **FR-223**: With no AI key, or when the AI service fails, every page MUST still work; the AI
@@ -276,7 +302,7 @@ calls behind the figure and missing-outcome share by hand and check the badge an
 
 - **FR-225**: Every rate shown on the Dashboard, Spend, Agents, Paths and Scoring pages MUST
   carry a confidence level: **High** when at least 100 calls are behind it and under 10% of
-  those calls have no outcome; **Low** when under 30 calls or over 25% with no outcome;
+  those calls have no outcome (an empty outcome; missed and voicemail are outcomes); **Low** when under 30 calls or over 25% with no outcome;
   **Medium** otherwise.
 - **FR-226**: Each confidence badge MUST show a plain reason naming what lowered it (for
   example "Low: based on 22 calls" or "Medium: 14% of calls have no outcome yet"); High shows
@@ -297,10 +323,12 @@ calls behind the figure and missing-outcome share by hand and check the badge an
 
 ### Key Entities
 
-- **Conversation**: one per call_id; ordered steps (from the allowed eight), short transcript.
+- **Conversation**: one per call_id; ordered steps (from the allowed eight), whether the caller
+  raised an objection, short transcript.
 - **Agent**: agent_id, display name, type (human, ai); unknown when not in the agents file.
 - **Path**: a distinct step sequence; calls, bookings, booking rate, difference from overall.
-- **Rule band**: Good / OK / Poor per answered call, from outcome and key steps.
+- **Rule band**: Good / OK / Poor per answered call with a conversation, from outcome and
+  required key steps; "No conversation data" otherwise.
 - **Judge result**: per call and version: judge band, reason, model, cost, time.
 - **AI cost log entry**: time, model, purpose (rewrite or judge), tokens in and out, cost.
 - **Confidence**: level (High / Medium / Low) and reason, attached to a shown rate; from calls
@@ -332,8 +360,6 @@ calls behind the figure and missing-outcome share by hand and check the badge an
 - The AI model uses the stronger tier by owner decision, for more realistic transcripts and a
   better judge; this is the written justification the constitution asks for when a costlier
   model is used.
-- "Missing outcome" for confidence means an empty outcome (not yet classified); missed and
-  voicemail are real outcomes.
 - For rates whose denominator is spend (return on spend), confidence uses the number of calls
   behind that row.
 - Each agent works at one location (true in the sample); if an agent appears at several, the
