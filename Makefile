@@ -6,7 +6,7 @@
 #   make openapi  export each service's OpenAPI spec and build the gateway spec
 #   make typegen  generate UI TypeScript types from the gateway spec
 
-SERVICES := ingestion analytics gateway
+SERVICES := ingestion analytics gateway ai
 
 .PHONY: dev stop test openapi typegen
 

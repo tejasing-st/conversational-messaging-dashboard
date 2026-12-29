@@ -5,6 +5,7 @@
 #   ingestion  INGESTION_PORT=8001
 #   analytics  ANALYTICS_PORT=8002
 #   gateway    GATEWAY_PORT=8000
+#   ai         AI_PORT=8003
 #   UI         UI_PORT=5173
 #
 # By default only this app's own processes are stopped (anything started from this folder,
@@ -41,7 +42,7 @@ if ! command -v lsof >/dev/null 2>&1; then
   exit 1
 fi
 
-PORTS="${INGESTION_PORT:-8001} ${ANALYTICS_PORT:-8002} ${GATEWAY_PORT:-8000} ${UI_PORT:-5173}"
+PORTS="${INGESTION_PORT:-8001} ${ANALYTICS_PORT:-8002} ${GATEWAY_PORT:-8000} ${AI_PORT:-8003} ${UI_PORT:-5173}"
 
 # listeners <port>: print the IDs of processes listening on a TCP port (one per line).
 listeners() {

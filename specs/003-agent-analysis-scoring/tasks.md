@@ -42,11 +42,11 @@ or the environment (research R10). No task may print, log, return or commit it.
 
 **Purpose**: Baseline, the new AI service skeleton, run scripts and static sample data.
 
-- [ ] T001 Run `make test` and record that all spec 1 and 2 suites pass (ingestion, analytics, gateway, frontend) before any spec 3 change; stop and report if any fail
-- [ ] T002 Create the AI service skeleton: services/ai/pyproject.toml (fastapi, uvicorn, httpx, pydantic, anthropic; pytest dev), services/ai/src/ai/__init__.py, services/ai/src/ai/main.py (FastAPI app, `/health`), services/ai/tests/conftest.py, and a README stub in services/ai/README.md; `uv sync` succeeds
-- [ ] T003 Update run.sh to load `.env` into the environment when present (without echoing values) and start the AI service on AI_PORT=8003 with ANALYTICS_URL/INGESTION_URL; give the gateway AI_URL; update stop.sh to free 8003 in run.sh and stop.sh
-- [ ] T004 [P] Add the ai service to the `test` and `openapi` targets in Makefile, and add `ANTHROPIC_API_KEY=` (empty) plus `AI_MODEL=claude-sonnet-5-6` and `AI_SPEND_OFFSET_USD=0` with comments to .env.example
-- [ ] T005 [P] Create sample-data/agents.csv with columns agent_id,name,type for every agent in sample-data/calls.csv: agt_25–agt_28 type `ai`, all others `human`, with readable display names (data-model.md Agent.agent_id, Agent.name, Agent.type)
+- [X] T001 Run `make test` and record that all spec 1 and 2 suites pass (ingestion, analytics, gateway, frontend) before any spec 3 change; stop and report if any fail
+- [X] T002 Create the AI service skeleton: services/ai/pyproject.toml (fastapi, uvicorn, httpx, pydantic, anthropic; pytest dev), services/ai/src/ai/__init__.py, services/ai/src/ai/main.py (FastAPI app, `/health`), services/ai/tests/conftest.py, and a README stub in services/ai/README.md; `uv sync` succeeds
+- [X] T003 Update run.sh to load `.env` into the environment when present (without echoing values) and start the AI service on AI_PORT=8003 with ANALYTICS_URL/INGESTION_URL; give the gateway AI_URL; update stop.sh to free 8003 in run.sh and stop.sh
+- [X] T004 [P] Add the ai service to the `test` and `openapi` targets in Makefile, and add `ANTHROPIC_API_KEY=` (empty) plus `AI_MODEL=claude-sonnet-5-6` and `AI_SPEND_OFFSET_USD=0` with comments to .env.example
+- [X] T005 [P] Create sample-data/agents.csv with columns agent_id,name,type for every agent in sample-data/calls.csv: agt_25–agt_28 type `ai`, all others `human`, with readable display names (data-model.md Agent.agent_id, Agent.name, Agent.type)
 
 ---
 
