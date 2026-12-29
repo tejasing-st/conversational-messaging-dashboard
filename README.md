@@ -219,3 +219,32 @@ Full details: [spec](specs/001-call-data-dashboard/spec.md) ·
 [spec](specs/003-agent-analysis-scoring/spec.md) ·
 [data model](specs/003-agent-analysis-scoring/data-model.md) ·
 [quickstart](specs/003-agent-analysis-scoring/quickstart.md).
+
+## Claude Code skills in this repo
+
+The repository ships Claude Code skills in [`.claude/skills/`](.claude/skills/). Open the repo
+in Claude Code and type the slash command to run one.
+
+**Testing skills** (written for this project):
+
+| Command | What it does |
+|---------|--------------|
+| `/test-unit [ai \| analytics \| gateway \| ingestion]` | Runs the unit tests of one backend service, or all four. Offline; never calls the real model. |
+| `/test-api [service] [live]` | Runs the offline API and contract tests. With `live`, also checks the running app's endpoints against the sample-data figures from the spec quickstarts (`live_check.py`; no paid AI call). |
+| `/test-ui [filter]` | Runs the frontend Vitest page and component tests, the TypeScript check and the production build, with mocked gateway responses. |
+| `/test-e-e <suite \| all \| list> [paid]` | Tests the running dashboard end to end in a real browser (Claude in Chrome), with suites such as `upload`, `dashboard`, `spend`, `agents` and `call-history`. Steps that cost money run only with `paid`. Suites that change data restore the sample data afterwards. |
+
+**Spec Kit skills** (from [GitHub Spec Kit](https://github.com/github/spec-kit), used to build
+each feature from spec to code; the specs are in [`specs/`](specs/)):
+
+| Command | What it does |
+|---------|--------------|
+| `/speckit-constitution` | Creates or updates the project principles in `.specify/memory/constitution.md`. |
+| `/speckit-specify` | Writes a feature spec from a plain-language description. |
+| `/speckit-clarify` | Asks up to 5 targeted questions about gaps in the spec and records the answers in it. |
+| `/speckit-plan` | Produces the implementation plan, research notes, data model, contracts and quickstart. |
+| `/speckit-tasks` | Breaks the plan into an ordered, dependency-aware `tasks.md`. |
+| `/speckit-checklist` | Generates a checklist that tests the quality of the requirements in a chosen area. |
+| `/speckit-analyze` | Checks spec, plan and tasks for consistency and coverage gaps without changing files. |
+| `/speckit-implement` | Works through `tasks.md` phase by phase and ticks off finished tasks. |
+| `/speckit-converge` | Compares the code with the spec, plan and tasks and adds any unbuilt work as new tasks. |
