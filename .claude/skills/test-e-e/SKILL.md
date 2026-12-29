@@ -73,8 +73,8 @@ exact expected text and figures that were seen. Add a new suite the same way.
 | spend | analyze spend | 2: 1–10 | Validated |
 | agents | analyze agents | 3: 1, 12 | Validated |
 | paths | analyze paths | 3: 3, 4, 5 | Validated |
-| scoring | analyze scoring | 3: 6, 8 $, 9 | Validated (sc 9 known failure) |
-| ask | ask-question | 4: 1–5, 8, 12 · 6, 9, 10, 11 $ | Validated (sc 5 wording note) |
+| scoring | analyze scoring | 3: 6, 8 $, 9 | Validated |
+| ask | ask-question | 4: 1–5, 8, 12 · 6, 9, 10, 11 $ | Validated |
 | ai-spend | spend-report | 4: 13, 14 | Validated |
 | takeaways | insights | 4: 16, 17, 18 | Validated (saved path; fresh = $) |
 | upload-errors | bad-files | 1: 7, 8, 9 · 2: 12 · 3: 10 | Validated (D) |
@@ -268,7 +268,7 @@ agents, AI agents).
    Other paths) adding up to 658.
 5. Click **All agents** again.
 
-#### scoring (aliases: analyze scoring). Spec 3 sc 6, 8 $ and 9. Validated 2026-12-29 (sc 9: known failure)
+#### scoring (aliases: analyze scoring). Spec 3 sc 6, 8 $ and 9. Validated 2026-12-29 (sc 9 fixed and re-run the same day)
 
 1. sc 6: click **Scoring**, wait 2 s and read the page with `get_page_text` (max_chars 8000).
    Expected:
@@ -293,10 +293,8 @@ agents, AI agents).
    2. Click **Score a sample with AI** and wait 3 s.
    3. Expected: the same figures as above, the cost-log count unchanged, and the line "Scored
       0 calls this run (100 already scored, 0 could not be scored). Run cost: $0.00".
-   - **Known failure (2026-12-29):** the "Scored … Run cost" line doesn't stay on screen.
-     `useVersionedView.reload()` sets the view to null, which unmounts `JudgePanel` and loses
-     its `runResult`. The figures and the cost log are right. Report sc 9 as FAIL, with the
-     note "run-result line missing", until this is fixed.
+   - Fixed 2026-12-29: `reload()` now keeps the current view, so the line stays after the
+     refresh. If it disappears again, report sc 9 as FAIL ("run-result line missing").
 3. **$** sc 8 (only with `paid`, and only after the saved judge results are gone, for example
    after new data): click **Score a sample with AI**. Expect 100 calls scored within
    3 minutes, the agreement rate with "N of M calls", the disagreements table, and the judge
@@ -334,9 +332,8 @@ reading line, an "Answer" table, the confidence rule line and a bar chart when g
    plus "No agent"), each "— Spend isn't tracked by agent".
 5. sc 5: Metric = Calls, Group by = No grouping (`none`), From = 2025-01-01, To = 2025-01-31.
    Expected: "No calls match this question. The data covers Sep 1, 2026 – Oct 30, 2026."
-   - **Known wording issue (2026-12-29):** the reading says "Calls · all dates · …" instead
-     of the requested dates. Analytics `_reading` falls back to "all dates" when no calls
-     match (period is None). Report it as a note, not a FAIL of the empty message.
+   - The reading names the requested dates: "Calls · Jan 1, 2025 – Jan 31, 2025 · latest
+     version of each call" (fixed 2026-12-29; "all dates" here is a FAIL).
 6. sc 8: changing any dropdown answers again within 2 s without an AI call. This is checked
    by steps 2–5; the cost-log row count stays the same.
 7. sc 12: click the question box and type 501 characters. Use `javascript_tool` to read

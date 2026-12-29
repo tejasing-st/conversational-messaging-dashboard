@@ -441,6 +441,13 @@ def _reading(question: StructuredQuestion, period: Period | None, ctx: _Context)
         parts.append(f"grouped by {GROUP_LABELS[group].lower()}")
     if (filters.date_from or filters.date_to) and period is not None:
         parts.append(f"{_fmt_date(period.start)} – {_fmt_date(period.end)}")
+    elif filters.date_from and filters.date_to:
+        # No calls fall in the requested dates, so there is no data period: name what was asked.
+        parts.append(f"{_fmt_date(filters.date_from)} – {_fmt_date(filters.date_to)}")
+    elif filters.date_from:
+        parts.append(f"from {_fmt_date(filters.date_from)}")
+    elif filters.date_to:
+        parts.append(f"until {_fmt_date(filters.date_to)}")
     else:
         parts.append("all dates")
     parts.append("latest version of each call" if question.version_mode == VersionMode.latest

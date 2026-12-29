@@ -118,6 +118,32 @@ describe("Scoring page", () => {
     expect(screen.getByText(CONFIDENCE_EXPLANATION)).toBeInTheDocument();
   });
 
+  it("keeps the run cost line after the page refreshes with the new results", async () => {
+    let runs = 0;
+    const scoredJudge = judge({ has_run: true, sample_size: 100, scored: 100, agreement: share(65, 100, "calls the judge scored") });
+    vi.stubGlobal("fetch", vi.fn((url: string) => {
+      if (url.includes("/api/metrics/scoring")) {
+        if (!runs) return Promise.resolve(json(200, scoringView()));
+        // The refresh after a run arrives a little later, as it does over a real network, so the
+        // page renders its loading state in between.
+        return new Promise<Response>((resolve) =>
+          setTimeout(() => resolve(json(200, scoringView({ judge: scoredJudge }))), 20));
+      }
+      if (url.includes("/api/ai/status")) return Promise.resolve(json(200, status()));
+      if (url.includes("/api/ai/judge-runs")) {
+        runs += 1;
+        return Promise.resolve(json(200, { scored_now: 100, skipped_cached: 0, failed_now: 0, run_cost_usd: 0.33,
+          judge_spend_usd: 0.75, judge_limit_usd: 15, limit_reached: false, message: null }));
+      }
+      return Promise.reject(new Error(`unexpected ${url}`));
+    }));
+    render(<ScoringPage />);
+    await userEvent.click(await screen.findByRole("button", { name: "Score a sample with AI" }));
+    // Wait until the refreshed view (with the judge results) is on screen.
+    expect(await screen.findByText("65 of 100 calls the judge scored")).toBeInTheDocument();
+    expect(screen.getByText("Run cost: $0.33")).toBeInTheDocument();
+  });
+
   it("shows the AI-off message and no button when there is no key", async () => {
     routeFetch({
       scoring: () => json(200, scoringView({ judge: judge({ available: false, message: AI_OFF }) })),

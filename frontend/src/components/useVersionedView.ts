@@ -13,13 +13,19 @@ export interface VersionedView<T> {
   mode: VersionMode;
   /** Change the version mode (reloads). */
   setMode: (mode: VersionMode) => void;
-  /** The loaded view, or null while loading or after an error. */
+  /**
+   * The loaded view. Null while the first load or a mode change is in flight, and after an
+   * error. A reload keeps the current view on screen until the new one arrives.
+   */
   view: T | null;
   /** The last error, if any. */
   error: ApiError | null;
   /** True while a request is in flight. */
   loading: boolean;
-  /** Load again with the current mode ("Try again"). */
+  /**
+   * Load again with the current mode ("Try again", or a refresh after an action). Keeps the
+   * current view while loading, so components inside it keep their state.
+   */
   reload: () => void;
 }
 
@@ -36,16 +42,20 @@ export function useVersionedView<T>(fetcher: (mode: VersionMode) => Promise<T>):
   // Counts requests so an older answer that arrives late cannot overwrite a newer one.
   const latestRequest = useRef(0);
 
-  const load = useCallback(async (versionMode: VersionMode) => {
+  const load = useCallback(async (versionMode: VersionMode, keepView = false) => {
     const request = ++latestRequest.current;
     setLoading(true);
     setError(null);
-    setView(null);
+    // A mode change clears the old view so numbers from the other mode never show. A reload of
+    // the same mode keeps it: clearing would unmount what is inside it (for example the AI
+    // judge panel and its "Run cost" line).
+    if (!keepView) setView(null);
     try {
       const result = await fetcher(versionMode);
       if (request === latestRequest.current) setView(result);
     } catch (caught) {
       if (request === latestRequest.current) {
+        setView(null);
         setError(caught instanceof ApiError ? caught : new ApiError(0, String(caught)));
       }
     } finally {
@@ -57,5 +67,5 @@ export function useVersionedView<T>(fetcher: (mode: VersionMode) => Promise<T>):
     void load(mode);
   }, [load, mode]);
 
-  return { mode, setMode, view, error, loading, reload: () => void load(mode) };
+  return { mode, setMode, view, error, loading, reload: () => void load(mode, true) };
 }

@@ -159,3 +159,14 @@ def test_reading_sentence() -> None:
                          "channels": ["social"]}).reading
     assert dated == ("Calls · Oct 11, 2026 – Oct 12, 2026 · every version of each call · "
                      "channel: Social")
+
+
+def test_reading_names_requested_dates_when_no_calls_match() -> None:
+    """Dates outside the data still appear in the reading, never as "all dates"."""
+    both = ask(metric="calls", filters={"date_from": "2025-01-01", "date_to": "2025-01-31"})
+    assert both.period is None
+    assert both.reading == "Calls · Jan 1, 2025 – Jan 31, 2025 · latest version of each call"
+    start_only = ask(metric="calls", filters={"date_from": "2030-01-01"}).reading
+    assert start_only == "Calls · from Jan 1, 2030 · latest version of each call"
+    end_only = ask(metric="calls", filters={"date_to": "2020-06-30"}).reading
+    assert end_only == "Calls · until Jun 30, 2020 · latest version of each call"

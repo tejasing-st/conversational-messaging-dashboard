@@ -12,6 +12,15 @@ they are not git tags.
 
 ## [Unreleased]
 
+### Fixed
+
+- Scoring: the "Scored … Run cost" line now stays on screen after an AI judge run. A refresh
+  keeps the current view instead of clearing it, so the judge panel isn't unmounted. A new test
+  delays the refresh response, as a real network does; the old test passed only because
+  instant mock responses hid the cleared render.
+- Ask a question: when the requested dates match no calls, the reading names those dates
+  ("Jan 1, 2025 – Jan 31, 2025", "from …" or "until …") instead of "all dates".
+
 ### Changed
 
 - The navigation bar puts **Upload data** at the right end, after AI spend. The app still opens
