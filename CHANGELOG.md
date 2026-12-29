@@ -90,6 +90,16 @@ Spec: [specs/004-ai-questions-insights](specs/004-ai-questions-insights/spec.md)
   - Performance tests: every question grouping computes in under 0.5 s on the sample data; the
     spend report builds in under 0.5 s with 1,000 log rows.
   - All READMEs updated.
+  - 20-question reading set (`services/ai/tests/question_set.json`) and
+    `scripts/check_question_set.py`. Paid run: 19 of 20 read correctly for $0.15 (SC-301).
+  - Paid run of the quickstart scenarios: 25 of 26 pass, with results in quickstart.md.
+    Spec 4 AI spend was $0.32 (SC-307: under $10). `docs/ai-spend.md` is exported with
+    `make ai-spend`.
+  - Fix found in that run: the question prompt now tells the model to copy unknown campaign,
+    location and other names as written. Before, it answered "unsupported", so the app showed
+    no close-name suggestions.
+- **Open:** quickstart scenario 26 (SC-309: a marketer asks and reads an answer unaided within
+  2 minutes) needs a person.
 
 ## [0.3.0] - 2026-12-29 — Spec 003: Agent analysis and scoring (F6–F9)
 

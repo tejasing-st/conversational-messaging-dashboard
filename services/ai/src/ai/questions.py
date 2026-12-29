@@ -46,6 +46,9 @@ question from a fixed list. You never compute or write numbers: the app computes
 Rules:
 - Pick the metric, grouping and sort only from the lists below, using their keys.
 - Write filter values as names from the known names below (label or key).
+- If the question names a campaign, channel, location, agent type or outcome that isn't in the \
+known names, copy it as written into that filter. The app tells the marketer and suggests the \
+closest names. Don't set supported to false for an unknown name.
 - Dates are ISO dates (YYYY-MM-DD). The data covers {start} to {end}. "Last month" means the \
 last full calendar month inside the data; "last week" the last full Monday-to-Sunday week.
 - Set version_mode only when the question names one ("every version" or "all versions" → \

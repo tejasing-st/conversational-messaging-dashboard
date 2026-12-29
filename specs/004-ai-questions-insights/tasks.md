@@ -291,8 +291,8 @@ costs $0.00. A call with no conversation shows no button. With a key, quickstart
 - [X] T065 Audit docstrings and TSDoc on all new and changed files; review every new label, note, reading sentence and message for plain language
 - [X] T066 Run `make openapi` and `make typegen` and confirm no diff
 - [X] T067 Check that no secret is in the diff, the tracked files or `docs/ai-spend.md` (`git grep` for the key prefix), and that `.env` is still ignored
-- [ ] T068 **Paid, owner approval**: write the 20-question reading set with each question's expected structured question in services/ai/tests/question_set.json, and scripts/check_question_set.py (stdlib; posts each question to the running AI service and compares the reading with the expected one). Run it once and record the result and cost in quickstart.md (SC-301: at least 18 of 20)
-- [ ] T069 **Paid, owner approval**: run every scenario in specs/004-ai-questions-insights/quickstart.md and record the results there with the total spec 4 AI spend (SC-307 under $10). Scenario 26 needs a person: leave it open and note it. Then run `make ai-spend` and commit `docs/ai-spend.md`
+- [X] T068 **Paid, owner approval**: write the 20-question reading set with each question's expected structured question in services/ai/tests/question_set.json, and scripts/check_question_set.py (stdlib; posts each question to the running AI service and compares the reading with the expected one). Run it once and record the result and cost in quickstart.md (SC-301: at least 18 of 20)
+- [X] T069 **Paid, owner approval**: run every scenario in specs/004-ai-questions-insights/quickstart.md and record the results there with the total spec 4 AI spend (SC-307 under $10). Scenario 26 needs a person: leave it open and note it. Then run `make ai-spend` and commit `docs/ai-spend.md`
 
 ---
 

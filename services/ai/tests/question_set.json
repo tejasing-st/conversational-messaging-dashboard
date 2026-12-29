@@ -1,0 +1,25 @@
+{
+  "_about": "Spec 4 T068 / SC-301: 20 marketer questions with the expected reading on the sample data (Sep 1 - Oct 30, 2026). Filters not listed must be empty; dates not listed must be null; sort is checked only when listed. Run with scripts/check_question_set.py against the running app.",
+  "questions": [
+    {"question": "Which channel had the highest booking rate?", "expect": {"status": "answered", "metric": "booking_rate", "group_by": "channel", "sort": "highest"}},
+    {"question": "What is the overall answer rate?", "expect": {"status": "answered", "metric": "answer_rate", "group_by": "none"}},
+    {"question": "How many calls did we get each week?", "expect": {"status": "answered", "metric": "calls", "group_by": "week"}},
+    {"question": "What was the cost per lead for each campaign?", "expect": {"status": "answered", "metric": "cost_per_lead", "group_by": "campaign"}},
+    {"question": "Compare the booking rate of human and AI agents.", "expect": {"status": "answered", "metric": "booking_rate", "group_by": "agent_type"}},
+    {"question": "How many not qualified calls came from each location in September?", "expect": {"status": "answered", "metric": "calls", "group_by": "location", "filters": {"outcomes": ["not_qualified"], "date_from": "2026-09-01", "date_to": "2026-09-30"}}},
+    {"question": "Which campaign brought in the most revenue?", "expect": {"status": "answered", "metric": "revenue", "group_by": "campaign", "sort": "highest"}},
+    {"question": "What share of calls were not qualified, by channel?", "expect": {"status": "answered", "metric": "non_lead_share", "group_by": "channel"}},
+    {"question": "Which agents have the highest share of Good calls?", "expect": {"status": "answered", "metric": "good_share", "group_by": "agent", "sort": "highest"}},
+    {"question": "Show daily calls from Social.", "expect": {"status": "answered", "metric": "calls", "group_by": "day", "filters": {"channels": ["social"]}}},
+    {"question": "What is the return on spend by channel?", "expect": {"status": "answered", "metric": "return_on_spend", "group_by": "channel"}},
+    {"question": "What is the average call length for AI agents?", "expect": {"status": "answered", "metric": "average_duration", "group_by": "none", "filters": {"agent_types": ["ai"]}}},
+    {"question": "How many calls had each outcome, counting every version of each call?", "expect": {"status": "answered", "metric": "calls", "group_by": "outcome", "version_mode": "all"}},
+    {"question": "Revenue by week for the Northside Office", "expect": {"status": "answered", "metric": "revenue", "group_by": "week", "filters": {"locations": ["loc_01"]}}},
+    {"question": "What was the lead rate at each location last month?", "expect": {"status": "answered", "metric": "lead_rate", "group_by": "location", "filters": {"date_from": "2026-09-01", "date_to": "2026-09-30"}}},
+    {"question": "Which campaign has the lowest cost per booking?", "expect": {"status": "answered", "metric": "cost_per_booking", "group_by": "campaign", "sort": "lowest"}},
+    {"question": "How many unanswered calls did each channel have?", "expect": {"status": "answered", "metric": "calls", "group_by": "channel", "filters": {"answered": false}}},
+    {"question": "What is the average booking value for Search - Emergency Service?", "expect": {"status": "answered", "metric": "average_booking_value", "group_by": "none", "filters": {"campaigns": ["cmp_03"]}}},
+    {"question": "Delete the Social - Retargeting campaign.", "expect": {"status": "unsupported"}},
+    {"question": "What will our booking rate be next quarter?", "expect": {"status": "unsupported"}}
+  ]
+}

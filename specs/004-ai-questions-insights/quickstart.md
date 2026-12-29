@@ -50,6 +50,49 @@ Run and test commands are as before:
 | 25 | Total spec 4 AI spend after scenarios 6–24 | Under $10 (SC-307), shown by purpose on the AI spend page |
 | 26 | A marketer asks a question and reads the answer unaided (SC-309) | Done within 2 minutes (**needs a person**) |
 
+## Results (T068, T069 — 2026-12-29)
+
+Run on the sample data (5,411 calls, Sep 1 – Oct 30, 2026) with `claude-sonnet-5-6`, through the
+gateway and the AI service. The UI wording for scenarios 1, 15 and 22 was checked through the API
+responses plus the frontend tests, not in a browser.
+
+**Scenario 24 (SC-301): 19 of 20 read correctly; cost $0.15.** The 20 questions and expected
+readings are in `services/ai/tests/question_set.json`. Run them with
+`python3 scripts/check_question_set.py`. The one miss: "Compare the booking rate of human and AI
+agents." The model also filtered agent types to human and AI, which leaves out calls with an
+unknown agent type. Its answer rows are right, but the reading differs from the expected one.
+
+| # | Result | Notes |
+|---|--------|-------|
+| 1 | Pass | 6 channel rows, "N of M answered calls", confidence badge. No-key text: see 22 |
+| 2 | Pass | Human 30.5% (1,003 of 3,287), AI 30.5% (201 of 658), equal to the Agents page groups |
+| 3 | Pass | 13 of 13 campaign cost-per-lead figures equal the Spend page |
+| 4 | Pass | Every value empty; note "Spend isn't tracked by agent" |
+| 5 | Pass | "No calls match this question. The data covers Sep 1, 2026 – Oct 30, 2026." |
+| 6 | Pass | Live reading took about 1.4 s (first asked in the scenario 24 run). The model read "the highest" as 1 row: Direct, 41.2%, the top row of scenario 1 |
+| 7 | Pass | `cached`, $0.00, same answer |
+| 8 | Pass | Location grouping answered in 0.23 s; no new cost-log row |
+| 9 | Pass | "I can't answer that yet…" with a plain reason and 3 examples; no numbers |
+| 10 | Pass after fix | First run: the model returned "unsupported" for an unknown campaign name, so no suggestions appeared. Fixed by adding a prompt rule to copy unknown names as written (test `test_prompt_tells_model_to_pass_unknown_names_through`). Rerun: "Social Retargetting Plus" now lists "Social - Retargeting" and "Display - Retargeting"; a name with no close match lists none. A small typo ("Brnad Termz") was corrected by the model to the real campaign |
+| 11 | Pass | Note "I read 'best' as highest booking rate." |
+| 12 | Pass | 422 "Questions can be up to 500 characters."; no AI call |
+| 13 | Pass | Loads in 0.02 s; total $1.52 = cost-log sum to the cent; 5 purposes, 1 model, 20 recent |
+| 14 | Pass | Download and `make ai-spend` give the same markdown apart from the "As of" time; no key |
+| 15 | Pass | AI service stopped: AI endpoints return 502 "can't reach…"; dropdown query, Dashboard and Spend data return 200 |
+| 16 | Pass | 5 checked takeaways in 7.8 s, $0.027 |
+| 17 | Pass | Repeat saved ($0.00); "all versions" made fresh takeaways ($0.025) |
+| 18 | Pass | 4 checked takeaways in 6.5 s, $0.062 |
+| 19 | Pass | Booked call `c_000001` summarised in 2.8 s, $0.006 |
+| 20 | Pass | Saved summary; $0.00 |
+| 21 | Pass | `c_000006`: `has_conversation` false; summary request 404 |
+| 22 | Pass | AI service with no key: questions, takeaways and summaries return 409 with "…are off. Add a Claude key…". Saved takeaways and summaries still show. Nothing logged |
+| 23 | Pass | AI service with `AI_SPEND_OFFSET_USD=249.99`: new requests return 409 with the cap message. Saved results still show. Nothing logged |
+| 24 | Pass | 19 of 20 (see above) |
+| 25 | Pass | Spec 4 AI spend $0.32: questions $0.20, takeaways $0.11, summaries $0.01. Well under $10 (SC-307) |
+| 26 | Open | Needs a person (SC-309) |
+
+The AI spend breakdown at the end of the run is in `docs/ai-spend.md`.
+
 ## Automated checks
 
 - **Tests**: `make test` covers:

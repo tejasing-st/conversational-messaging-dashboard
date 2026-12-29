@@ -215,6 +215,19 @@ def test_prompt_holds_list_names_and_range_but_no_secrets(tmp_path) -> None:
 
 
 @respx.mock
+def test_prompt_tells_model_to_pass_unknown_names_through(tmp_path) -> None:
+    """A name outside the known list is copied as written, not refused, so the app can suggest
+    the closest names (found in the T069 quickstart run: the model answered 'unsupported')."""
+    _backends()
+    model = QueueModelClient([parsed_result(reading())])
+    ask(tmp_path, model)
+    system = model.requests[0]["system"]
+    assert "isn't in the known names" in system
+    assert "copy it as written" in system
+    assert "Don't set supported to false for an unknown name" in system
+
+
+@respx.mock
 def test_no_key_and_cap_are_409(tmp_path) -> None:
     """No key: 'AI questions are off…'. Cap reached: the cap message. Nothing logged."""
     _backends()
