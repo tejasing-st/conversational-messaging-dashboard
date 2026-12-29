@@ -189,15 +189,15 @@ every Python module, class and function; TSDoc on every TypeScript function and 
 
 **Purpose**: Improvements that affect multiple user stories
 
-- [ ] T071 [P] Write a test that merges the same calls file twice and asserts stored call versions are unchanged and the second summary reports all rows as ignored repeats (SC-007; unchanged dashboard numbers are checked in quickstart #5) in services/ingestion/tests/contract/test_repeat_merge.py
-- [ ] T072 Re-run `make openapi` and `make typegen` and confirm services/*/openapi.json and frontend/src/api/types.ts have no uncommitted changes (final sync check)
-- [ ] T073 [P] Final review of services/ingestion/README.md for completeness (purpose, run, config env vars, endpoints, data owned)
-- [ ] T074 [P] Final review of services/analytics/README.md for completeness (purpose, run, config env vars, endpoints, metric definitions link)
-- [ ] T075 [P] Final review of services/gateway/README.md for completeness (purpose, run, config env vars, route map)
-- [ ] T076 [P] Final review of frontend/README.md for completeness (purpose, run, typegen, tests)
-- [ ] T077 Write root README.md with setup steps, the one run command (`./run.sh` / `make dev`), test command and architecture overview
-- [ ] T078 Audit every Python module/class/function for Google-style docstrings and every TypeScript function/component for TSDoc across services/ and frontend/src/
-- [ ] T079 Review all user-facing labels, errors and notes for plain language (FR-020) across services/ and frontend/src/
+- [X] T071 [P] Write a test that merges the same calls file twice and asserts stored call versions are unchanged and the second summary reports all rows as ignored repeats (SC-007; unchanged dashboard numbers are checked in quickstart #5) in services/ingestion/tests/contract/test_repeat_merge.py
+- [X] T072 Re-run `make openapi` and `make typegen` and confirm services/*/openapi.json and frontend/src/api/types.ts have no uncommitted changes (final sync check)
+- [X] T073 [P] Final review of services/ingestion/README.md for completeness (purpose, run, config env vars, endpoints, data owned)
+- [X] T074 [P] Final review of services/analytics/README.md for completeness (purpose, run, config env vars, endpoints, metric definitions link)
+- [X] T075 [P] Final review of services/gateway/README.md for completeness (purpose, run, config env vars, route map)
+- [X] T076 [P] Final review of frontend/README.md for completeness (purpose, run, typegen, tests)
+- [X] T077 Write root README.md with setup steps, the one run command (`./run.sh` / `make dev`), test command and architecture overview
+- [X] T078 Audit every Python module/class/function for Google-style docstrings and every TypeScript function/component for TSDoc across services/ and frontend/src/
+- [X] T079 Review all user-facing labels, errors and notes for plain language (FR-020) across services/ and frontend/src/
 - [ ] T080 Run every scenario in specs/001-call-data-dashboard/quickstart.md and record results in specs/001-call-data-dashboard/quickstart.md
 
 ---

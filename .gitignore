@@ -22,3 +22,6 @@ coverage/
 # OS / editors
 .DS_Store
 *.swp
+
+# TypeScript build cache
+*.tsbuildinfo

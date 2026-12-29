@@ -21,13 +21,14 @@ Usually you start everything at once with `./run.sh` (or `make dev`) from the re
 
 | Variable            | Default            | Meaning                         |
 |---------------------|--------------------|---------------------------------|
-| `INGESTION_DB_PATH` | `data/ingestion.db` | Path to the SQLite database file |
+| `INGESTION_DB_PATH` | `data/ingestion.db` (inside `services/ingestion/`) | Path to the SQLite database file; created on first start |
 
 ## Data owned
 
 SQLite tables: `call_versions` (every version of every call, keyed by `call_id` + `updated_at`),
 `campaigns`, `locations`, `uploads` and `upload_issues`. No other service reads this database
-directly; they use the REST endpoints below.
+directly; they use the REST endpoints below. The read endpoints are internal (used by
+Analytics); the UI reaches only the upload endpoint, through the gateway.
 
 ## Endpoints
 

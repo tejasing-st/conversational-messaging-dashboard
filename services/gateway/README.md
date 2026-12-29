@@ -27,6 +27,12 @@ Usually you start everything at once with `./run.sh` (or `make dev`) from the re
 Timeouts: 10 seconds for reads, 60 seconds for uploads. If a service is unreachable or too slow,
 the gateway answers with a `502` and `{"message": "...", "details": {"service": "<name>"}}`.
 
+The UI runs on a different local port, so the gateway allows cross-origin requests (CORS) from
+any origin. This is meant for local use only.
+
+`/api/health` answers `{"status": "ok", "services": {"ingestion": "ok" | "unavailable",
+"analytics": "ok" | "unavailable"}}`, checking each service with a 2-second timeout.
+
 ## Data owned
 
 None.

@@ -3,7 +3,8 @@
 ## Purpose
 
 Calculates dashboard metrics and call histories. It stores nothing: on every request it fetches
-the data it needs from the Ingestion service over REST and computes the answer.
+the data it needs from the Ingestion service over REST (`/call-versions`, `/campaigns`,
+`/locations`) and computes the answer.
 
 ## Run
 
@@ -39,6 +40,10 @@ None. Analytics is stateless.
 | GET    | `/calls/{call_id}/history` | Every version of one call (`CallHistory`); `404` if the ID is unknown |
 
 ### Metric definitions
+
+The canonical definitions are in
+[data-model.md, "Derived metrics"](../../specs/001-call-data-dashboard/data-model.md#derived-metrics-computed-by-analytics);
+the summary below matches them.
 
 `version_mode` is required:
 
