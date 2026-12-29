@@ -123,8 +123,10 @@ frontend/                # port 5173; thin React UI
 │       └── CallHistoryPage.tsx
 └── tests/
 
-run.sh                   # starts all four processes
-Makefile                 # dev -> ./run.sh; test; typegen
+scripts/
+└── export_openapi.py    # exports service specs, builds gateway spec
+run.sh                   # installs dependencies, then starts all four processes
+Makefile                 # dev -> ./run.sh; test; openapi; typegen
 README.md
 ```
 

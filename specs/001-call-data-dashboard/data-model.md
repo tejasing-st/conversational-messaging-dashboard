@@ -109,4 +109,5 @@ For the selected version mode (`latest` = one row per call, `all` = every CallVe
 | calls_by_campaign | count per campaign name, "No campaign", "Unknown campaign" | Story 2, scenario 3 |
 
 A rate or average whose denominator is zero is returned as empty with a plain-language note, not
-as zero.
+as zero. Every rate, share and average is returned with its numerator and denominator so the UI
+can caption it (FR-022).

@@ -73,6 +73,15 @@ components:
       required: [value]
       properties:
         value: { type: [number, "null"] }
+        numerator:
+          type: [number, "null"]
+          description: Top of the calculation (e.g. answered calls, total revenue)
+        denominator:
+          type: [integer, "null"]
+          description: Count the value is divided by (FR-022), e.g. total calls or booked calls
+        denominator_label:
+          type: [string, "null"]
+          description: Plain-language name of the denominator, e.g. "calls", "booked calls"
         note:
           type: [string, "null"]
           description: Plain-language reason when value is null (e.g. no booked calls)
@@ -83,6 +92,9 @@ components:
         label: { type: string }
         count: { type: integer }
         share: { type: number, description: Fraction of total_calls, 0-1 }
+        denominator:
+          type: integer
+          description: total_calls the share is computed from (FR-022)
     DayCount:
       type: object
       required: [date, count]

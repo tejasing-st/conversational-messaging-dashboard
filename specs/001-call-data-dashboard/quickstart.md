@@ -16,7 +16,8 @@ Data rules: [data-model.md](./data-model.md).
 ./run.sh        # or: make dev
 ```
 
-Starts ingestion (8001), analytics (8002), gateway (8000) and the UI (5173).
+Installs dependencies (`uv sync` per service, `npm install` in frontend), then starts ingestion
+(8001), analytics (8002), gateway (8000) and the UI (5173).
 Open http://localhost:5173.
 
 ## Automated tests
@@ -31,7 +32,7 @@ make test       # pytest in each service + Vitest in frontend
 |---|-------|-----------------|--------|
 | 1 | Open the UI with no data loaded | Plain-language "upload data" message | Story 2 sc. 5 |
 | 2 | Upload locations, campaigns, then calls, each with "Replace" | Summary: 8 locations, 12 campaigns, 5,411 call rows loaded; 0 skipped | SC-001 |
-| 3 | View dashboard with "Latest version" | Total calls 5,000; all metrics shown; outcome breakdown includes "Unknown / not yet classified"; "No campaign" group present | SC-003, FR-012–FR-017 |
+| 3 | View dashboard (opens in "Latest version") | Total calls 5,000; all metrics shown, each rate/average with a denominator caption; outcome breakdown includes "Unknown / not yet classified"; "No campaign" group present | SC-003, FR-012–FR-017 |
 | 4 | Switch to "All versions" | Total calls 5,411; active mode visible | SC-003, FR-018 |
 | 5 | Upload calls.csv again with "Merge" | 0 rows loaded, 5,411 ignored as repeats; dashboard numbers unchanged | SC-007 |
 | 6 | Open call `c_000113` | Versions in update-time order; outcome highlighted as changed | FR-019 |

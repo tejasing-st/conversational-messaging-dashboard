@@ -194,12 +194,16 @@ shown, with the outcome changing from empty to qualified_lead.
   UTC.
 - **FR-017**: Dashboard MUST show average call duration.
 - **FR-018**: Marketer MUST be able to switch all dashboard numbers between "latest version of
-  each call" and "all versions", with the active choice always visible.
+  each call" and "all versions", with the active choice always visible. The dashboard opens in
+  "latest version of each call" mode.
 - **FR-019**: Marketer MUST be able to open a call and see all its versions in update-time order,
   with changed fields highlighted.
 - **FR-020**: All labels and messages MUST use plain language suitable for a non-technical
   marketer.
 - **FR-021**: All features in this spec MUST work without any AI model.
+- **FR-022**: Every rate, share and average on the dashboard MUST show its denominator in a plain
+  caption under the value (e.g., "Answer rate 80% — 4,000 of 5,000 calls"; "Average booking
+  value $210 — across 1,222 booked calls").
 
 ### Key Entities *(include if feature involves data)*
 

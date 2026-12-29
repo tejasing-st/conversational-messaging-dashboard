@@ -40,7 +40,7 @@ every Python module, class and function; TSDoc on every TypeScript function and 
 - [ ] T003 [P] Initialize uv project for analytics (Python 3.11; fastapi, uvicorn, httpx; dev: pytest) in services/analytics/pyproject.toml with package services/analytics/src/analytics/__init__.py
 - [ ] T004 [P] Initialize uv project for gateway (Python 3.11; fastapi, uvicorn, httpx, python-multipart; dev: pytest) in services/gateway/pyproject.toml with package services/gateway/src/gateway/__init__.py
 - [ ] T005 [P] Scaffold Vite React + TypeScript app with Recharts, Vitest, @testing-library/react and openapi-typescript in frontend/package.json
-- [ ] T006 Create run.sh that starts ingestion (8001), analytics (8002), gateway (8000) and the UI (5173), reads port overrides from environment variables, and stops all processes on Ctrl+C in run.sh
+- [ ] T006 Create run.sh that first installs dependencies (`uv sync` in each service, `npm install` in frontend), then starts ingestion (8001), analytics (8002), gateway (8000) and the UI (5173), reads port overrides from environment variables, and stops all processes on Ctrl+C in run.sh
 - [ ] T007 Create Makefile with targets `dev` (calls ./run.sh), `test` (pytest in each service + Vitest), `typegen` (openapi-typescript from gateway spec) and `openapi` (export each service's spec) in Makefile
 - [ ] T008 [P] Create shared test CSV fixtures (small valid calls/campaigns/locations, plus files with bad rows, missing columns, empty file, exact repeats, unknown campaign/location) in services/ingestion/tests/fixtures/
 
@@ -54,7 +54,7 @@ every Python module, class and function; TSDoc on every TypeScript function and 
 
 - [ ] T009 [P] Write failing tests for the SQLite store schema and basic read/write of CallVersion, Campaign, Location, Upload and UploadIssue in services/ingestion/tests/unit/test_store.py
 - [ ] T010 Implement the SQLite store with tables for data-model.md CallVersion (primary key CallVersion.call_id + CallVersion.updated_at), Campaign (key Campaign.campaign_id), Location (key Location.location_id), Upload and UploadIssue, database path from env var, in services/ingestion/src/ingestion/store.py
-- [ ] T011 [P] Create Pydantic models matching data-model.md entities and contracts/ingestion.openapi.yaml schemas (CallVersion, Campaign, Location, UploadSummary, UploadIssue, Problem) in services/ingestion/src/ingestion/models.py
+- [ ] T011 [P] Create Pydantic models matching data-model.md entities and contracts/ingestion.openapi.yaml schemas (CallVersion, Campaign, Location, UploadSummary, UploadIssue, Problem), including enums for data-model.md Upload.file_type, Upload.mode and UploadIssue.severity, in services/ingestion/src/ingestion/models.py
 - [ ] T012 [P] Write failing tests for `/health` on each service in services/ingestion/tests/contract/test_health.py, services/analytics/tests/contract/test_health.py and services/gateway/tests/test_health.py
 - [ ] T013 Create FastAPI apps with `/health` (gateway `/api/health` also reports each backend's health) in services/ingestion/src/ingestion/main.py, services/analytics/src/analytics/main.py and services/gateway/src/gateway/main.py
 - [ ] T014 [P] Write failing tests for GET `/call-versions`, `/campaigns`, `/locations` per contracts/ingestion.openapi.yaml in services/ingestion/tests/contract/test_read_endpoints.py
@@ -63,8 +63,10 @@ every Python module, class and function; TSDoc on every TypeScript function and 
 - [ ] T017 Implement the Ingestion REST client (fetch call versions, campaigns, locations; base URL from env var) in services/analytics/src/analytics/ingestion_client.py
 - [ ] T018 [P] Write failing tests for the gateway forwarding helper (passes request/response through unchanged; returns 502 with plain-language message naming the unavailable service) in services/gateway/tests/test_forwarding.py
 - [ ] T019 Implement the gateway forwarding helper per contracts/gateway.md in services/gateway/src/gateway/routes.py
-- [ ] T020 [P] Create the UI API layer: generated types placeholder from `make typegen` in frontend/src/api/types.ts and a documented plain-fetch gateway client (base URL from Vite env) in frontend/src/api/client.ts
+- [ ] T020 [P] Create the UI API layer: generated types placeholder from `make typegen` in frontend/src/api/types.ts (overwritten by `make typegen`) and a documented plain-fetch gateway client (base URL from Vite env) in frontend/src/api/client.ts
 - [ ] T021 [P] Create the app shell with navigation between Upload, Dashboard and Call History pages in frontend/src/App.tsx
+- [ ] T022 [P] Create starter READMEs (purpose, run, config env vars, data owned) in services/gateway/README.md, services/ingestion/README.md, services/analytics/README.md and frontend/README.md
+- [ ] T023 Implement the `make openapi` script (export each service's FastAPI spec to services/<name>/openapi.json and build the gateway spec with typed response models matching the service schemas) and `make typegen` (openapi-typescript writes frontend/src/api/types.ts) in scripts/export_openapi.py and Makefile
 
 **Checkpoint**: Foundation ready - user story implementation can now begin
 
@@ -80,27 +82,28 @@ every Python module, class and function; TSDoc on every TypeScript function and 
 
 > **NOTE: Write these tests FIRST, ensure they FAIL before implementation**
 
-- [ ] T022 [P] [US1] Write failing tests for required-column checks per file type (missing columns named in a plain-language message; empty or non-CSV file rejected) in services/ingestion/tests/unit/test_validation_columns.py
-- [ ] T023 [P] [US1] Write failing tests for calls row validation covering every rule for data-model.md CallVersion.call_id, CallVersion.started_at, CallVersion.ended_at, CallVersion.duration_seconds, CallVersion.caller_number_hash, CallVersion.tracking_number, CallVersion.marketing_channel, CallVersion.location_id, CallVersion.answered, CallVersion.outcome, CallVersion.revenue_usd and CallVersion.updated_at, plus empty CallVersion.campaign_id and CallVersion.agent_id accepted, in services/ingestion/tests/unit/test_validation_calls.py
-- [ ] T024 [P] [US1] Write failing tests for campaigns and locations row validation per data-model.md Campaign.campaign_id, Campaign.name, Campaign.channel, Campaign.daily_budget_usd, Location.location_id, Location.name and Location.timezone in services/ingestion/tests/unit/test_validation_reference.py
-- [ ] T025 [P] [US1] Write failing tests for load modes: Replace clears that file type; Merge adds calls and ignores exact repeats of CallVersion.call_id + CallVersion.updated_at (also inside one file); Merge overwrites existing Campaign.campaign_id and Location.location_id, in services/ingestion/tests/unit/test_store_load_modes.py
-- [ ] T026 [P] [US1] Write failing tests for unknown references: calls whose CallVersion.campaign_id or CallVersion.location_id is not loaded are stored and reported as warnings (FR-010a), in services/ingestion/tests/unit/test_unknown_references.py
-- [ ] T027 [P] [US1] Write failing contract tests for POST `/uploads/{file_type}?mode=` (200 UploadSummary with issues; 422 Problem with missing_columns) per contracts/ingestion.openapi.yaml in services/ingestion/tests/contract/test_uploads.py
-- [ ] T028 [P] [US1] Write failing test that the gateway forwards POST `/api/uploads/{file_type}` to Ingestion in services/gateway/tests/test_upload_route.py
-- [ ] T029 [P] [US1] Write failing Vitest tests for the Upload page (file picker per type, required Merge/Replace choice, summary with loaded/ignored/skipped counts and row-level reasons, plain-language errors) in frontend/tests/UploadPage.test.tsx
+- [ ] T024 [P] [US1] Write failing tests for required-column checks per file type (missing columns named in a plain-language message; empty or non-CSV file rejected) in services/ingestion/tests/unit/test_validation_columns.py
+- [ ] T025 [P] [US1] Write failing tests for calls row validation covering every rule for data-model.md CallVersion.call_id, CallVersion.started_at, CallVersion.ended_at, CallVersion.duration_seconds, CallVersion.caller_number_hash, CallVersion.tracking_number, CallVersion.marketing_channel, CallVersion.location_id, CallVersion.answered, CallVersion.outcome, CallVersion.revenue_usd and CallVersion.updated_at, plus empty CallVersion.campaign_id and CallVersion.agent_id accepted, in services/ingestion/tests/unit/test_validation_calls.py
+- [ ] T026 [P] [US1] Write failing tests for campaigns and locations row validation per data-model.md Campaign.campaign_id, Campaign.name, Campaign.channel, Campaign.daily_budget_usd, Location.location_id, Location.name and Location.timezone in services/ingestion/tests/unit/test_validation_reference.py
+- [ ] T027 [P] [US1] Write failing tests for load modes: Replace clears that file type; Merge adds calls and ignores exact repeats of CallVersion.call_id + CallVersion.updated_at (also inside one file); Merge overwrites existing Campaign.campaign_id and Location.location_id, in services/ingestion/tests/unit/test_store_load_modes.py
+- [ ] T028 [P] [US1] Write failing tests for unknown references: calls whose CallVersion.campaign_id or CallVersion.location_id is not loaded are stored and reported as warnings (FR-010a), in services/ingestion/tests/unit/test_unknown_references.py
+- [ ] T029 [P] [US1] Write failing contract tests for POST `/uploads/{file_type}?mode=` (200 UploadSummary with issues; 422 Problem with missing_columns) per contracts/ingestion.openapi.yaml in services/ingestion/tests/contract/test_uploads.py
+- [ ] T030 [P] [US1] Write failing test that the gateway forwards POST `/api/uploads/{file_type}` to Ingestion in services/gateway/tests/test_upload_route.py
+- [ ] T031 [P] [US1] Write failing Vitest tests for the Upload page (file picker per type, required Merge/Replace choice, summary with loaded/ignored/skipped counts and row-level reasons, plain-language errors) in frontend/tests/UploadPage.test.tsx
 
 ### Implementation for User Story 1
 
-- [ ] T030 [US1] Implement required-column and file checks in services/ingestion/src/ingestion/validation.py (depends on T022)
-- [ ] T031 [US1] Implement calls row validation per data-model.md CallVersion fields (all fields listed in T023), returning a plain-language reason with the 1-based row number, in services/ingestion/src/ingestion/validation.py (depends on T023, T030)
-- [ ] T032 [US1] Implement campaigns and locations row validation per data-model.md Campaign and Location fields (all fields listed in T024) in services/ingestion/src/ingestion/validation.py (depends on T024, T030)
-- [ ] T033 [US1] Implement Replace and Merge loading with exact-repeat ignore and reference upsert, recording Upload counts and UploadIssue rows, in services/ingestion/src/ingestion/store.py (depends on T025, T010)
-- [ ] T034 [US1] Implement unknown campaign/location warning detection against currently loaded reference data in services/ingestion/src/ingestion/store.py (depends on T026, T033)
-- [ ] T035 [US1] Implement POST `/uploads/{file_type}` wiring validation and loading, returning UploadSummary or 422 Problem, in services/ingestion/src/ingestion/api.py (depends on T027, T031–T034)
-- [ ] T036 [US1] Add the gateway route POST `/api/uploads/{file_type}` in services/gateway/src/gateway/routes.py (depends on T028, T019)
-- [ ] T037 [US1] Build the Upload page using only gateway responses (no client-side validation logic) in frontend/src/pages/UploadPage.tsx (depends on T029, T020)
+- [ ] T032 [US1] Implement required-column and file checks in services/ingestion/src/ingestion/validation.py (depends on T024)
+- [ ] T033 [US1] Implement calls row validation per data-model.md CallVersion.call_id, CallVersion.started_at, CallVersion.ended_at, CallVersion.duration_seconds, CallVersion.caller_number_hash, CallVersion.tracking_number, CallVersion.campaign_id, CallVersion.marketing_channel, CallVersion.location_id, CallVersion.answered, CallVersion.outcome, CallVersion.revenue_usd, CallVersion.agent_id and CallVersion.updated_at, returning a plain-language reason with the row number per data-model.md UploadIssue.row_number, in services/ingestion/src/ingestion/validation.py (depends on T025, T032)
+- [ ] T034 [US1] Implement campaigns and locations row validation per data-model.md Campaign.campaign_id, Campaign.name, Campaign.channel, Campaign.daily_budget_usd, Location.location_id, Location.name and Location.timezone in services/ingestion/src/ingestion/validation.py (depends on T026, T032)
+- [ ] T035 [US1] Implement Replace and Merge loading per data-model.md Upload.mode with exact-repeat ignore and reference upsert, recording data-model.md Upload.file_type, Upload.rows_loaded, Upload.rows_ignored_as_repeats, Upload.rows_skipped and UploadIssue.row_number, UploadIssue.severity, UploadIssue.reason, in services/ingestion/src/ingestion/store.py (depends on T027, T010)
+- [ ] T036 [US1] Implement unknown campaign/location warning detection against currently loaded reference data in services/ingestion/src/ingestion/store.py (depends on T028, T035)
+- [ ] T037 [US1] Implement POST `/uploads/{file_type}` wiring validation and loading, returning UploadSummary or 422 Problem, in services/ingestion/src/ingestion/api.py (depends on T029, T033–T036)
+- [ ] T038 [US1] Add the gateway route POST `/api/uploads/{file_type}` in services/gateway/src/gateway/routes.py (depends on T030, T019)
+- [ ] T039 [US1] Document the upload endpoints in services/ingestion/README.md and services/gateway/README.md, run `make openapi` and `make typegen`, and commit services/*/openapi.json and frontend/src/api/types.ts (depends on T037, T038, T023)
+- [ ] T040 [US1] Build the Upload page using only gateway responses and generated types (no client-side validation logic) in frontend/src/pages/UploadPage.tsx (depends on T031, T020, T039)
 
-**Checkpoint**: User Story 1 is fully functional and testable independently
+**Checkpoint**: User Story 1 is fully functional and testable independently, with its READMEs and OpenAPI specs updated (constitution Development Workflow gate)
 
 ---
 
@@ -112,24 +115,25 @@ every Python module, class and function; TSDoc on every TypeScript function and 
 
 ### Tests for User Story 2 ⚠️
 
-- [ ] T038 [P] [US2] Write failing unit tests for latest-version selection (greatest CallVersion.updated_at per CallVersion.call_id) in services/analytics/tests/unit/test_versions.py
-- [ ] T039 [P] [US2] Write failing unit tests for every metric in the data-model.md "Derived metrics" table (total_calls, answer_rate from CallVersion.answered, outcome_breakdown from CallVersion.outcome incl. "Unknown / not yet classified", total_revenue/revenue_per_call/average_booking_value from CallVersion.revenue_usd, calls_by_day from UTC date of CallVersion.started_at, average_duration_seconds from CallVersion.duration_seconds), including zero-denominator values returned empty with a note, in services/analytics/tests/unit/test_metrics.py
-- [ ] T040 [P] [US2] Write failing unit tests for campaign labels: name from Campaign.name, "No campaign" for empty CallVersion.campaign_id, "Unknown campaign" for unmatched IDs, and names updating when campaigns are loaded later (FR-010b), in services/analytics/tests/unit/test_campaign_labels.py
-- [ ] T041 [P] [US2] Write a failing independent-calculation test over the sample data asserting all metrics (SC-002, latest mode) in services/analytics/tests/unit/test_sample_data_metrics.py
-- [ ] T042 [P] [US2] Write failing contract tests for GET `/metrics/summary?version_mode=latest` (has_data false when empty; 502 Problem when Ingestion is down) per contracts/analytics.openapi.yaml in services/analytics/tests/contract/test_metrics_summary.py
-- [ ] T043 [P] [US2] Write failing test that the gateway forwards GET `/api/metrics/summary` in services/gateway/tests/test_metrics_route.py
-- [ ] T044 [P] [US2] Write failing Vitest tests for the Dashboard page (renders each metric and chart from a mocked response; empty-state "upload data" message; null values show their note) in frontend/tests/DashboardPage.test.tsx
+- [ ] T041 [P] [US2] Write failing unit tests for latest-version selection (greatest CallVersion.updated_at per CallVersion.call_id) in services/analytics/tests/unit/test_versions.py
+- [ ] T042 [P] [US2] Write failing unit tests for every metric in the data-model.md "Derived metrics" table (total_calls, answer_rate from CallVersion.answered, outcome_breakdown from CallVersion.outcome incl. "Unknown / not yet classified", total_revenue/revenue_per_call/average_booking_value from CallVersion.revenue_usd, calls_by_day from UTC date of CallVersion.started_at, average_duration_seconds from CallVersion.duration_seconds), including zero-denominator values returned empty with a note and every rate, share and average returned with its numerator, denominator and denominator label (FR-022), in services/analytics/tests/unit/test_metrics.py
+- [ ] T043 [P] [US2] Write failing unit tests for campaign labels: name from Campaign.name, "No campaign" for empty CallVersion.campaign_id, "Unknown campaign" for unmatched IDs, and names updating when campaigns are loaded later (FR-010b), in services/analytics/tests/unit/test_campaign_labels.py
+- [ ] T044 [P] [US2] Write a failing independent-calculation test over the sample data asserting all metrics (SC-002, latest mode) in services/analytics/tests/unit/test_sample_data_metrics.py
+- [ ] T045 [P] [US2] Write failing contract tests for GET `/metrics/summary?version_mode=latest` (has_data false when empty; 502 Problem when Ingestion is down) per contracts/analytics.openapi.yaml in services/analytics/tests/contract/test_metrics_summary.py
+- [ ] T046 [P] [US2] Write failing test that the gateway forwards GET `/api/metrics/summary` in services/gateway/tests/test_metrics_route.py
+- [ ] T047 [P] [US2] Write failing Vitest tests for the Dashboard page (renders each metric and chart from a mocked response; each rate, share and average shows a denominator caption such as "4,000 of 5,000 calls" (FR-022); empty-state "upload data" message; null values show their note) in frontend/tests/DashboardPage.test.tsx
 
 ### Implementation for User Story 2
 
-- [ ] T045 [US2] Implement latest-version selection in services/analytics/src/analytics/metrics.py (depends on T038, T017)
-- [ ] T046 [US2] Implement all metrics and zero-denominator notes per data-model.md "Derived metrics" in services/analytics/src/analytics/metrics.py (depends on T039, T045)
-- [ ] T047 [US2] Implement campaign label resolution at request time in services/analytics/src/analytics/metrics.py (depends on T040, T046)
-- [ ] T048 [US2] Implement GET `/metrics/summary` returning MetricsSummary in services/analytics/src/analytics/api.py (depends on T041, T042, T047)
-- [ ] T049 [US2] Add the gateway route GET `/api/metrics/summary` in services/gateway/src/gateway/routes.py (depends on T043, T019)
-- [ ] T050 [US2] Build the Dashboard page with Recharts (outcome breakdown, calls by day labeled UTC, calls by campaign) rendering only gateway data in frontend/src/pages/DashboardPage.tsx (depends on T044, T020)
+- [ ] T048 [US2] Implement latest-version selection in services/analytics/src/analytics/metrics.py (depends on T041, T017)
+- [ ] T049 [US2] Implement all metrics, zero-denominator notes and numerator/denominator/denominator-label fields (FR-022) per data-model.md "Derived metrics" in services/analytics/src/analytics/metrics.py (depends on T042, T048)
+- [ ] T050 [US2] Implement campaign label resolution at request time in services/analytics/src/analytics/metrics.py (depends on T043, T049)
+- [ ] T051 [US2] Implement GET `/metrics/summary` returning MetricsSummary in services/analytics/src/analytics/api.py (depends on T044, T045, T050)
+- [ ] T052 [US2] Add the gateway route GET `/api/metrics/summary` in services/gateway/src/gateway/routes.py (depends on T046, T019)
+- [ ] T053 [US2] Document the metrics endpoint and metric definitions in services/analytics/README.md and services/gateway/README.md, run `make openapi` and `make typegen`, and commit the generated files (depends on T051, T052, T023)
+- [ ] T054 [US2] Build the Dashboard page with Recharts (outcome breakdown, calls by day labeled UTC, calls by campaign) and a denominator caption under every rate, share and average (FR-022), rendering only gateway data, in frontend/src/pages/DashboardPage.tsx (depends on T047, T020, T053)
 
-**Checkpoint**: User Stories 1 and 2 both work independently
+**Checkpoint**: User Stories 1 and 2 both work independently, with its READMEs and OpenAPI specs updated (constitution Development Workflow gate)
 
 ---
 
@@ -141,17 +145,18 @@ every Python module, class and function; TSDoc on every TypeScript function and 
 
 ### Tests for User Story 3 ⚠️
 
-- [ ] T051 [P] [US3] Write failing unit tests that every metric uses all CallVersion rows when version_mode is `all`, and an independent-calculation test over the sample data for all mode (SC-002, SC-003), in services/analytics/tests/unit/test_metrics_all_versions.py
-- [ ] T052 [P] [US3] Write failing contract test for GET `/metrics/summary?version_mode=all` and for rejecting an invalid version_mode in services/analytics/tests/contract/test_metrics_version_mode.py
-- [ ] T053 [P] [US3] Write failing Vitest tests for the version toggle (switching refetches with the chosen mode; active mode label always visible) in frontend/tests/VersionToggle.test.tsx
+- [ ] T055 [P] [US3] Write failing unit tests that every metric uses all CallVersion rows when version_mode is `all`, and an independent-calculation test over the sample data for all mode (SC-002, SC-003), in services/analytics/tests/unit/test_metrics_all_versions.py
+- [ ] T056 [P] [US3] Write failing contract test for GET `/metrics/summary?version_mode=all` and for rejecting an invalid version_mode in services/analytics/tests/contract/test_metrics_version_mode.py
+- [ ] T057 [P] [US3] Write failing Vitest tests for the version toggle (dashboard opens in "latest version" mode; switching refetches with the chosen mode; active mode label always visible) in frontend/tests/VersionToggle.test.tsx
 
 ### Implementation for User Story 3
 
-- [ ] T054 [US3] Implement `all` version mode across all metrics in services/analytics/src/analytics/metrics.py (depends on T051, T046)
-- [ ] T055 [US3] Accept and validate version_mode in services/analytics/src/analytics/api.py (depends on T052, T048)
-- [ ] T056 [US3] Build the version toggle component and wire it into the Dashboard page in frontend/src/components/VersionToggle.tsx and frontend/src/pages/DashboardPage.tsx (depends on T053, T050)
+- [ ] T058 [US3] Implement `all` version mode across all metrics in services/analytics/src/analytics/metrics.py (depends on T055, T049)
+- [ ] T059 [US3] Accept and validate version_mode in services/analytics/src/analytics/api.py (depends on T056, T051)
+- [ ] T060 [US3] Update services/analytics/README.md for version_mode, run `make openapi` and `make typegen`, and commit the generated files (depends on T059, T023)
+- [ ] T061 [US3] Build the version toggle component (default "latest version") and wire it into the Dashboard page in frontend/src/components/VersionToggle.tsx and frontend/src/pages/DashboardPage.tsx (depends on T057, T054, T060)
 
-**Checkpoint**: User Stories 1–3 work independently
+**Checkpoint**: User Stories 1–3 work independently, with its READMEs and OpenAPI specs updated (constitution Development Workflow gate)
 
 ---
 
@@ -163,19 +168,20 @@ every Python module, class and function; TSDoc on every TypeScript function and 
 
 ### Tests for User Story 4 ⚠️
 
-- [ ] T057 [P] [US4] Write failing unit tests for history ordering by CallVersion.updated_at, changed_fields between consecutive versions (empty for the first), and display names for campaign/location ("No campaign", "Unknown campaign", "Unknown location"), in services/analytics/tests/unit/test_history.py
-- [ ] T058 [P] [US4] Write failing contract tests for GET `/calls/{call_id}/history` (200 CallHistory; 404 Problem for unknown ID) per contracts/analytics.openapi.yaml in services/analytics/tests/contract/test_call_history.py
-- [ ] T059 [P] [US4] Write failing test that the gateway forwards GET `/api/calls/{call_id}/history` in services/gateway/tests/test_history_route.py
-- [ ] T060 [P] [US4] Write failing Vitest tests for the Call History page (call ID input, versions listed in order, changed fields highlighted from changed_fields, plain-language not-found message) in frontend/tests/CallHistoryPage.test.tsx
+- [ ] T062 [P] [US4] Write failing unit tests for history ordering by CallVersion.updated_at, changed_fields between consecutive versions (empty for the first), and display names for campaign/location ("No campaign", "Unknown campaign", "Unknown location"), in services/analytics/tests/unit/test_history.py
+- [ ] T063 [P] [US4] Write failing contract tests for GET `/calls/{call_id}/history` (200 CallHistory; 404 Problem for unknown ID) per contracts/analytics.openapi.yaml in services/analytics/tests/contract/test_call_history.py
+- [ ] T064 [P] [US4] Write failing test that the gateway forwards GET `/api/calls/{call_id}/history` in services/gateway/tests/test_history_route.py
+- [ ] T065 [P] [US4] Write failing Vitest tests for the Call History page (call ID input, versions listed in order, changed fields highlighted from changed_fields, plain-language not-found message) in frontend/tests/CallHistoryPage.test.tsx
 
 ### Implementation for User Story 4
 
-- [ ] T061 [US4] Implement history building and changed-field detection in services/analytics/src/analytics/history.py (depends on T057, T017)
-- [ ] T062 [US4] Implement GET `/calls/{call_id}/history` in services/analytics/src/analytics/api.py (depends on T058, T061)
-- [ ] T063 [US4] Add the gateway route GET `/api/calls/{call_id}/history` in services/gateway/src/gateway/routes.py (depends on T059, T019)
-- [ ] T064 [US4] Build the Call History page rendering only gateway data in frontend/src/pages/CallHistoryPage.tsx (depends on T060, T020)
+- [ ] T066 [US4] Implement history building and changed-field detection in services/analytics/src/analytics/history.py (depends on T062, T017)
+- [ ] T067 [US4] Implement GET `/calls/{call_id}/history` in services/analytics/src/analytics/api.py (depends on T063, T066)
+- [ ] T068 [US4] Add the gateway route GET `/api/calls/{call_id}/history` in services/gateway/src/gateway/routes.py (depends on T064, T019)
+- [ ] T069 [US4] Document the call history endpoint in services/analytics/README.md and services/gateway/README.md, run `make openapi` and `make typegen`, and commit the generated files (depends on T067, T068, T023)
+- [ ] T070 [US4] Build the Call History page rendering only gateway data in frontend/src/pages/CallHistoryPage.tsx (depends on T065, T020, T069)
 
-**Checkpoint**: All user stories are independently functional
+**Checkpoint**: All user stories are independently functional, with its READMEs and OpenAPI specs updated (constitution Development Workflow gate)
 
 ---
 
@@ -183,16 +189,16 @@ every Python module, class and function; TSDoc on every TypeScript function and 
 
 **Purpose**: Improvements that affect multiple user stories
 
-- [ ] T065 [P] Write an end-to-end test that merges the same calls file twice and asserts unchanged metrics (SC-007) in services/ingestion/tests/contract/test_repeat_merge.py
-- [ ] T066 Export each service's OpenAPI spec (`make openapi`) to services/gateway/openapi.json, services/ingestion/openapi.json and services/analytics/openapi.json, combine schemas into the gateway spec, and regenerate frontend/src/api/types.ts (`make typegen`)
-- [ ] T067 [P] Write services/ingestion/README.md (purpose, run, config env vars, endpoints, data owned)
-- [ ] T068 [P] Write services/analytics/README.md (purpose, run, config env vars, endpoints, metric definitions link)
-- [ ] T069 [P] Write services/gateway/README.md (purpose, run, config env vars, route map)
-- [ ] T070 [P] Write frontend/README.md (purpose, run, typegen, tests)
-- [ ] T071 Write root README.md with setup steps, the one run command (`./run.sh` / `make dev`), test command and architecture overview
-- [ ] T072 Audit every Python module/class/function for Google-style docstrings and every TypeScript function/component for TSDoc across services/ and frontend/src/
-- [ ] T073 Review all user-facing labels, errors and notes for plain language (FR-020) across services/ and frontend/src/
-- [ ] T074 Run every scenario in specs/001-call-data-dashboard/quickstart.md and record results in specs/001-call-data-dashboard/quickstart.md
+- [ ] T071 [P] Write an end-to-end test that merges the same calls file twice and asserts unchanged metrics (SC-007) in services/ingestion/tests/contract/test_repeat_merge.py
+- [ ] T072 Re-run `make openapi` and `make typegen` and confirm services/*/openapi.json and frontend/src/api/types.ts have no uncommitted changes (final sync check)
+- [ ] T073 [P] Final review of services/ingestion/README.md for completeness (purpose, run, config env vars, endpoints, data owned)
+- [ ] T074 [P] Final review of services/analytics/README.md for completeness (purpose, run, config env vars, endpoints, metric definitions link)
+- [ ] T075 [P] Final review of services/gateway/README.md for completeness (purpose, run, config env vars, route map)
+- [ ] T076 [P] Final review of frontend/README.md for completeness (purpose, run, typegen, tests)
+- [ ] T077 Write root README.md with setup steps, the one run command (`./run.sh` / `make dev`), test command and architecture overview
+- [ ] T078 Audit every Python module/class/function for Google-style docstrings and every TypeScript function/component for TSDoc across services/ and frontend/src/
+- [ ] T079 Review all user-facing labels, errors and notes for plain language (FR-020) across services/ and frontend/src/
+- [ ] T080 Run every scenario in specs/001-call-data-dashboard/quickstart.md and record results in specs/001-call-data-dashboard/quickstart.md
 
 ---
 
@@ -225,35 +231,35 @@ every Python module, class and function; TSDoc on every TypeScript function and 
 
 ```bash
 # Write all US1 tests together (all fail first):
-T022 test_validation_columns.py
-T023 test_validation_calls.py
-T024 test_validation_reference.py
-T025 test_store_load_modes.py
-T026 test_unknown_references.py
-T027 test_uploads.py (contract)
-T028 test_upload_route.py (gateway)
-T029 UploadPage.test.tsx
+T024 test_validation_columns.py
+T025 test_validation_calls.py
+T026 test_validation_reference.py
+T027 test_store_load_modes.py
+T028 test_unknown_references.py
+T029 test_uploads.py (contract)
+T030 test_upload_route.py (gateway)
+T031 UploadPage.test.tsx
 ```
 
 ## Parallel Example: User Story 2
 
 ```bash
-T038 test_versions.py
-T039 test_metrics.py
-T040 test_campaign_labels.py
-T041 test_sample_data_metrics.py
-T042 test_metrics_summary.py
-T043 test_metrics_route.py
-T044 DashboardPage.test.tsx
+T041 test_versions.py
+T042 test_metrics.py
+T043 test_campaign_labels.py
+T044 test_sample_data_metrics.py
+T045 test_metrics_summary.py
+T046 test_metrics_route.py
+T047 DashboardPage.test.tsx
 ```
 
 ## Parallel Example: User Story 4
 
 ```bash
-T057 test_history.py
-T058 test_call_history.py
-T059 test_history_route.py
-T060 CallHistoryPage.test.tsx
+T062 test_history.py
+T063 test_call_history.py
+T064 test_history_route.py
+T065 CallHistoryPage.test.tsx
 ```
 
 ---
