@@ -14,7 +14,8 @@ endpoint per page. A new fourth service, **AI** (port 8003, own SQLite), is the 
 the Claude key (read from `.env`): it runs the optional AI judge on 100 sampled calls, the
 one-off transcript rewrite, keeps the judge cache and the AI cost log, and enforces the $15
 judge limit and $250 project cap. The gateway forwards everything; the thin UI formats and
-draws. Decisions: [research.md](./research.md).
+draws. The judge agreement rate is computed in Analytics from the AI service's verdicts, so
+one confidence rule covers every rate. Decisions: [research.md](./research.md).
 
 ## Technical Context
 
@@ -42,7 +43,7 @@ within 3 min, repeat within 2 s (SC-205)
 full-precision math, rounding in UI; existing Dashboard/Spend numbers unchanged (FR-228)
 
 **Scale/Scope**: ~5,400 call rows, ~4,300 conversations, 32 agents; 3 pages, 4 Analytics
-endpoints, 5 AI endpoints, 6 gateway routes, 2 upload types, 2 scripts
+endpoints, 5 AI endpoints, 5 gateway routes, 2 upload types, 2 scripts
 
 ## Constitution Check
 
@@ -104,6 +105,7 @@ services/
 │   ├── src/analytics/spend.py        ~ add confidence to spend figures
 │   ├── src/analytics/models.py       ~ Confidence + new view models
 │   ├── src/analytics/ingestion_client.py ~ conversations, agents
+│   ├── src/analytics/ai_client.py    + reads AI /ai/judge-summary
 │   ├── src/analytics/api.py          ~ 4 new routes
 │   ├── tests/agents_reference.py     + independent reference (no analytics imports)
 │   ├── tests/unit/…, tests/contract/… +
@@ -120,7 +122,7 @@ services/
 │   ├── tests/                        +
 │   └── README.md, openapi.json       +
 └── gateway/
-    ├── src/gateway/routes.py         ~ 6 routes; AI backend URL
+    ├── src/gateway/routes.py         ~ 5 routes; AI backend URL
     ├── tests/                        ~
     └── README.md, openapi.json       ~
 

@@ -47,8 +47,13 @@ the constitution and the existing code.
 - **Decision**: Analytics computes paths, agent summaries, rule bands, the judge sample and all
   confidence levels and reasons, in new modules `agents.py`, `paths.py`, `scoring.py` and
   `confidence.py`; it fetches conversations and agents from Ingestion like it fetches calls.
-  The UI only formats and draws (Principle II). The AI service computes the judge agreement
-  rate from its stored verdicts and the sample Analytics gives it.
+  The UI only formats and draws (Principle II). The judge agreement rate is also computed in
+  Analytics (analyze fix C1): the AI service returns its stored verdicts for the current
+  sample, and `GET /metrics/scoring` reads them from the AI service and returns a `judge`
+  section whose agreement Figure carries confidence from the one shared rule. If the AI
+  service cannot be reached, the scoring response still returns 200 with the bands and a
+  `judge` section holding only a plain message. Call chain, no loop: Analytics → AI
+  `/ai/judge-summary` → Analytics `/scoring/judge-sample` (which never calls the AI service).
 - **Rationale**: Same split as specs 1 and 2: Analytics sends numbers, labels, notes and
   flags; the UI formats.
 
@@ -88,7 +93,7 @@ the constitution and the existing code.
   lock; if reserved + logged spend would pass the judge limit ($15, judge calls only) or the
   project cap ($250, all logged calls), the call is not made. After the call the reservation is
   replaced by the actual cost. Spend totals come from the cost log.
-- **Limitation (documented)**: the $250 cap counts what this app logged; AI used outside the app
+- **Rule (owner, analyze fix I2)**: the $250 cap counts what this app logged plus the offset; AI used outside the app
   (for building it) is tracked in the decision summary's spend log, and `AI_SPEND_OFFSET_USD`
   lets the owner add it so the guard counts it too.
 
@@ -98,9 +103,10 @@ the constitution and the existing code.
   version of each call; balanced by rule band, ≥20 AI-agent calls, deterministic order by a
   hash of call_id), skips calls already judged for the same call_id + updated_at, fetches each
   remaining call's conversation and details from Ingestion, and judges up to 8 at a time.
-  Returns the summary when done. `GET /ai/judge-summary` returns the same summary without
-  running anything. The judge always uses the latest version of each call; the Scoring page
-  says so in the AI section.
+  Returns run counts and run cost when done. `GET /ai/judge-summary` returns the stored
+  verdicts for the current sample without running anything; Analytics turns them into the
+  agreement rate. The judge always uses the latest version of each call (owner, analyze fix
+  I1); the Scoring page says so in the AI section.
 - **Rationale**: 100 calls at ~8 parallel finish well inside 3 minutes (SC-205); cache by
   call + version (FR-220) makes repeats free and fast.
 

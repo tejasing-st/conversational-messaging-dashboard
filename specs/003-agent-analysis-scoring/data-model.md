@@ -45,6 +45,9 @@ upload summary format as spec 1 (line numbers, first 100 issues).
 
 ### AI service: JudgeResult (table `judge_results`, key `call_id` + `updated_at`)
 
+JudgeResult.call_id + JudgeResult.updated_at is unique: a new verdict for the same call version
+replaces the stored one (a failed call retried later), never adds a second row.
+
 | Field | Type | Rules |
 |-------|------|-------|
 | call_id, updated_at | text | Call version judged (latest version at run time) |
@@ -73,6 +76,9 @@ upload summary format as spec 1 (line numbers, first 100 issues).
   include the step, and of those that skip it.
 - **Confidence** (FR-225 to FR-227, research R6): from calls behind the rate (its denominator,
   or the row's calls for spend-based figures) and how many of those have an empty outcome.
+  Example: a campaign row's cost per lead ($9,000 over 412 leads) takes confidence from the
+  row's 634 calls, not from the 412 leads. The judge agreement rate takes it from the calls the
+  judge scored.
 
 ## Response shapes (Analytics)
 
@@ -102,7 +108,12 @@ optional `confidence` field; their other fields and values do not change (FR-228
 - **BandSummary**: label (All agents / Human / AI / Type unknown), answered, good, ok, poor,
   no_conversation (each a Figure share with count), not_answered (int, only on All agents).
 - **ScoringView**: version_mode, has_data, empty_message, conversations_loaded, rules_text
-  (plain explanation, FR-217), summaries, caption.
+  (plain explanation, FR-217), summaries, caption, judge (JudgeSection).
+- **JudgeSection** (built by Analytics from the AI service's verdicts): available (bool),
+  message (plain text when AI is off or unreachable), has_run, sample_size, scored, failed,
+  agreement (Figure with confidence: agreeing ÷ scored), disagreements (call_id, rule_band,
+  judge_band, reason), failures (call_id, reason), note ("The AI judge uses the latest version
+  of each call.").
 - **JudgeSampleItem** (`GET /scoring/judge-sample`): call_id, updated_at, rule_band,
   agent_type. 100 items or fewer; balanced by band (≈34/33/33, refilled from other bands when
   one runs short), at least 20 AI-agent calls when available, deterministic order.
@@ -112,10 +123,11 @@ optional `confidence` field; their other fields and values do not change (FR-228
 - **AiStatus**: ai_enabled (key configured), model, judge_spend_usd, judge_limit_usd (15),
   total_spend_usd, project_cap_usd (250), limit_reached (bool), message (plain text when off or
   limited).
-- **JudgeSummary**: ai_enabled, has_run, sample_size, scored, failed, agreement (Figure:
-  agreeing ÷ scored), disagreements (call_id, rule_band, judge_band, reason), failures (call_id,
-  reason), run_cost_usd (this request's new spend; 0 on a repeat), judge_spend_usd,
-  judge_limit_usd, note ("The AI judge uses the latest version of each call."), message.
+- **JudgeSummary** (`GET /ai/judge-summary`): ai_enabled, has_run, sample_size, verdicts
+  (call_id, updated_at, rule_band, status, judge_band, reason) for the current sample,
+  judge_spend_usd, judge_limit_usd, message. No agreement math here.
+- **JudgeRunResult** (`POST /ai/judge-runs`): scored_now, skipped_cached, failed_now,
+  run_cost_usd (0 on a repeat), judge_spend_usd, judge_limit_usd, limit_reached, message.
 - **RewriteRequest / RewriteResult**: list of {call_id, steps, outcome, objection_raised,
   transcript} → list of {call_id, transcript, status, reason}, plus cost_usd.
 

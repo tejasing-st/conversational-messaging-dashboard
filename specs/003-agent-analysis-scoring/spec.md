@@ -70,6 +70,15 @@ Clarify answers:
 - Q: Is the $15 judge limit per run or in total, and is spend shown? → A: $15 across all judge
   runs ever, shown on the Scoring page as "AI judge spend: $X of $15".
 
+Analyze follow-up answers:
+
+- Q: Does the AI judge follow the latest / all versions toggle? → A: No. It always judges the
+  latest version of each call, and the AI section says so.
+- Q: What spend does the $250 guard count? → A: AI spend logged by the app plus a configured
+  offset for AI used outside the app.
+- Q: Does the AI judge agreement rate get a confidence badge? → A: Yes, worked out with the
+  same rule as every other rate.
+
 ## User Scenarios & Testing *(mandatory)*
 
 ### User Story 1 - Compare human and AI agents (Priority: P1)
@@ -281,7 +290,8 @@ calls behind the figure and missing-outcome share by hand and check the badge an
   AI". It MUST pick 100 answered calls that have a conversation, balanced by rule band (about
   a third each of Good, OK and Poor, filling from the other bands when one runs short) and
   including at least 20 AI-agent calls when that many exist, the same calls each time for the
-  same data, and ask the AI judge to band each one Good / OK / Poor from its transcript,
+  same data, always using the latest version of each call whatever the page's version
+  toggle says (the AI section states this), and ask the AI judge to band each one Good / OK / Poor from its transcript,
   steps and call details, with a one-sentence reason.
 - **FR-219**: After a judge run the page MUST show: calls scored, agreement rate (calls where
   judge band = rule band ÷ calls the judge scored), a table of disagreements (call, rule band,
@@ -292,7 +302,8 @@ calls behind the figure and missing-outcome share by hand and check the badge an
   judge call is made and the page says so. The Scoring page MUST show "AI judge spend: $X of
   $15".
 - **FR-222**: Every AI call (judge and rewrite) MUST be logged with model, purpose, tokens and
-  cost, and MUST be blocked if it would take total project AI spend past the $250 cap.
+  cost, and MUST be blocked if it would take AI spend logged by the app, plus a configured
+  offset for AI used outside the app, past the $250 cap.
 - **FR-223**: With no AI key, or when the AI service fails, every page MUST still work; the AI
   section MUST show a plain message instead.
 - **FR-224**: The AI key MUST be read from environment settings and never shown, logged or
@@ -300,8 +311,8 @@ calls behind the figure and missing-outcome share by hand and check the badge an
 
 **Confidence (F9)**
 
-- **FR-225**: Every rate shown on the Dashboard, Spend, Agents, Paths and Scoring pages MUST
-  carry a confidence level: **High** when at least 100 calls are behind it and under 10% of
+- **FR-225**: Every rate shown on the Dashboard, Spend, Agents, Paths and Scoring pages,
+  including the AI judge agreement rate, MUST carry a confidence level: **High** when at least 100 calls are behind it and under 10% of
   those calls have no outcome (an empty outcome; missed and voicemail are outcomes); **Low** when under 30 calls or over 25% with no outcome;
   **Medium** otherwise.
 - **FR-226**: Each confidence badge MUST show a plain reason naming what lowered it (for
