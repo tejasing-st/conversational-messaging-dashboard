@@ -113,6 +113,7 @@ services/
 ├── ai/
 │   ├── src/ai/store.py               ~ saved_readings, takeaways, call_summaries tables
 │   ├── src/ai/clients.py             ~ query options, query, data state, metrics, call input
+│   ├── src/ai/feature_call.py        + shared cache → key → cap → reserve → call → log → save
 │   ├── src/ai/questions.py           + prompt, structured reading, name check, cache
 │   ├── src/ai/names.py               + closest-name matching
 │   ├── src/ai/takeaways.py           + figure flattening, prompt, citation check, cache
@@ -120,7 +121,7 @@ services/
 │   ├── src/ai/spend_report.py        + totals by purpose/model, markdown render
 │   ├── src/ai/models.py              ~ new request/response models; purposes
 │   ├── src/ai/api.py                 ~ 5 routes
-│   ├── tests/                        +
+│   ├── tests/                        + incl. question_set.json (20-question reading set)
 │   └── README.md, openapi.json       ~
 └── gateway/
     ├── src/gateway/routes.py         ~ 7 routes
@@ -141,6 +142,7 @@ frontend/
 
 scripts/
 ├── export_ai_spend.py                + writes docs/ai-spend.md from the AI service
+├── check_question_set.py             + paid one-off SC-301 reading check via the AI service
 └── export_openapi.py                 ~ ROUTE_MAP for new routes
 docs/ai-spend.md                      + written by the script
 Makefile                              ~ ai-spend target
