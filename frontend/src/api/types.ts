@@ -108,6 +108,26 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/metrics/paths": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Metrics Paths
+         * @description Return the Paths page: step sequences and their booking rates (spec 3 FR-210 to FR-214).
+         */
+        get: operations["metrics_paths_metrics_paths_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/calls/{call_id}/history": {
         parameters: {
             query?: never;
@@ -220,6 +240,12 @@ export interface components {
          * @enum {string}
          */
         AgentType: "human" | "ai";
+        /**
+         * AgentTypeFilter
+         * @description Which agents' calls the Paths page counts (FR-214).
+         * @enum {string}
+         */
+        AgentTypeFilter: "all" | "human" | "ai";
         /**
          * AgentsView
          * @description Everything the Agents page shows (spec 3 FR-207 to FR-209).
@@ -566,6 +592,69 @@ export interface components {
          */
         Outcome: "booked" | "qualified_lead" | "not_qualified" | "missed" | "voicemail";
         /**
+         * PathKind
+         * @description What a Paths row stands for.
+         * @enum {string}
+         */
+        PathKind: "path" | "other_paths" | "no_conversation";
+        /**
+         * PathRow
+         * @description One row of the paths table (FR-210 to FR-212).
+         */
+        PathRow: {
+            kind: components["schemas"]["PathKind"];
+            /**
+             * Label
+             * @description Steps in plain words joined by " → ", or the group name
+             */
+            label: string;
+            /**
+             * Steps
+             * @description Step display names; empty for the grouped rows
+             */
+            steps: string[];
+            /** Answered */
+            answered: number;
+            /** Bookings */
+            bookings: number;
+            /** @description Bookings ÷ answered calls in the row */
+            booking_rate: components["schemas"]["Figure"];
+            /**
+             * Difference Points
+             * @description Booking rate minus the overall booking rate, in percentage points; null for No conversation data
+             */
+            difference_points: number | null;
+        };
+        /**
+         * PathsView
+         * @description Everything the Paths page shows (spec 3 FR-210 to FR-214).
+         */
+        PathsView: {
+            version_mode: components["schemas"]["VersionMode"];
+            agent_type: components["schemas"]["AgentTypeFilter"];
+            /**
+             * Has Data
+             * @description False when no calls are loaded
+             */
+            has_data: boolean;
+            /** Empty Message */
+            empty_message?: string | null;
+            /** Conversations Loaded */
+            conversations_loaded: boolean;
+            overall_booking_rate?: components["schemas"]["Figure"] | null;
+            /**
+             * Min Calls
+             * @description Calls a path needs for its own row (30)
+             */
+            min_calls: number;
+            /** Paths */
+            paths: components["schemas"]["PathRow"][];
+            /** Steps */
+            steps: components["schemas"]["StepRow"][];
+            /** Caption */
+            caption: string;
+        };
+        /**
          * Period
          * @description Days from the first to the last call start date, UTC, both counted (FR-102).
          */
@@ -722,6 +811,19 @@ export interface components {
          * @enum {string}
          */
         Step: "greeting" | "identify_need" | "qualify" | "quote_price" | "handle_objection" | "confirm_details" | "offer_booking" | "wrap_up";
+        /**
+         * StepRow
+         * @description Booking rate with and without one step (FR-213).
+         */
+        StepRow: {
+            /**
+             * Step
+             * @description Step display name
+             */
+            step: string;
+            with_step: components["schemas"]["Figure"];
+            without_step: components["schemas"]["Figure"];
+        };
         /**
          * UploadIssue
          * @description A skipped row or a warning attached to an upload.
@@ -970,6 +1072,49 @@ export interface operations {
                 };
             };
             /** @description Invalid version_mode */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Ingestion service unreachable */
+            502: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
+    metrics_paths_metrics_paths_get: {
+        parameters: {
+            query: {
+                /** @description latest = one version per call; all = every version */
+                version_mode: components["schemas"]["VersionMode"];
+                /** @description all, human or ai agents' calls */
+                agent_type?: components["schemas"]["AgentTypeFilter"];
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PathsView"];
+                };
+            };
+            /** @description Invalid version_mode or agent_type */
             422: {
                 headers: {
                     [name: string]: unknown;

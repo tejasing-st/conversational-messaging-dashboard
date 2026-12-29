@@ -109,3 +109,18 @@ export function getAgents(
 ): Promise<components["schemas"]["AgentsView"]> {
   return apiGet<components["schemas"]["AgentsView"]>(`/api/metrics/agents?version_mode=${versionMode}`);
 }
+
+/**
+ * Fetch the Paths page data (spec 3).
+ * @param versionMode - "latest" for one version per call, "all" for every version.
+ * @param agentType - "all", "human" or "ai" agents' calls.
+ * @returns The paths view as the gateway returns it.
+ */
+export function getPaths(
+  versionMode: components["schemas"]["VersionMode"],
+  agentType: components["schemas"]["AgentTypeFilter"],
+): Promise<components["schemas"]["PathsView"]> {
+  return apiGet<components["schemas"]["PathsView"]>(
+    `/api/metrics/paths?version_mode=${versionMode}&agent_type=${agentType}`,
+  );
+}

@@ -265,3 +265,60 @@ class AgentsView(BaseModel):
     groups: list[AgentGroupSummary]
     rows: list[AgentRow]
     caption: str
+
+
+# Paths view models (spec 3; data-model.md).
+
+
+class AgentTypeFilter(str, Enum):
+    """Which agents' calls the Paths page counts (FR-214)."""
+
+    all = "all"
+    human = "human"
+    ai = "ai"
+
+
+class PathKind(str, Enum):
+    """What a Paths row stands for."""
+
+    path = "path"
+    other_paths = "other_paths"
+    no_conversation = "no_conversation"
+
+
+class PathRow(BaseModel):
+    """One row of the paths table (FR-210 to FR-212)."""
+
+    kind: PathKind
+    label: str = Field(description='Steps in plain words joined by " → ", or the group name')
+    steps: list[str] = Field(description="Step display names; empty for the grouped rows")
+    answered: int
+    bookings: int
+    booking_rate: Figure = Field(description="Bookings ÷ answered calls in the row")
+    difference_points: float | None = Field(
+        description="Booking rate minus the overall booking rate, in percentage points; null for "
+        "No conversation data"
+    )
+
+
+class StepRow(BaseModel):
+    """Booking rate with and without one step (FR-213)."""
+
+    step: str = Field(description="Step display name")
+    with_step: Figure
+    without_step: Figure
+
+
+class PathsView(BaseModel):
+    """Everything the Paths page shows (spec 3 FR-210 to FR-214)."""
+
+    version_mode: VersionMode
+    agent_type: AgentTypeFilter
+    has_data: bool = Field(description="False when no calls are loaded")
+    empty_message: str | None = None
+    conversations_loaded: bool
+    overall_booking_rate: Figure | None = None
+    min_calls: int = Field(description="Calls a path needs for its own row (30)")
+    paths: list[PathRow]
+    steps: list[StepRow]
+    caption: str

@@ -98,3 +98,13 @@ export function formatPeriod(start: string, end: string, days: number): string {
 export function formatReturnOnSpend(value: number): string {
   return `${formatMoney(value)} per $1`;
 }
+
+/**
+ * Format a difference in percentage points with a sign, e.g. "+12.3 pts" or "−4.0 pts".
+ * @param points - The difference in percentage points.
+ * @returns The formatted difference.
+ */
+export function formatPoints(points: number): string {
+  const sign = points > 0 ? "+" : points < 0 ? "−" : "";
+  return `${sign}${Math.abs(points).toFixed(1)} pts`;
+}

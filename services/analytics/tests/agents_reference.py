@@ -77,3 +77,48 @@ def reference(mode: str) -> dict:
         "groups": {k: tally(v, conversations) for k, v in groups.items()},
         "agents": {k: tally(v, conversations) for k, v in per_agent.items()},
     }
+
+
+def paths_reference(mode: str, agent_type: str = "all", min_calls: int = 30) -> dict:
+    """Path rows and step with/without tallies for the sample data (FR-210 to FR-213).
+
+    Returns:
+        {"answered", "booked", "paths": {"g|i|...": (calls, booked)}, "other": (calls, booked),
+         "none": (calls, booked), "steps": {step: ((with_calls, with_booked),
+         (without_calls, without_booked))}}
+    """
+    types = {a["agent_id"]: a["type"] for a in read("agents.csv")}
+    conversations = {c["call_id"]: c for c in read("conversations.csv")}
+    answered = [r for r in pick(read("calls.csv"), mode) if r["answered"] == "true"]
+    if agent_type != "all":
+        answered = [r for r in answered if types.get(r["agent_id"]) == agent_type]
+    by_path: dict[str, list] = {}
+    none = [0, 0]
+    for row in answered:
+        conv = conversations.get(row["call_id"])
+        if conv is None:
+            none[0] += 1
+            none[1] += row["outcome"] == "booked"
+        else:
+            by_path.setdefault(conv["steps"], []).append(row["outcome"] == "booked")
+    paths, other = {}, [0, 0]
+    for steps, booked in by_path.items():
+        if len(booked) >= min_calls:
+            paths[steps] = (len(booked), sum(booked))
+        else:
+            other[0] += len(booked)
+            other[1] += sum(booked)
+    steps_out = {}
+    for step in ["greeting", "identify_need", "qualify", "quote_price", "handle_objection",
+                 "confirm_details", "offer_booking", "wrap_up"]:
+        w, wo = [0, 0], [0, 0]
+        for row in answered:
+            conv = conversations.get(row["call_id"])
+            if conv is None:
+                continue
+            bucket = w if step in conv["steps"].split("|") else wo
+            bucket[0] += 1
+            bucket[1] += row["outcome"] == "booked"
+        steps_out[step] = (tuple(w), tuple(wo))
+    return {"answered": len(answered), "booked": sum(r["outcome"] == "booked" for r in answered),
+            "paths": paths, "other": tuple(other), "none": tuple(none), "steps": steps_out}

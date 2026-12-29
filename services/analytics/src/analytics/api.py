@@ -13,8 +13,11 @@ from analytics.errors import ProblemError
 from analytics.history import build_history
 from analytics.ingestion_client import IngestionClient, IngestionUnavailable
 from analytics.metrics import compute_summary
+from analytics.paths import compute_paths_view
 from analytics.models import (
     AgentsView,
+    AgentTypeFilter,
+    PathsView,
     CallHistory,
     MetricsSummary,
     Problem,
@@ -115,6 +118,35 @@ async def metrics_agents(
     except IngestionUnavailable as error:
         raise ProblemError(502, str(error), {"service": "Ingestion"}) from error
     return compute_agents_view(calls, conversations, agents, locations, version_mode)
+
+
+@router.get(
+    "/metrics/paths",
+    response_model=PathsView,
+    responses={
+        422: {"model": Problem, "description": "Invalid version_mode or agent_type"},
+        502: {"model": Problem, "description": "Ingestion service unreachable"},
+    },
+    tags=["metrics"],
+)
+async def metrics_paths(
+    request: Request,
+    version_mode: VersionMode = Query(
+        ..., description="latest = one version per call; all = every version"
+    ),
+    agent_type: AgentTypeFilter = Query(
+        AgentTypeFilter.all, description="all, human or ai agents' calls"
+    ),
+) -> PathsView:
+    """Return the Paths page: step sequences and their booking rates (spec 3 FR-210 to FR-214)."""
+    client = _ingestion(request)
+    try:
+        calls, conversations, agents = await asyncio.gather(
+            client.fetch_call_versions(), client.fetch_conversations(), client.fetch_agents(),
+        )
+    except IngestionUnavailable as error:
+        raise ProblemError(502, str(error), {"service": "Ingestion"}) from error
+    return compute_paths_view(calls, conversations, agents, version_mode, agent_type)
 
 
 @router.get(

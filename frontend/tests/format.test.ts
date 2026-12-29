@@ -24,3 +24,12 @@ describe("formatPeriod", () => {
     expect(formatPeriod("2026-09-01", "2026-10-30", 60)).toBe("Sep 1, 2026 – Oct 30, 2026, 60 days");
   });
 });
+
+describe("formatPoints", () => {
+  it("adds a sign and one decimal", async () => {
+    const { formatPoints } = await import("../src/format");
+    expect(formatPoints(12.345)).toBe("+12.3 pts");
+    expect(formatPoints(-4)).toBe("−4.0 pts");
+    expect(formatPoints(0)).toBe("0.0 pts");
+  });
+});

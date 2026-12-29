@@ -254,6 +254,71 @@
         }
       }
     },
+    "/api/metrics/paths": {
+      "get": {
+        "tags": [
+          "metrics"
+        ],
+        "summary": "Metrics Paths",
+        "description": "Return the Paths page: step sequences and their booking rates (spec 3 FR-210 to FR-214).",
+        "operationId": "metrics_paths_metrics_paths_get",
+        "parameters": [
+          {
+            "name": "version_mode",
+            "in": "query",
+            "required": true,
+            "schema": {
+              "$ref": "#/components/schemas/VersionMode",
+              "description": "latest = one version per call; all = every version"
+            },
+            "description": "latest = one version per call; all = every version"
+          },
+          {
+            "name": "agent_type",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "$ref": "#/components/schemas/AgentTypeFilter",
+              "description": "all, human or ai agents' calls",
+              "default": "all"
+            },
+            "description": "all, human or ai agents' calls"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PathsView"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Invalid version_mode or agent_type",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "502": {
+            "description": "Ingestion service unreachable",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/calls/{call_id}/history": {
       "get": {
         "tags": [
@@ -489,6 +554,16 @@
         ],
         "title": "AgentType",
         "description": "Allowed agent types (spec 3 FR-203; Agent.type)."
+      },
+      "AgentTypeFilter": {
+        "type": "string",
+        "enum": [
+          "all",
+          "human",
+          "ai"
+        ],
+        "title": "AgentTypeFilter",
+        "description": "Which agents' calls the Paths page counts (FR-214)."
       },
       "AgentsView": {
         "properties": {
@@ -1229,6 +1304,148 @@
         "title": "Outcome",
         "description": "Allowed call outcomes (CallVersion.outcome); an empty outcome is stored as None."
       },
+      "PathKind": {
+        "type": "string",
+        "enum": [
+          "path",
+          "other_paths",
+          "no_conversation"
+        ],
+        "title": "PathKind",
+        "description": "What a Paths row stands for."
+      },
+      "PathRow": {
+        "properties": {
+          "kind": {
+            "$ref": "#/components/schemas/PathKind"
+          },
+          "label": {
+            "type": "string",
+            "title": "Label",
+            "description": "Steps in plain words joined by \" \u2192 \", or the group name"
+          },
+          "steps": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Steps",
+            "description": "Step display names; empty for the grouped rows"
+          },
+          "answered": {
+            "type": "integer",
+            "title": "Answered"
+          },
+          "bookings": {
+            "type": "integer",
+            "title": "Bookings"
+          },
+          "booking_rate": {
+            "$ref": "#/components/schemas/Figure",
+            "description": "Bookings \u00f7 answered calls in the row"
+          },
+          "difference_points": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Difference Points",
+            "description": "Booking rate minus the overall booking rate, in percentage points; null for No conversation data"
+          }
+        },
+        "type": "object",
+        "required": [
+          "kind",
+          "label",
+          "steps",
+          "answered",
+          "bookings",
+          "booking_rate",
+          "difference_points"
+        ],
+        "title": "PathRow",
+        "description": "One row of the paths table (FR-210 to FR-212)."
+      },
+      "PathsView": {
+        "properties": {
+          "version_mode": {
+            "$ref": "#/components/schemas/VersionMode"
+          },
+          "agent_type": {
+            "$ref": "#/components/schemas/AgentTypeFilter"
+          },
+          "has_data": {
+            "type": "boolean",
+            "title": "Has Data",
+            "description": "False when no calls are loaded"
+          },
+          "empty_message": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Empty Message"
+          },
+          "conversations_loaded": {
+            "type": "boolean",
+            "title": "Conversations Loaded"
+          },
+          "overall_booking_rate": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/Figure"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "min_calls": {
+            "type": "integer",
+            "title": "Min Calls",
+            "description": "Calls a path needs for its own row (30)"
+          },
+          "paths": {
+            "items": {
+              "$ref": "#/components/schemas/PathRow"
+            },
+            "type": "array",
+            "title": "Paths"
+          },
+          "steps": {
+            "items": {
+              "$ref": "#/components/schemas/StepRow"
+            },
+            "type": "array",
+            "title": "Steps"
+          },
+          "caption": {
+            "type": "string",
+            "title": "Caption"
+          }
+        },
+        "type": "object",
+        "required": [
+          "version_mode",
+          "agent_type",
+          "has_data",
+          "conversations_loaded",
+          "min_calls",
+          "paths",
+          "steps",
+          "caption"
+        ],
+        "title": "PathsView",
+        "description": "Everything the Paths page shows (spec 3 FR-210 to FR-214)."
+      },
       "Period": {
         "properties": {
           "start": {
@@ -1600,6 +1817,29 @@
         ],
         "title": "Step",
         "description": "Allowed conversation steps, in display order (spec 3 FR-202; Conversation.steps)."
+      },
+      "StepRow": {
+        "properties": {
+          "step": {
+            "type": "string",
+            "title": "Step",
+            "description": "Step display name"
+          },
+          "with_step": {
+            "$ref": "#/components/schemas/Figure"
+          },
+          "without_step": {
+            "$ref": "#/components/schemas/Figure"
+          }
+        },
+        "type": "object",
+        "required": [
+          "step",
+          "with_step",
+          "without_step"
+        ],
+        "title": "StepRow",
+        "description": "Booking rate with and without one step (FR-213)."
       },
       "UploadIssue": {
         "properties": {

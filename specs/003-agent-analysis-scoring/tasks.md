@@ -111,18 +111,18 @@ calls and booking rate against an independent count; row calls add up to all ans
 
 ### Tests for User Story 2 ⚠️
 
-- [ ] T030 [P] [US2] Write failing unit tests for paths (data-model.md PathRow, StepRow, PathsView; FR-210–FR-214) in services/analytics/tests/unit/test_paths.py: path labels, ≥30 threshold, "Other paths" and "No conversation data" rows last, difference in points, sort order, step with/without rates, agent_type filter recomputes the overall rate, row calls sum to answered calls
-- [ ] T031 [P] [US2] Extend tests/agents_reference.py and add a failing sample-data check of every Paths number in services/analytics/tests/unit/test_sample_data_paths.py (SC-201, SC-202)
-- [ ] T032 [P] [US2] Write a failing contract test for GET /metrics/paths (shape, agent_type values, 422 on bad agent_type, 502) in services/analytics/tests/contract/test_paths_endpoint.py
-- [ ] T033 [P] [US2] Write a failing gateway test for GET /api/metrics/paths in services/gateway/tests/test_paths_route.py
-- [ ] T034 [P] [US2] Write failing Vitest tests in frontend/tests/PathsPage.test.tsx: path table with ± points, grouped rows, step table, filter control, badges, states, version toggle (FR-230), the one-line confidence explanation (FR-229)
+- [X] T030 [P] [US2] Write failing unit tests for paths (data-model.md PathRow, StepRow, PathsView; FR-210–FR-214) in services/analytics/tests/unit/test_paths.py: path labels, ≥30 threshold, "Other paths" and "No conversation data" rows last, difference in points, sort order, step with/without rates, agent_type filter recomputes the overall rate, row calls sum to answered calls
+- [X] T031 [P] [US2] Extend tests/agents_reference.py and add a failing sample-data check of every Paths number in services/analytics/tests/unit/test_sample_data_paths.py (SC-201, SC-202)
+- [X] T032 [P] [US2] Write a failing contract test for GET /metrics/paths (shape, agent_type values, 422 on bad agent_type, 502) in services/analytics/tests/contract/test_paths_endpoint.py
+- [X] T033 [P] [US2] Write a failing gateway test for GET /api/metrics/paths in services/gateway/tests/test_paths_route.py
+- [X] T034 [P] [US2] Write failing Vitest tests in frontend/tests/PathsPage.test.tsx: path table with ± points, grouped rows, step table, filter control, badges, states, version toggle (FR-230), the one-line confidence explanation (FR-229)
 
 ### Implementation for User Story 2
 
-- [ ] T035 [US2] Add PathsView models and `compute_paths_view(...)` in services/analytics/src/analytics/paths.py; make T030 and T031 pass
-- [ ] T036 [US2] Add GET /metrics/paths in services/analytics/src/analytics/api.py; make T032 pass
-- [ ] T037 [US2] Add GET /api/metrics/paths in services/gateway/src/gateway/routes.py and ROUTE_MAP in scripts/export_openapi.py; regenerate OpenAPI and types; make T033 pass
-- [ ] T038 [US2] Add `getPaths(versionMode, agentType)` to frontend/src/api/client.ts, create frontend/src/pages/PathsPage.tsx and add "Paths" nav in frontend/src/App.tsx; make T034 pass
+- [X] T035 [US2] Add PathsView models and `compute_paths_view(...)` in services/analytics/src/analytics/paths.py; make T030 and T031 pass
+- [X] T036 [US2] Add GET /metrics/paths in services/analytics/src/analytics/api.py; make T032 pass
+- [X] T037 [US2] Add GET /api/metrics/paths in services/gateway/src/gateway/routes.py and ROUTE_MAP in scripts/export_openapi.py; regenerate OpenAPI and types; make T033 pass
+- [X] T038 [US2] Add `getPaths(versionMode, agentType)` to frontend/src/api/client.ts, create frontend/src/pages/PathsPage.tsx and add "Paths" nav in frontend/src/App.tsx; make T034 pass
 
 **Checkpoint**: Paths page works on sample data.
 
