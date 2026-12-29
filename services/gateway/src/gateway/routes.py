@@ -1,0 +1,84 @@
+"""Gateway routes and the forwarding helper.
+
+Every gateway route forwards the request unchanged to the owning service and returns
+that service's response unchanged (contracts/gateway.md). If a service is unreachable
+or too slow, the gateway answers 502 with a plain-language Problem.
+"""
+
+from dataclasses import asdict, dataclass
+
+import httpx
+from fastapi import APIRouter, Request, Response
+
+from gateway.errors import problem_response
+
+router = APIRouter()
+
+READ_TIMEOUT_SECONDS = 10.0
+UPLOAD_TIMEOUT_SECONDS = 60.0
+UNAVAILABLE_MESSAGE = "The dashboard can't reach the data right now. Please try again in a minute."
+
+# Headers that describe the original connection and must not be copied across.
+_HOP_HEADERS = {"host", "content-length", "connection", "transfer-encoding", "accept-encoding"}
+
+
+@dataclass(frozen=True)
+class Backends:
+    """Base URLs of the backend services the gateway forwards to."""
+
+    ingestion: str
+    analytics: str
+
+    def as_dict(self) -> dict[str, str]:
+        """Return the backend URLs keyed by service name.
+
+        Returns:
+            Mapping of service name to base URL.
+        """
+        return asdict(self)
+
+
+async def forward(request: Request, target_url: str, timeout: float, service: str) -> Response:
+    """Forward a request to a backend service and return its response unchanged.
+
+    Args:
+        request: The incoming request from the UI.
+        target_url: Full URL on the backend (without query string).
+        timeout: Seconds to wait for the backend.
+        service: Plain name of the backend, reported in errors (e.g. "Ingestion").
+
+    Returns:
+        The backend's status, body and content type; or a 502 Problem if the backend is
+        unreachable or does not answer in time.
+    """
+    headers = {k: v for k, v in request.headers.items() if k.lower() not in _HOP_HEADERS}
+    body = await request.body()
+    try:
+        async with httpx.AsyncClient(timeout=timeout) as client:
+            backend = await client.request(
+                request.method,
+                target_url,
+                params=request.query_params,
+                content=body,
+                headers=headers,
+            )
+    except httpx.HTTPError:
+        return problem_response(502, UNAVAILABLE_MESSAGE, {"service": service})
+    return Response(
+        content=backend.content,
+        status_code=backend.status_code,
+        media_type=backend.headers.get("content-type"),
+    )
+
+
+@router.post("/api/uploads/{file_type}", tags=["uploads"])
+async def upload(request: Request, file_type: str) -> Response:
+    """Forward a CSV upload to Ingestion (60-second timeout) and return its answer unchanged.
+
+    Ingestion checks file_type, mode and the file itself; the gateway passes them through.
+    The documented contract for this route is copied from Ingestion by `make openapi`.
+    """
+    backends: Backends = request.app.state.backends
+    return await forward(
+        request, f"{backends.ingestion}/uploads/{file_type}", UPLOAD_TIMEOUT_SECONDS, "Ingestion"
+    )

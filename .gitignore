@@ -1,2 +1,24 @@
 # Secrets - never commit (Constitution VIII)
 .env
+
+# Python
+.venv/
+venv/
+__pycache__/
+*.pyc
+*.egg-info/
+.pytest_cache/
+
+# Data (local SQLite)
+*.db
+
+# Node / frontend
+node_modules/
+dist/
+build/
+coverage/
+*.log
+
+# OS / editors
+.DS_Store
+*.swp

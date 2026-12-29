@@ -1,0 +1,88 @@
+/**
+ * Plain-fetch client for the gateway, the only API the UI talks to
+ * (Constitution Principle II). The UI holds no business logic: it sends requests and
+ * renders whatever the gateway returns.
+ */
+
+/** Base URL of the gateway, from the Vite env (default http://localhost:8000). */
+export const GATEWAY_URL: string =
+  (import.meta.env.VITE_GATEWAY_URL as string | undefined) ?? "http://localhost:8000";
+
+/** Message shown when the backend cannot be reached (spec FR-020c). */
+export const UNAVAILABLE_MESSAGE =
+  "The dashboard can't reach the data right now. Please try again in a minute.";
+
+/** Error raised for any failed gateway call, carrying the plain-language message. */
+export class ApiError extends Error {
+  /** HTTP status, or 0 when the gateway could not be reached at all. */
+  readonly status: number;
+  /** Optional extra data from the Problem response (e.g. missing_columns). */
+  readonly details: Record<string, unknown> | null;
+
+  /**
+   * Create an API error.
+   * @param status - HTTP status code, or 0 for a network failure.
+   * @param message - Plain-language message to show the marketer.
+   * @param details - Optional details from the Problem response.
+   */
+  constructor(status: number, message: string, details: Record<string, unknown> | null = null) {
+    super(message);
+    this.status = status;
+    this.details = details;
+  }
+
+  /** True when the backend is down or too slow; the UI then offers "Try again". */
+  get isUnavailable(): boolean {
+    return this.status === 0 || this.status === 502;
+  }
+}
+
+/**
+ * Send a request to the gateway and decode the JSON answer.
+ * @param path - Path on the gateway, e.g. "/api/metrics/summary".
+ * @param init - Fetch options (method, body).
+ * @returns The decoded JSON body.
+ * @throws ApiError with the Problem message on any non-2xx answer or network failure.
+ */
+async function request<T>(path: string, init?: RequestInit): Promise<T> {
+  let response: Response;
+  try {
+    response = await fetch(`${GATEWAY_URL}${path}`, init);
+  } catch {
+    throw new ApiError(0, UNAVAILABLE_MESSAGE);
+  }
+  if (!response.ok) {
+    let message = UNAVAILABLE_MESSAGE;
+    let details: Record<string, unknown> | null = null;
+    try {
+      const body = (await response.json()) as { message?: string; details?: Record<string, unknown> | null };
+      if (body.message) message = body.message;
+      details = body.details ?? null;
+    } catch {
+      // Body was not JSON; keep the generic message.
+    }
+    throw new ApiError(response.status, message, details);
+  }
+  return (await response.json()) as T;
+}
+
+/**
+ * GET a JSON resource from the gateway.
+ * @param path - Gateway path including any query string.
+ * @returns The decoded JSON body.
+ */
+export function apiGet<T>(path: string): Promise<T> {
+  return request<T>(path);
+}
+
+/**
+ * Upload one file to the gateway as multipart form data (field name "file").
+ * @param path - Gateway path including any query string.
+ * @param file - The file chosen by the marketer.
+ * @returns The decoded JSON body.
+ */
+export function apiPostFile<T>(path: string, file: File): Promise<T> {
+  const form = new FormData();
+  form.append("file", file);
+  return request<T>(path, { method: "POST", body: form });
+}

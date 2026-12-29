@@ -12,65 +12,65 @@ and service boundaries, marketer UX and plain language. Depth: standard.
 
 ## Requirement Completeness
 
-- [ ] CHK001 Are the required columns for campaigns and locations files stated in the spec itself, or only by reference to the brief? [Completeness, Spec §FR-006]
-- [ ] CHK002 Is the handling of an empty file or a non-CSV file defined, given the edge case lists it without a rule? [Gap, Spec §Edge Cases]
-- [ ] CHK003 Is the handling of a booked call with no revenue, or revenue on a non-booked call, defined? [Gap, Spec §Edge Cases]
-- [ ] CHK004 Is the handling of extra or unexpected columns in an uploaded file specified? [Gap]
-- [ ] CHK005 Is the handling of a repeated campaign_id or location_id inside a single file specified? [Gap, data-model §Campaign, §Location]
-- [ ] CHK006 Is the default version mode (latest or all) on first opening the dashboard specified? [Gap, Spec §FR-018]
-- [ ] CHK007 Is how a marketer finds or selects a call to view its history specified in the spec, not only in the plan? [Gap, Spec §FR-019]
-- [ ] CHK008 Are requirements defined for seeing past uploads, given the Upload entity records them? [Gap, Spec §Key Entities]
-- [ ] CHK009 Are loading or in-progress states defined for upload processing and dashboard data? [Gap]
+- [x] CHK001 Are the required columns for campaigns and locations files stated in the spec itself, or only by reference to the brief? [Completeness, Spec §FR-006]
+- [x] CHK002 Is the handling of an empty file or a non-CSV file defined, given the edge case lists it without a rule? [Gap, Spec §Edge Cases]
+- [x] CHK003 Is the handling of a booked call with no revenue, or revenue on a non-booked call, defined? [Gap, Spec §Edge Cases]
+- [x] CHK004 Is the handling of extra or unexpected columns in an uploaded file specified? [Gap]
+- [x] CHK005 Is the handling of a repeated campaign_id or location_id inside a single file specified? [Gap, data-model §Campaign, §Location]
+- [x] CHK006 Is the default version mode (latest or all) on first opening the dashboard specified? [Gap, Spec §FR-018]
+- [x] CHK007 Is how a marketer finds or selects a call to view its history specified in the spec, not only in the plan? [Gap, Spec §FR-019]
+- [x] CHK008 Are requirements defined for seeing past uploads, given the Upload entity records them? [Gap, Spec §Key Entities]
+- [x] CHK009 Are loading or in-progress states defined for upload processing and dashboard data? [Gap]
 
 ## Requirement Clarity
 
-- [ ] CHK010 Is the denominator for each outcome's share defined (all calls including unanswered)? [Clarity, Spec §FR-014]
-- [ ] CHK011 Is it stated that average duration includes ring time, per the brief's definition of duration_seconds? [Clarity, Spec §FR-017]
-- [ ] CHK012 Is the meaning of each metric in "all versions" mode explained so a marketer can interpret it (e.g., one call counted several times)? [Clarity, Spec §FR-018]
-- [ ] CHK013 Is "row number" in skipped-row reports defined (1-based, header excluded)? [Clarity, Spec §FR-007]
-- [ ] CHK014 Is it clear whether a call loaded with an unknown-campaign warning counts as "loaded" in the summary? [Clarity, Spec §FR-010a]
-- [ ] CHK015 Is "changed fields" defined (which fields are compared, and whether display names or raw IDs are compared)? [Clarity, Spec §FR-019]
-- [ ] CHK016 Is "non-lead" defined consistently with the kickoff's meaning, given FR-011 includes missed, voicemail and unknown? [Clarity, Spec §FR-011]
+- [x] CHK010 Is the denominator for each outcome's share defined (all calls including unanswered)? [Clarity, Spec §FR-014]
+- [x] CHK011 Is it stated that average duration includes ring time, per the brief's definition of duration_seconds? [Clarity, Spec §FR-017]
+- [x] CHK012 Is the meaning of each metric in "all versions" mode explained so a marketer can interpret it (e.g., one call counted several times)? [Clarity, Spec §FR-018]
+- [x] CHK013 Is "row number" in skipped-row reports defined (1-based, header excluded)? [Clarity, Spec §FR-007]
+- [x] CHK014 Is it clear whether a call loaded with an unknown-campaign warning counts as "loaded" in the summary? [Clarity, Spec §FR-010a]
+- [x] CHK015 Is "changed fields" defined (which fields are compared, and whether display names or raw IDs are compared)? [Clarity, Spec §FR-019]
+- [x] CHK016 Is "non-lead" defined consistently with the kickoff's meaning, given FR-011 includes missed, voicemail and unknown? [Clarity, Spec §FR-011]
 
 ## Requirement Consistency
 
-- [ ] CHK017 Do FR-005 (loaded and skipped counts) and the UploadSummary contract (also rows_ignored_as_repeats) agree on what the summary shows? [Conflict, Spec §FR-005, contracts/ingestion.openapi.yaml]
-- [ ] CHK018 Is the exact-repeat rule inside a single file (data-model) reflected in the spec, which only covers repeats on merge? [Consistency, Spec §FR-004, data-model §CallVersion]
-- [ ] CHK019 Is the calls-by-campaign breakdown backed by a functional requirement, not only by User Story 2 scenario 3 and the plan? [Consistency, Spec §User Story 2]
-- [ ] CHK020 Are the zero-denominator rules (value empty with a note) stated in the spec, not only in data-model? [Consistency, data-model §Derived metrics]
-- [ ] CHK021 Do "No campaign", "Unknown campaign" and "Unknown location" labels appear consistently across spec, data model and history contract? [Consistency, Spec §FR-010, §FR-010a]
-- [ ] CHK022 Is the effect of a campaigns or locations "Replace" on existing call labels consistent with FR-010b? [Consistency, Spec §FR-003, §FR-010b]
+- [x] CHK017 Do FR-005 (loaded and skipped counts) and the UploadSummary contract (also rows_ignored_as_repeats) agree on what the summary shows? [Conflict, Spec §FR-005, contracts/ingestion.openapi.yaml]
+- [x] CHK018 Is the exact-repeat rule inside a single file (data-model) reflected in the spec, which only covers repeats on merge? [Consistency, Spec §FR-004, data-model §CallVersion]
+- [x] CHK019 Is the calls-by-campaign breakdown backed by a functional requirement, not only by User Story 2 scenario 3 and the plan? [Consistency, Spec §User Story 2]
+- [x] CHK020 Are the zero-denominator rules (value empty with a note) stated in the spec, not only in data-model? [Consistency, data-model §Derived metrics]
+- [x] CHK021 Do "No campaign", "Unknown campaign" and "Unknown location" labels appear consistently across spec, data model and history contract? [Consistency, Spec §FR-010, §FR-010a]
+- [x] CHK022 Is the effect of a campaigns or locations "Replace" on existing call labels consistent with FR-010b? [Consistency, Spec §FR-003, §FR-010b]
 
 ## Acceptance Criteria Quality
 
-- [ ] CHK023 Is "plain language" (FR-020) measurable, e.g., no raw enum values like `not_qualified` or internal IDs in user-facing text? [Measurability, Spec §FR-020]
-- [ ] CHK024 Is the method for measuring SC-005 (who, which steps, start and stop points) defined? [Measurability, Spec §SC-005]
-- [ ] CHK025 Is the "independent manual calculation" in SC-002 defined so it can be reproduced? [Measurability, Spec §SC-002]
+- [x] CHK023 Is "plain language" (FR-020) measurable, e.g., no raw enum values like `not_qualified` or internal IDs in user-facing text? [Measurability, Spec §FR-020]
+- [x] CHK024 Is the method for measuring SC-005 (who, which steps, start and stop points) defined? [Measurability, Spec §SC-005]
+- [x] CHK025 Is the "independent manual calculation" in SC-002 defined so it can be reproduced? [Measurability, Spec §SC-002]
 
 ## Scenario & Edge Case Coverage
 
-- [ ] CHK026 Are requirements defined for days with zero calls in the calls-over-time view (shown as zero or omitted)? [Coverage, Spec §FR-016]
-- [ ] CHK027 Are requirements defined for an upload producing a very large number of skipped rows (how issues are presented)? [Edge Case, Gap]
-- [ ] CHK028 Are requirements defined for a partial failure mid-upload (whether earlier rows remain loaded)? [Exception Flow, Gap]
-- [ ] CHK029 Is the user-facing behavior specified when a backend service is unavailable, not only in the plan's gateway contract? [Exception Flow, Gap, contracts/gateway.md]
+- [x] CHK026 Are requirements defined for days with zero calls in the calls-over-time view (shown as zero or omitted)? [Coverage, Spec §FR-016]
+- [x] CHK027 Are requirements defined for an upload producing a very large number of skipped rows (how issues are presented)? [Edge Case, Gap]
+- [x] CHK028 Are requirements defined for a partial failure mid-upload (whether earlier rows remain loaded)? [Exception Flow, Gap]
+- [x] CHK029 Is the user-facing behavior specified when a backend service is unavailable, not only in the plan's gateway contract? [Exception Flow, Gap, contracts/gateway.md]
 
 ## API Contracts & Service Boundaries
 
-- [ ] CHK030 Is a single error response shape used consistently across ingestion, analytics and gateway contracts? [Consistency, contracts/]
-- [ ] CHK031 Is the response to an invalid version_mode or file_type value defined in the contracts? [Gap, contracts/analytics.openapi.yaml, contracts/ingestion.openapi.yaml]
-- [ ] CHK032 Are timeout expectations defined for Analytics reading from Ingestion and for gateway forwarding? [Gap, research §How Analytics reads data]
-- [ ] CHK033 Is it specified how the gateway's OpenAPI spec gets the service schemas, so generated UI types stay correct? [Clarity, contracts/gateway.md]
+- [x] CHK030 Is a single error response shape used consistently across ingestion, analytics and gateway contracts? [Consistency, contracts/]
+- [x] CHK031 Is the response to an invalid version_mode or file_type value defined in the contracts? [Gap, contracts/analytics.openapi.yaml, contracts/ingestion.openapi.yaml]
+- [x] CHK032 Are timeout expectations defined for Analytics reading from Ingestion and for gateway forwarding? [Gap, research §How Analytics reads data]
+- [x] CHK033 Is it specified how the gateway's OpenAPI spec gets the service schemas, so generated UI types stay correct? [Clarity, contracts/gateway.md]
 
 ## Marketer UX & Non-Functional
 
-- [ ] CHK034 Are display names defined for enum values (outcomes, channels) shown to marketers? [Gap, Spec §FR-020]
-- [ ] CHK035 Are display formats specified for money (currency, decimals), durations and percentages? [Gap, Spec §FR-013, §FR-015, §FR-017]
-- [ ] CHK036 Are accessibility requirements (contrast, keyboard use, chart text alternatives) intentionally excluded or missing? [Gap]
+- [x] CHK034 Are display names defined for enum values (outcomes, channels) shown to marketers? [Gap, Spec §FR-020]
+- [x] CHK035 Are display formats specified for money (currency, decimals), durations and percentages? [Gap, Spec §FR-013, §FR-015, §FR-017]
+- [x] CHK036 Are accessibility requirements (contrast, keyboard use, chart text alternatives) intentionally excluded or missing? [Gap]
 
 ## Dependencies & Assumptions
 
-- [ ] CHK037 Is the assumption that the brief's enum values match the sample data documented and checked? [Assumption, Spec §Assumptions]
-- [ ] CHK038 Is the dashboard's dependency on Ingestion being available stated as a requirement-level dependency? [Dependency, research §Service split]
+- [x] CHK037 Is the assumption that the brief's enum values match the sample data documented and checked? [Assumption, Spec §Assumptions]
+- [x] CHK038 Is the dashboard's dependency on Ingestion being available stated as a requirement-level dependency? [Dependency, research §Service split]
 
 ## Notes
 

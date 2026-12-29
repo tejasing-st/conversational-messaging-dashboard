@@ -1,0 +1,47 @@
+/**
+ * App shell: page title plus navigation between Upload, Dashboard and Call History.
+ */
+import { useState } from "react";
+import UploadPage from "./pages/UploadPage";
+import DashboardPage from "./pages/DashboardPage";
+import CallHistoryPage from "./pages/CallHistoryPage";
+
+/** The pages a marketer can switch between. */
+type PageKey = "upload" | "dashboard" | "history";
+
+const PAGES: { key: PageKey; label: string }[] = [
+  { key: "upload", label: "Upload data" },
+  { key: "dashboard", label: "Dashboard" },
+  { key: "history", label: "Call history" },
+];
+
+/**
+ * Root component. Shows the navigation bar and the selected page.
+ * @returns The app layout.
+ */
+export default function App() {
+  const [page, setPage] = useState<PageKey>("upload");
+  return (
+    <div style={{ fontFamily: "system-ui, sans-serif", maxWidth: 1100, margin: "0 auto", padding: 16 }}>
+      <h1>Inbound Call Performance</h1>
+      <nav aria-label="Main" style={{ display: "flex", gap: 8, marginBottom: 16 }}>
+        {PAGES.map((p) => (
+          <button
+            key={p.key}
+            type="button"
+            aria-current={page === p.key ? "page" : undefined}
+            onClick={() => setPage(p.key)}
+            style={{ fontWeight: page === p.key ? "bold" : "normal" }}
+          >
+            {p.label}
+          </button>
+        ))}
+      </nav>
+      <main>
+        {page === "upload" && <UploadPage />}
+        {page === "dashboard" && <DashboardPage />}
+        {page === "history" && <CallHistoryPage />}
+      </main>
+    </div>
+  );
+}

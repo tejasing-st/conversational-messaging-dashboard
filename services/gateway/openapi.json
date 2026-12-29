@@ -1,0 +1,493 @@
+{
+  "openapi": "3.1.0",
+  "info": {
+    "title": "Call Dashboard Gateway",
+    "description": "Single API for the dashboard UI; forwards to backend services.",
+    "version": "0.1.0"
+  },
+  "paths": {
+    "/api/health": {
+      "get": {
+        "tags": [
+          "health"
+        ],
+        "summary": "Health",
+        "description": "Report gateway status and whether each backend service answers.",
+        "operationId": "health_api_health_get",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "additionalProperties": true,
+                  "type": "object",
+                  "title": "Response Health Api Health Get"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/uploads/{file_type}": {
+      "post": {
+        "tags": [
+          "uploads"
+        ],
+        "summary": "Upload File",
+        "description": "Check and load one CSV file (spec FR-001 to FR-007).\n\nThe whole file is rejected with a 422 Problem if it is empty, not a CSV, or missing\nrequired columns; nothing is changed in that case. Otherwise valid rows are loaded in one\ntransaction and the summary lists the first 100 issues, with issues_total counting all.",
+        "operationId": "upload_file_uploads__file_type__post",
+        "parameters": [
+          {
+            "name": "file_type",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "$ref": "#/components/schemas/FileType"
+            }
+          },
+          {
+            "name": "mode",
+            "in": "query",
+            "required": true,
+            "schema": {
+              "$ref": "#/components/schemas/UploadMode",
+              "description": "merge adds to stored data; replace clears it"
+            },
+            "description": "merge adds to stored data; replace clears it"
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "multipart/form-data": {
+              "schema": {
+                "$ref": "#/components/schemas/Body_upload_file_uploads__file_type__post"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/UploadSummary"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "File rejected or invalid input",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          }
+        }
+      }
+    }
+  },
+  "components": {
+    "schemas": {
+      "Body_upload_file_uploads__file_type__post": {
+        "properties": {
+          "file": {
+            "type": "string",
+            "format": "binary",
+            "contentMediaType": "application/octet-stream",
+            "title": "File",
+            "description": "The CSV file"
+          }
+        },
+        "type": "object",
+        "required": [
+          "file"
+        ],
+        "title": "Body_upload_file_uploads__file_type__post"
+      },
+      "CallVersion": {
+        "properties": {
+          "call_id": {
+            "type": "string",
+            "title": "Call Id"
+          },
+          "started_at": {
+            "type": "string",
+            "title": "Started At"
+          },
+          "ended_at": {
+            "type": "string",
+            "title": "Ended At"
+          },
+          "duration_seconds": {
+            "type": "integer",
+            "minimum": 0.0,
+            "title": "Duration Seconds"
+          },
+          "caller_number_hash": {
+            "type": "string",
+            "title": "Caller Number Hash"
+          },
+          "tracking_number": {
+            "type": "string",
+            "title": "Tracking Number"
+          },
+          "campaign_id": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Campaign Id"
+          },
+          "marketing_channel": {
+            "$ref": "#/components/schemas/Channel"
+          },
+          "location_id": {
+            "type": "string",
+            "title": "Location Id"
+          },
+          "answered": {
+            "type": "boolean",
+            "title": "Answered"
+          },
+          "outcome": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/Outcome"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "revenue_usd": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Revenue Usd"
+          },
+          "agent_id": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Agent Id"
+          },
+          "updated_at": {
+            "type": "string",
+            "title": "Updated At"
+          }
+        },
+        "type": "object",
+        "required": [
+          "call_id",
+          "started_at",
+          "ended_at",
+          "duration_seconds",
+          "caller_number_hash",
+          "tracking_number",
+          "marketing_channel",
+          "location_id",
+          "answered",
+          "updated_at"
+        ],
+        "title": "CallVersion",
+        "description": "One row of calls.csv; identified by (call_id, updated_at)."
+      },
+      "Campaign": {
+        "properties": {
+          "campaign_id": {
+            "type": "string",
+            "title": "Campaign Id"
+          },
+          "name": {
+            "type": "string",
+            "title": "Name"
+          },
+          "channel": {
+            "$ref": "#/components/schemas/Channel"
+          },
+          "daily_budget_usd": {
+            "type": "number",
+            "minimum": 0.0,
+            "title": "Daily Budget Usd"
+          }
+        },
+        "type": "object",
+        "required": [
+          "campaign_id",
+          "name",
+          "channel",
+          "daily_budget_usd"
+        ],
+        "title": "Campaign",
+        "description": "One row of campaigns.csv; identified by campaign_id."
+      },
+      "Channel": {
+        "type": "string",
+        "enum": [
+          "paid_search",
+          "social",
+          "display",
+          "organic",
+          "direct",
+          "referral"
+        ],
+        "title": "Channel",
+        "description": "Allowed marketing channels (CallVersion.marketing_channel, Campaign.channel)."
+      },
+      "FileType": {
+        "type": "string",
+        "enum": [
+          "calls",
+          "campaigns",
+          "locations"
+        ],
+        "title": "FileType",
+        "description": "Kinds of CSV file that can be uploaded (Upload.file_type)."
+      },
+      "HTTPValidationError": {
+        "properties": {
+          "detail": {
+            "items": {
+              "$ref": "#/components/schemas/ValidationError"
+            },
+            "type": "array",
+            "title": "Detail"
+          }
+        },
+        "type": "object",
+        "title": "HTTPValidationError"
+      },
+      "Location": {
+        "properties": {
+          "location_id": {
+            "type": "string",
+            "title": "Location Id"
+          },
+          "name": {
+            "type": "string",
+            "title": "Name"
+          },
+          "timezone": {
+            "type": "string",
+            "title": "Timezone"
+          }
+        },
+        "type": "object",
+        "required": [
+          "location_id",
+          "name",
+          "timezone"
+        ],
+        "title": "Location",
+        "description": "One row of locations.csv; identified by location_id."
+      },
+      "Outcome": {
+        "type": "string",
+        "enum": [
+          "booked",
+          "qualified_lead",
+          "not_qualified",
+          "missed",
+          "voicemail"
+        ],
+        "title": "Outcome",
+        "description": "Allowed call outcomes (CallVersion.outcome); an empty outcome is stored as None."
+      },
+      "Problem": {
+        "properties": {
+          "message": {
+            "type": "string",
+            "title": "Message"
+          },
+          "details": {
+            "anyOf": [
+              {
+                "additionalProperties": true,
+                "type": "object"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Details"
+          }
+        },
+        "type": "object",
+        "required": [
+          "message"
+        ],
+        "title": "Problem",
+        "description": "Shared error shape for all services."
+      },
+      "Severity": {
+        "type": "string",
+        "enum": [
+          "skipped",
+          "warning"
+        ],
+        "title": "Severity",
+        "description": "Kind of upload issue (UploadIssue.severity)."
+      },
+      "UploadIssue": {
+        "properties": {
+          "row_number": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Row Number",
+            "description": "Spreadsheet line number (header is line 1); None for file-level warnings."
+          },
+          "severity": {
+            "$ref": "#/components/schemas/Severity"
+          },
+          "reason": {
+            "type": "string",
+            "title": "Reason"
+          }
+        },
+        "type": "object",
+        "required": [
+          "severity",
+          "reason"
+        ],
+        "title": "UploadIssue",
+        "description": "A skipped row or a warning attached to an upload."
+      },
+      "UploadMode": {
+        "type": "string",
+        "enum": [
+          "merge",
+          "replace"
+        ],
+        "title": "UploadMode",
+        "description": "How an upload combines with existing data (Upload.mode)."
+      },
+      "UploadSummary": {
+        "properties": {
+          "upload_id": {
+            "type": "integer",
+            "title": "Upload Id"
+          },
+          "file_type": {
+            "$ref": "#/components/schemas/FileType"
+          },
+          "mode": {
+            "$ref": "#/components/schemas/UploadMode"
+          },
+          "uploaded_at": {
+            "type": "string",
+            "title": "Uploaded At"
+          },
+          "rows_loaded": {
+            "type": "integer",
+            "title": "Rows Loaded",
+            "default": 0
+          },
+          "rows_ignored_as_repeats": {
+            "type": "integer",
+            "title": "Rows Ignored As Repeats",
+            "default": 0
+          },
+          "rows_skipped": {
+            "type": "integer",
+            "title": "Rows Skipped",
+            "default": 0
+          },
+          "warnings": {
+            "type": "integer",
+            "title": "Warnings",
+            "default": 0
+          },
+          "issues_total": {
+            "type": "integer",
+            "title": "Issues Total"
+          },
+          "issues": {
+            "items": {
+              "$ref": "#/components/schemas/UploadIssue"
+            },
+            "type": "array",
+            "title": "Issues"
+          }
+        },
+        "type": "object",
+        "required": [
+          "upload_id",
+          "file_type",
+          "mode",
+          "uploaded_at",
+          "issues_total",
+          "issues"
+        ],
+        "title": "UploadSummary",
+        "description": "Response for an upload: counts plus the first 100 issues (FR-005)."
+      },
+      "ValidationError": {
+        "properties": {
+          "loc": {
+            "items": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "integer"
+                }
+              ]
+            },
+            "type": "array",
+            "title": "Location"
+          },
+          "msg": {
+            "type": "string",
+            "title": "Message"
+          },
+          "type": {
+            "type": "string",
+            "title": "Error Type"
+          },
+          "input": {
+            "title": "Input"
+          },
+          "ctx": {
+            "type": "object",
+            "title": "Context"
+          }
+        },
+        "type": "object",
+        "required": [
+          "loc",
+          "msg",
+          "type"
+        ],
+        "title": "ValidationError"
+      }
+    }
+  }
+}

@@ -1,0 +1,6 @@
+call_id,started_at,ended_at,duration_seconds,caller_number_hash,tracking_number,campaign_id,marketing_channel,location_id,answered,outcome,revenue_usd,agent_id,updated_at
+c_1,2026-10-12T22:01:06Z,2026-10-12T22:06:20Z,314,h_a,+1-555-0111,cmp_01,paid_search,loc_01,true,booked,199.00,agt_1,2026-10-12T22:06:37Z
+c_4,2026-10-12T22:01:06Z,2026-10-12T22:06:20Z,314,h_a,+1-555-0111,cmp_01,paid_search,loc_01,true,converted,,agt_1,2026-10-12T22:06:37Z
+c_5,2026-10-12T22:01:06Z,2026-10-12T22:06:20Z,-5,h_a,+1-555-0111,cmp_01,paid_search,loc_01,true,booked,10,agt_1,2026-10-12T22:06:37Z
+c_6,not-a-date,2026-10-12T22:06:20Z,314,h_a,+1-555-0111,cmp_01,paid_search,loc_01,true,booked,10,agt_1,2026-10-12T22:06:37Z
+c_7,2026-10-12T22:06:20Z,2026-10-12T22:01:06Z,314,h_a,+1-555-0111,cmp_01,tv,loc_01,maybe,booked,10,agt_1,2026-10-12T22:06:37Z
