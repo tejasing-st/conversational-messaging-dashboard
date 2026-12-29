@@ -7,6 +7,7 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 
 import App from "../src/App";
 import AskPage from "../src/pages/AskPage";
+import { MAX_QUICK, QUESTION_GROUPS, QUICK_QUESTIONS } from "../src/askQuestions";
 import { json } from "./SpendPage.test";
 
 const UNAVAILABLE = "The dashboard can't reach the data right now. Please try again in a minute.";
@@ -192,7 +193,7 @@ describe("Ask a question page", () => {
     render(<AskPage />);
     await ask("delete the Social Ads campaign");
     expect(await screen.findByText("I can't answer that yet. I can only read figures.")).toBeInTheDocument();
-    expect(screen.getByText("Example two?")).toBeInTheDocument();
+    expect(within(screen.getByRole("region", { name: "AI reading" })).getByText("Example two?")).toBeInTheDocument();
     expect(screen.queryByRole("table", { name: "Answer" })).toBeNull();
   });
 
@@ -310,5 +311,78 @@ describe("Ask a question page", () => {
     await userEvent.selectOptions(screen.getByLabelText("Channel"), "social");
     const after = JSON.parse((mock.mock.calls.at(-1)?.[1] as RequestInit).body as string);
     expect(after.filters.channels).toEqual(["social"]);
+  });
+});
+
+describe("Ask page ready-made questions", () => {
+  /**
+   * The question body of each AI question request.
+   * @param mock - The fetch mock.
+   * @returns The questions sent, in order.
+   */
+  function sentQuestions(mock: ReturnType<typeof routes>) {
+    return mock.mock.calls
+      .filter(([url, init]) => (init as RequestInit | undefined)?.method === "POST" && new URL(url as string).pathname === "/api/ai/questions")
+      .map(([, init]) => JSON.parse((init as RequestInit).body as string).question as string);
+  }
+
+  it("shows the service examples, then extra questions, as one-click buttons", async () => {
+    vi.stubGlobal("fetch", routes(base()));
+    render(<AskPage />);
+    const group = await screen.findByRole("group", { name: "Sample questions" });
+    const labels = within(group).getAllByRole("button").map((b) => b.textContent);
+    expect(labels).toEqual([...OPTIONS.examples, ...QUICK_QUESTIONS].slice(0, MAX_QUICK));
+  });
+
+  it("a sample button fills the box and asks it straight away", async () => {
+    const mock = routes(base());
+    vi.stubGlobal("fetch", mock);
+    render(<AskPage />);
+    const group = await screen.findByRole("group", { name: "Sample questions" });
+    await userEvent.click(within(group).getByRole("button", { name: "Example two?" }));
+    expect(screen.getByLabelText("Your question")).toHaveValue("Example two?");
+    expect(await screen.findByRole("table", { name: "Answer" })).toBeInTheDocument();
+    expect(sentQuestions(mock)).toEqual(["Example two?"]);
+  });
+
+  it("lists every ready-made question by topic, and picking one asks it", async () => {
+    const mock = routes(base());
+    vi.stubGlobal("fetch", mock);
+    render(<AskPage />);
+    const browse = await screen.findByLabelText("Browse questions");
+    const groups = within(browse).getAllByRole("group").map((g) => g.getAttribute("label"));
+    expect(groups).toEqual(QUESTION_GROUPS.map((g) => g.topic));
+    const total = QUESTION_GROUPS.reduce((n, g) => n + g.questions.length, 0);
+    expect(within(browse).getAllByRole("option")).toHaveLength(total + 1);
+    const pick = QUESTION_GROUPS[3].questions[1];
+    await userEvent.selectOptions(browse, pick);
+    expect(screen.getByLabelText("Your question")).toHaveValue(pick);
+    expect(await screen.findByRole("table", { name: "Answer" })).toBeInTheDocument();
+    expect(sentQuestions(mock)).toEqual([pick]);
+    expect(browse).toHaveValue("");
+  });
+
+  it("ready-made questions are off with no key", async () => {
+    vi.stubGlobal("fetch", routes(base({ "GET /api/ai/status": () => json(200, status({ ai_enabled: false })) })));
+    render(<AskPage />);
+    const group = await screen.findByRole("group", { name: "Sample questions" });
+    for (const b of within(group).getAllByRole("button")) expect(b).toBeDisabled();
+    expect(screen.getByLabelText("Browse questions")).toBeDisabled();
+  });
+
+  it("ready-made questions wait while a question is being answered", async () => {
+    vi.stubGlobal("fetch", routes(base({ "POST /api/ai/questions": () => new Promise<Response>(() => {}) as never })));
+    render(<AskPage />);
+    const group = await screen.findByRole("group", { name: "Sample questions" });
+    await userEvent.click(within(group).getAllByRole("button")[0]);
+    expect(await screen.findByText("Reading your question…")).toBeInTheDocument();
+    expect(within(group).getAllByRole("button")[1]).toBeDisabled();
+    expect(screen.getByLabelText("Browse questions")).toBeDisabled();
+  });
+
+  it("every ready-made question is unique and fits the question box", () => {
+    const all = QUESTION_GROUPS.flatMap((g) => g.questions);
+    expect(new Set(all).size).toBe(all.length);
+    for (const q of [...all, ...QUICK_QUESTIONS]) expect(q.length).toBeLessThanOrEqual(500);
   });
 });

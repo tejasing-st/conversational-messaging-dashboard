@@ -12,6 +12,16 @@ they are not git tags.
 
 ## [Unreleased]
 
+### Added
+
+- Ask a question: one-click sample-question buttons under the question box (the service's
+  examples first, then a few more, up to 6) and a "Browse questions" dropdown with 42
+  ready-made questions grouped by topic (calls and answering, bookings and leads, revenue,
+  spend and return, agents, call quality, trends). Picking either fills the box and asks it
+  straight away. Both are off with no key or at the cap, and wait while a question is being
+  answered. Every ready-made question was asked against the sample data and all 42 were
+  answered with the expected reading ($0.31). The plain "For example:" line is replaced.
+
 ### Changed
 
 - AI takeaways: the "AI takeaways" button in the page header now opens the panel and writes

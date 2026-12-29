@@ -169,3 +169,15 @@ button.side-panel-close { border: none; background: none; font-size: 22px; line-
 @media (min-width: 1100px) {
   body.side-panel-open .app-main { margin-right: 400px; }
 }
+
+/* Ask a question: one-click sample questions and the "Browse questions" dropdown. */
+.question-picker { display: flex; flex-direction: column; gap: 10px; margin-bottom: 16px; }
+.question-chips { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
+.question-chips-label { color: var(--soft); font-size: 13px; }
+button.question-chip {
+  border: 1px solid var(--line); background: var(--panel); color: var(--ink);
+  border-radius: 999px; padding: 4px 12px; font-size: 13px; font-weight: 500;
+}
+button.question-chip:hover:not(:disabled) { border-color: var(--lead); color: var(--lead); background: var(--lead-soft); }
+.question-browse { display: flex; align-items: center; gap: 8px; font-size: 13px; color: var(--soft); }
+.question-browse select { min-width: 320px; }

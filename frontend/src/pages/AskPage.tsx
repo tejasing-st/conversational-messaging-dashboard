@@ -4,7 +4,8 @@
  * The marketer types a question; the AI service reads it into a structured question and
  * Analytics computes the answer. The reading panel shows what was asked as dropdowns, and
  * changing a dropdown asks Analytics directly through `/api/query`, with no AI call. Every
- * number comes from the gateway; the page only formats it.
+ * number comes from the gateway; the page only formats it. Sample-question buttons and the
+ * "Browse questions" dropdown fill the question box and ask it straight away.
  */
 import { useCallback, useEffect, useRef, useState } from "react";
 import { Bar, BarChart, CartesianGrid, Tooltip, XAxis, YAxis } from "recharts";
@@ -16,6 +17,7 @@ import ConfidenceBadge, { CONFIDENCE_EXPLANATION } from "../components/Confidenc
 import PageStates from "../components/PageStates";
 import VersionToggle, { type VersionMode } from "../components/VersionToggle";
 import PageHeader from "../components/PageHeader";
+import { QUESTION_GROUPS, quickQuestions } from "../askQuestions";
 import { formatByKind, formatCount, formatMoney } from "../format";
 
 type QueryOptions = components["schemas"]["QueryOptions"];
@@ -165,6 +167,11 @@ export default function AskPage() {
 
   const blocked = !status.ai_enabled ? QUESTIONS_OFF : status.cap_reached ? CAP_MESSAGE : null;
   const text = question.trim();
+  /** Put a ready-made question in the box and ask it. */
+  const askPreset = (preset: string) => {
+    setQuestion(preset);
+    askAi(preset, mode);
+  };
   return (
     <div>
       <PageHeader title="Ask a question">
@@ -176,7 +183,11 @@ export default function AskPage() {
         onAsk={() => askAi(text, mode)}
         disabled={blocked !== null}
         canAsk={blocked === null && text.length > 0 && busy === ""}
-        examples={options.examples}
+      />
+      <QuestionPicker
+        quick={quickQuestions(options.examples)}
+        onPick={askPreset}
+        disabled={blocked !== null || busy !== ""}
       />
       {blocked && <p role="status" style={{ background: "#fef3c7", padding: 8, borderRadius: 4 }}>{blocked}</p>}
       <ReadingPanel options={options} panel={panel} onChange={change} />
@@ -196,19 +207,18 @@ interface QuestionBoxProps {
   onAsk: () => void;
   disabled: boolean;
   canAsk: boolean;
-  examples: string[];
 }
 
 /**
- * Text box (1–500 characters) with a counter, the Ask button, and example questions.
+ * Text box (1–500 characters) with a counter and the Ask button.
  * @param props - Value, handlers and state.
  * @returns The form.
  */
-function QuestionBox({ value, onChange, onAsk, disabled, canAsk, examples }: QuestionBoxProps) {
+function QuestionBox({ value, onChange, onAsk, disabled, canAsk }: QuestionBoxProps) {
   return (
     <form
       onSubmit={(event) => { event.preventDefault(); if (canAsk) onAsk(); }}
-      style={{ marginBottom: 16 }}
+      style={{ marginBottom: 12 }}
     >
       <label htmlFor="ask-question" style={{ display: "block", fontWeight: 600 }}>Your question</label>
       <textarea
@@ -224,10 +234,53 @@ function QuestionBox({ value, onChange, onAsk, disabled, canAsk, examples }: Que
         <span style={{ color: "#555", fontSize: 12 }}>{`${value.length} / ${MAX_QUESTION}`}</span>
         <button type="submit" className="primary" disabled={!canAsk}>Ask</button>
       </div>
-      {examples.length > 0 && (
-        <p style={{ color: "#555", fontSize: 13 }}>For example: {examples.join(" · ")}</p>
-      )}
     </form>
+  );
+}
+
+/** Props for the ready-made questions. */
+interface QuestionPickerProps {
+  /** Questions shown as one-click buttons. */
+  quick: string[];
+  /** Called with the picked question; the page fills the box and asks it. */
+  onPick: (question: string) => void;
+  /** True while questions are off, at the cap, or a question is being answered. */
+  disabled: boolean;
+}
+
+/**
+ * One-click sample questions and a "Browse questions" dropdown of every ready-made question,
+ * grouped by topic. Picking either asks the question straight away.
+ * @param props - The quick questions, pick handler and disabled state.
+ * @returns The picker.
+ */
+function QuestionPicker({ quick, onPick, disabled }: QuestionPickerProps) {
+  return (
+    <div className="question-picker">
+      <div role="group" aria-label="Sample questions" className="question-chips">
+        <span className="question-chips-label">Try:</span>
+        {quick.map((q) => (
+          <button key={q} type="button" className="question-chip" disabled={disabled} onClick={() => onPick(q)}>
+            {q}
+          </button>
+        ))}
+      </div>
+      <label className="question-browse">
+        <span>Browse questions</span>
+        <select
+          value=""
+          disabled={disabled}
+          onChange={(event) => { if (event.target.value) onPick(event.target.value); }}
+        >
+          <option value="">Pick a question to ask…</option>
+          {QUESTION_GROUPS.map((g) => (
+            <optgroup key={g.topic} label={g.topic}>
+              {g.questions.map((q) => <option key={q} value={q}>{q}</option>)}
+            </optgroup>
+          ))}
+        </select>
+      </label>
+    </div>
   );
 }
 
