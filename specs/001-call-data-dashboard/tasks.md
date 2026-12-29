@@ -145,16 +145,16 @@ every Python module, class and function; TSDoc on every TypeScript function and 
 
 ### Tests for User Story 3 ⚠️
 
-- [ ] T055 [P] [US3] Write failing unit tests that every metric uses all CallVersion rows when version_mode is `all`, and an independent-calculation test over sample-data/*.csv for all mode using separate test code that imports nothing from the analytics package (SC-002, SC-003), in services/analytics/tests/unit/test_metrics_all_versions.py
-- [ ] T056 [P] [US3] Write failing contract test for GET `/metrics/summary?version_mode=all` and for rejecting an invalid version_mode in services/analytics/tests/contract/test_metrics_version_mode.py
-- [ ] T057 [P] [US3] Write failing Vitest tests for the version toggle (dashboard opens in "latest version" mode; caption "All versions counts every update of a call, so one call can be counted more than once." shown next to the toggle; switching refetches with the chosen mode; active mode label always visible) in frontend/tests/VersionToggle.test.tsx
+- [X] T055 [P] [US3] Write failing unit tests that every metric uses all CallVersion rows when version_mode is `all`, and an independent-calculation test over sample-data/*.csv for all mode using separate test code that imports nothing from the analytics package (SC-002, SC-003), in services/analytics/tests/unit/test_metrics_all_versions.py
+- [X] T056 [P] [US3] Write failing contract test for GET `/metrics/summary?version_mode=all` and for rejecting an invalid version_mode in services/analytics/tests/contract/test_metrics_version_mode.py
+- [X] T057 [P] [US3] Write failing Vitest tests for the version toggle (dashboard opens in "latest version" mode; caption "All versions counts every update of a call, so one call can be counted more than once." shown next to the toggle; switching refetches with the chosen mode; active mode label always visible) in frontend/tests/VersionToggle.test.tsx
 
 ### Implementation for User Story 3
 
-- [ ] T058 [US3] Implement `all` version mode across all metrics in services/analytics/src/analytics/metrics.py (depends on T055, T049)
-- [ ] T059 [US3] Accept and validate version_mode in services/analytics/src/analytics/api.py (depends on T056, T051)
-- [ ] T060 [US3] Update services/analytics/README.md for version_mode, run `make openapi` and `make typegen`, and commit the generated files (depends on T059, T023)
-- [ ] T061 [US3] Build the version toggle component (default "latest version", with the FR-018 caption) and wire it into the Dashboard page in frontend/src/components/VersionToggle.tsx and frontend/src/pages/DashboardPage.tsx (depends on T057, T054, T060)
+- [X] T058 [US3] Implement `all` version mode across all metrics in services/analytics/src/analytics/metrics.py (depends on T055, T049)
+- [X] T059 [US3] Accept and validate version_mode in services/analytics/src/analytics/api.py (depends on T056, T051)
+- [X] T060 [US3] Update services/analytics/README.md for version_mode, run `make openapi` and `make typegen`, and commit the generated files (depends on T059, T023)
+- [X] T061 [US3] Build the version toggle component (default "latest version", with the FR-018 caption) and wire it into the Dashboard page in frontend/src/components/VersionToggle.tsx and frontend/src/pages/DashboardPage.tsx (depends on T057, T054, T060)
 
 **Checkpoint**: User Stories 1–3 work independently, with READMEs and OpenAPI specs updated (constitution Development Workflow gate)
 

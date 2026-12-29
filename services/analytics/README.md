@@ -35,12 +35,18 @@ None. Analytics is stateless.
 | Method | Path      | Purpose        |
 |--------|-----------|----------------|
 | GET    | `/health` | Liveness check |
-| GET    | `/metrics/summary?version_mode=latest` | Core dashboard metrics (`MetricsSummary`) |
+| GET    | `/metrics/summary?version_mode=latest\|all` | Core dashboard metrics (`MetricsSummary`) |
 
 ### Metric definitions
 
-`latest` counts only the latest version of each call (the version with the greatest
-`updated_at`). `all` counts every version and is wired up in user story 3.
+`version_mode` is required:
+
+- `latest` counts only the latest version of each call (the version with the greatest
+  `updated_at`). The dashboard opens in this mode.
+- `all` counts every stored version, so a call updated twice counts twice.
+
+Any other value (or a missing one) gives a `422` Problem naming `version_mode`. With the sample
+data, `latest` gives 5,000 calls and `all` gives 5,411.
 
 | Metric | Definition |
 |--------|------------|

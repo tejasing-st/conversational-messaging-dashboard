@@ -1,15 +1,17 @@
 /**
  * Dashboard page (spec US2, FR-012 to FR-017a, FR-020 to FR-022).
  *
- * Shows the metrics the gateway returns for the latest version of each call. Every rate,
- * share and average carries a caption naming its denominator. The page calculates nothing:
- * it only formats and draws the numbers it receives.
+ * Shows the metrics the gateway returns for the chosen version mode (latest version of each
+ * call by default, or all versions; FR-018). Every rate, share and average carries a caption
+ * naming its denominator. The page calculates nothing: it only formats and draws the numbers
+ * it receives.
  */
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { Bar, BarChart, CartesianGrid, Tooltip, XAxis, YAxis } from "recharts";
 
 import { ApiError, apiGet } from "../api/client";
 import type { components } from "../api/types";
+import VersionToggle, { VERSION_MODE_LABELS, type VersionMode } from "../components/VersionToggle";
 import { formatCount, formatDate, formatDuration, formatMoney, formatPercent } from "../format";
 
 type MetricsSummary = components["schemas"]["MetricsSummary"];
@@ -26,35 +28,47 @@ const BAR_COLOR = "#3b6fb6";
  * @returns The page.
  */
 export default function DashboardPage() {
+  const [mode, setMode] = useState<VersionMode>("latest");
   const [summary, setSummary] = useState<MetricsSummary | null>(null);
   const [error, setError] = useState<ApiError | null>(null);
   const [loading, setLoading] = useState(true);
+  // Counts requests so an older answer that arrives late cannot overwrite a newer one.
+  const latestRequest = useRef(0);
 
-  const load = useCallback(async () => {
+  const load = useCallback(async (versionMode: VersionMode) => {
+    const request = ++latestRequest.current;
     setLoading(true);
     setError(null);
+    setSummary(null);
     try {
-      setSummary(await apiGet<MetricsSummary>("/api/metrics/summary?version_mode=latest"));
+      const result = await apiGet<MetricsSummary>(
+        `/api/metrics/summary?version_mode=${versionMode}`,
+      );
+      if (request === latestRequest.current) setSummary(result);
     } catch (caught) {
-      setError(caught instanceof ApiError ? caught : new ApiError(0, String(caught)));
+      if (request === latestRequest.current) {
+        setError(caught instanceof ApiError ? caught : new ApiError(0, String(caught)));
+      }
     } finally {
-      setLoading(false);
+      if (request === latestRequest.current) setLoading(false);
     }
   }, []);
 
   useEffect(() => {
-    void load();
-  }, [load]);
+    void load(mode);
+  }, [load, mode]);
 
   return (
     <div>
       <h2>Dashboard</h2>
+      <VersionToggle value={mode} onChange={setMode} />
+      <p style={{ fontWeight: 600 }}>Showing: {VERSION_MODE_LABELS[mode].toLowerCase()}</p>
       {loading && <p>Loading…</p>}
       {error && (
         <div role="alert" style={{ color: "#a40000" }}>
           <p>{error.message}</p>
           {error.isUnavailable && (
-            <button type="button" onClick={() => void load()}>
+            <button type="button" onClick={() => void load(mode)}>
               Try again
             </button>
           )}
@@ -76,7 +90,6 @@ export default function DashboardPage() {
 function DashboardBody({ summary }: { summary: MetricsSummary }) {
   return (
     <>
-      <p style={{ color: "#555" }}>Counting the latest version of each call.</p>
       <div
         style={{
           display: "grid",
