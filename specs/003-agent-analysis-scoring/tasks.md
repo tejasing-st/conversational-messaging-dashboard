@@ -194,7 +194,7 @@ by hand and check badge and reason; Dashboard and Spend numbers identical to bef
 - [X] T065 Run `make openapi` and `make typegen` and confirm no diff
 - [X] T066 Audit docstrings/TSDoc on all new and changed files; review all new labels, notes and reasons for plain language
 - [X] T067 Check no secret is in the diff (`git diff` / `git grep` for the key prefix) and that `.env` is still ignored
-- [ ] T068 Run every scenario in specs/003-agent-analysis-scoring/quickstart.md, fill in its expected sample figures from the reference check, and record results there (scenario 16 needs a person: leave open and note it). Status 2026-12-29: scenarios 1–7 and 10–15 pass; 8–9 (paid AI judge run) wait for the owner's go-ahead; 16 needs a person
+- [ ] T068 Run every scenario in specs/003-agent-analysis-scoring/quickstart.md, fill in its expected sample figures from the reference check, and record results there (scenario 16 needs a person: leave open and note it). Status 2026-12-29: scenarios 1–15 pass (judge run: 100 scored, $0.3343, 65% agreement); 16 needs a person
 
 ---
 

@@ -98,7 +98,9 @@ Spec: [specs/003-agent-analysis-scoring](specs/003-agent-analysis-scoring/spec.m
   - AI service README; all other READMEs updated.
   - Performance test: each view computes in under 0.5 s.
   - Docstring audit and secret check.
-  - Quickstart results recorded.
+  - Quickstart results recorded. The first AI judge run scored all 100 sample calls in 25 s
+    for $0.3343, with 65% agreement with the rules. A repeat run cost $0.00 because results
+    are cached.
 
 ### Open
 

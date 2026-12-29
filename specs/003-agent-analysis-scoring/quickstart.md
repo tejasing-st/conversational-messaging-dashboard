@@ -58,13 +58,13 @@ issues).
 | 5 | Pass | 8 steps. Booking rate with / without each step: Identify need 28.4% / 87.7%, Qualify 38.6% / 10.5%, Quote price 46.9% / 20.0%, Handle objection 31.5% / 30.1%, Confirm details 100% / 0%, Offer booking 69.2% / 0%. Greeting and Wrap-up are in every call, so "without" is "—" |
 | 6 | Pass | All agents: Good 1,425 (36.1%), OK 1,785 (45.2%), Poor 735 (18.6%), no conversation 0, Not answered 1,055. Human: 1,182 / 1,497 / 608. AI: 243 / 288 / 127. Rules text shown |
 | 7 | Pass | With no key, the bands are unchanged and the AI section says "AI scoring is off. Add a Claude key to turn it on." `POST /api/ai/judge-runs` answers 409 with the same message |
-| 8 | Open | Paid AI judge run. Not run yet: it waits for the owner's go-ahead |
-| 9 | Open | Depends on scenario 8 |
+| 8 | Pass | 100 calls scored in 25 s, none failed. Run cost $0.3343 (claude-sonnet-5-6), "AI judge spend: $0.33 of $15". Agreement 65% (65 of 100 calls the judge scored, High). 35 disagreements: rule OK / judge Poor 16, rule Good / judge OK 16, rule OK / judge Good 3. The judge mostly marks calls down when booking or contact details were not really confirmed |
+| 9 | Pass | Second run: 0 scored, 100 skipped as cached, run cost $0.00, answered in 0.25 s; Scoring reload 0.35 s with the same results |
 | 10 | Pass | Row 2 skipped ("…steps that are not allowed: dance…"), row 3 skipped ("Objection raised … must be true or false (found 'maybe')"), row 4 loaded with a warning ("Call ID 'c_999999' is not in the loaded calls…") |
 | 11 | Pass | Every Dashboard rate and share has a badge (answer rate "High: based on 5000 calls"; average booking value "High: based on 1204 calls"). All 137 non-dash Spend figures have badges (all High on the sample). Values unchanged: `test_summary_confidence.py` compares summary and spend responses with and without conversations and agents files |
 | 12 | Pass | High on the sample (≥ 100 calls, 478 of 5,000 = 9.6% empty). Medium "based on N calls" for agents with 96–99 calls. Low levels are covered by `test_confidence.py` |
 | 13 | Pass | With the AI service stopped, Scoring still answers 200 with the same bands; the AI section says "The AI judge can't be reached right now. The rule bands above still work. Please try again in a minute." `/api/ai/status` answers 502 naming AI. The "Try again" button is covered by `ScoringPage.test.tsx` |
-| 14 | Pass | `GET /ai/cost-log` lists 132 rewrite entries (model, purpose, tokens, cost, call_id). The key appears nowhere in the run log, the responses, the repository or the diff |
+| 14 | Pass | `GET /ai/cost-log` lists 132 rewrite entries and, after scenario 8, 100 judge entries (model, purpose, tokens, cost, call_id). The key appears nowhere in the run log, the responses, the repository or the diff |
 | 15 | Pass | Gateway response times: agents 0.30 s, paths 0.25–0.30 s, scoring 0.42 s. Calculation alone ≤ 0.02 s (`test_agent_views_performance.py`). The UI drawing time was not measured in a browser |
 | 16 | Open | Needs a person (SC-207) |
 
