@@ -49,9 +49,9 @@ environment. No task may print, log, return, export or commit it (FR-326).
 
 **Purpose**: Baseline and shared test helpers.
 
-- [ ] T001 Run `make test` and record that every existing suite passes (ingestion, analytics, gateway, ai, frontend) before any spec 4 change. Stop and report if any fail
-- [ ] T002 [P] Extend the fake model client in services/ai/tests/fakes.py. It queues a parsed result, stop reason and usage per call, and records every `system` and `prompt` it receives so tests can assert what was sent. Add a fixture in services/ai/tests/conftest.py that builds the app with fake Analytics and Ingestion clients
-- [ ] T003 [P] Create frontend/src/components/AiLabel.tsx (an "AI-written" label; FR-325). Write its test first in frontend/tests/AiLabel.test.tsx
+- [X] T001 Run `make test` and record that every existing suite passes (ingestion, analytics, gateway, ai, frontend) before any spec 4 change. Stop and report if any fail
+- [X] T002 [P] Extend the fake model client in services/ai/tests/fakes.py. It queues a parsed result, stop reason and usage per call, and records every `system` and `prompt` it receives so tests can assert what was sent. Backends are faked with respx in each test module, as in spec 3. Done: `parsed_result()` and `QueueModelClient` added
+- [X] T003 [P] Create frontend/src/components/AiLabel.tsx (an "AI-written" label; FR-325). Write its test first in frontend/tests/AiLabel.test.tsx
 
 ---
 

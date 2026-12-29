@@ -45,3 +45,30 @@ def failure(stop_reason: str, input_tokens: int = 1000, output_tokens: int = 0) 
                        usage=[ModelUsage(model=FAKE_MODEL, input_tokens=input_tokens,
                                          output_tokens=output_tokens)],
                        model=FAKE_MODEL)
+
+
+def parsed_result(parsed: Any, input_tokens: int = 1000, output_tokens: int = 200,
+                  model: str = FAKE_MODEL) -> ModelResult:
+    """A successful structured-output result carrying any parsed model (spec 4 features)."""
+    return ModelResult(parsed=parsed, stop_reason="end_turn",
+                       usage=[ModelUsage(model=model, input_tokens=input_tokens,
+                                         output_tokens=output_tokens)],
+                       model=model)
+
+
+class QueueModelClient(FakeModelClient):
+    """Returns queued results in order, recording each request (spec 4 tests)."""
+
+    def __init__(self, results: list[ModelResult] | None = None) -> None:
+        """Create the fake with results to return, one per call."""
+        super().__init__()
+        self.results = list(results or [])
+
+    async def parse(self, *, system: str, prompt: str, output_model: type, max_tokens: int,
+                    ) -> ModelResult:
+        """Record the request and return the next queued result."""
+        self.requests.append({"system": system, "prompt": prompt, "output_model": output_model,
+                              "max_tokens": max_tokens})
+        if not self.results:
+            raise AssertionError("QueueModelClient called more times than results were queued")
+        return self.results.pop(0)
