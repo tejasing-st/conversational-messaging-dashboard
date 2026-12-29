@@ -5,7 +5,7 @@ computed from Ingestion data per request.
 
 | Method | Path | Returns / behaviour |
 |--------|------|---------------------|
-| GET | `/query/options` | `QueryOptions`: allowed metrics, groupings, known campaigns, channels, locations and agents, agent types, outcomes, data date range and 3 example questions. Works with no data (empty lists, `data_range` null) |
+| GET | `/query/options` | `QueryOptions`: allowed metrics, groupings, known campaigns, channels, locations and agents, agent types, outcomes, data date range, 3 example questions, and the Ask page's ready-made questions (`quick_questions`, up to 6, examples first; `question_groups`, 7 topics, 42 questions; FR-306a). Works with no data (empty lists, `data_range` null) |
 | POST | `/query` | Body `StructuredQuestion`; returns `QueryAnswer`. 422 `Problem` naming the field for an unknown metric, grouping, filter key or a `limit` out of 1–50. No matching calls returns 200 with `has_rows: false` and `empty_message` naming the data's date range |
 | GET | `/calls/{call_id}/history` | Unchanged, plus `has_conversation: bool` |
 

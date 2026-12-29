@@ -68,7 +68,7 @@ describe("CallHistoryPage", () => {
   });
 
   it("asks the gateway for the trimmed, encoded call ID", async () => {
-    const fetchMock = vi.fn().mockResolvedValue(json(200, HISTORY));
+    const fetchMock = vi.fn().mockImplementation(() => Promise.resolve(json(200, HISTORY)));
     vi.stubGlobal("fetch", fetchMock);
     const user = userEvent.setup();
     render(<CallHistoryPage />);
@@ -78,7 +78,7 @@ describe("CallHistoryPage", () => {
   });
 
   it("encodes special characters in the ID", async () => {
-    const fetchMock = vi.fn().mockResolvedValue(json(200, { call_id: "a/b", versions: [] }));
+    const fetchMock = vi.fn().mockImplementation(() => Promise.resolve(json(200, { call_id: "a/b", versions: [] })));
     vi.stubGlobal("fetch", fetchMock);
     const user = userEvent.setup();
     render(<CallHistoryPage />);
@@ -95,7 +95,7 @@ describe("CallHistoryPage", () => {
   });
 
   it("lists versions in order with their update time", async () => {
-    vi.stubGlobal("fetch", vi.fn().mockResolvedValue(json(200, HISTORY)));
+    vi.stubGlobal("fetch", vi.fn().mockImplementation(() => Promise.resolve(json(200, HISTORY))));
     const user = userEvent.setup();
     render(<CallHistoryPage />);
     await search(user, "c_000113");
@@ -107,7 +107,7 @@ describe("CallHistoryPage", () => {
   });
 
   it("highlights only the changed fields", async () => {
-    vi.stubGlobal("fetch", vi.fn().mockResolvedValue(json(200, HISTORY)));
+    vi.stubGlobal("fetch", vi.fn().mockImplementation(() => Promise.resolve(json(200, HISTORY))));
     const user = userEvent.setup();
     render(<CallHistoryPage />);
     await search(user, "c_000113");
@@ -128,7 +128,7 @@ describe("CallHistoryPage", () => {
 
   it("shows the plain not-found message without Try again", async () => {
     const problem = { message: "No call found with ID 'c_404'. Check the ID and try again.", details: null };
-    vi.stubGlobal("fetch", vi.fn().mockResolvedValue(json(404, problem)));
+    vi.stubGlobal("fetch", vi.fn().mockImplementation(() => Promise.resolve(json(404, problem))));
     const user = userEvent.setup();
     render(<CallHistoryPage />);
     await search(user, "c_404");
@@ -152,6 +152,14 @@ describe("CallHistoryPage", () => {
   });
 });
 
+/**
+ * Let pending promises and re-renders finish.
+ * @returns Nothing; resolves after a short wait.
+ */
+async function waitForSettled() {
+  await new Promise((resolve) => setTimeout(resolve, 20));
+}
+
 describe("CallHistoryPage AI summary (spec 4 T056)", () => {
   const OFF = "AI summaries are off. Add a Claude key to turn them on.";
   const CAP = "AI spend has reached the $250 cap. Nothing else will be sent.";
@@ -167,10 +175,18 @@ describe("CallHistoryPage AI summary (spec 4 T056)", () => {
    * @param opts - History flag, status overrides and summary responses in order.
    * @returns The mock.
    */
-  function mockFetch(opts: { conversation?: boolean; status?: Record<string, unknown>; summaries?: (() => Response)[] } = {}) {
+  function mockFetch(opts: {
+    conversation?: boolean; status?: Record<string, unknown>; summaries?: (() => Response)[];
+    statusFailures?: number;
+  } = {}) {
     const summaries = [...(opts.summaries ?? [])];
+    let statusFailures = opts.statusFailures ?? 0;
     return vi.fn((url: string) => {
       if (url.endsWith("/api/ai/status")) {
+        if (statusFailures > 0) {
+          statusFailures -= 1;
+          return Promise.resolve(json(502, { message: UNAVAILABLE, details: { service: "AI" } }));
+        }
         return Promise.resolve(json(200, { ai_enabled: true, cap_reached: false, limit_reached: false, ...opts.status }));
       }
       if (url.endsWith("/api/ai/call-summaries")) {
@@ -232,6 +248,41 @@ describe("CallHistoryPage AI summary (spec 4 T056)", () => {
     render(<CallHistoryPage />);
     await search(user, "c_000113");
     expect(await screen.findByText(CAP)).toBeInTheDocument();
+  });
+
+  it("at the cap loads and shows the saved summary under the cap message", async () => {
+    vi.stubGlobal("fetch", mockFetch({ status: { cap_reached: true },
+      summaries: [() => json(200, { ...SUMMARY, cached: true, cost_usd: 0 })] }));
+    const user = userEvent.setup();
+    render(<CallHistoryPage />);
+    await search(user, "c_000113");
+    expect(await screen.findByText(SUMMARY.summary)).toBeInTheDocument();
+    expect(screen.getByText(CAP)).toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: "Summarise this call" })).toBeNull();
+  });
+
+  it("at the cap with no saved summary shows only the cap message", async () => {
+    vi.stubGlobal("fetch", mockFetch({ status: { cap_reached: true },
+      summaries: [() => json(409, { message: CAP, details: null })] }));
+    const user = userEvent.setup();
+    render(<CallHistoryPage />);
+    await search(user, "c_000113");
+    const panel = await screen.findByRole("region", { name: "AI summary" });
+    expect(await within(panel).findByText(CAP)).toBeInTheDocument();
+    await waitForSettled();
+    expect(within(panel).queryByRole("alert")).toBeNull();
+    expect(within(panel).getAllByText(CAP)).toHaveLength(1);
+  });
+
+  it("shows can't reach with Try again when the AI status can't be loaded", async () => {
+    vi.stubGlobal("fetch", mockFetch({ statusFailures: 1 }));
+    const user = userEvent.setup();
+    render(<CallHistoryPage />);
+    await search(user, "c_000113");
+    const panel = await screen.findByRole("region", { name: "AI summary" });
+    expect(await within(panel).findByText(UNAVAILABLE)).toBeInTheDocument();
+    await user.click(within(panel).getByRole("button", { name: "Try again" }));
+    expect(await within(panel).findByRole("button", { name: "Summarise this call" })).toBeEnabled();
   });
 
   it("shows can't reach with Try again", async () => {

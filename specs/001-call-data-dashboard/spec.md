@@ -39,6 +39,16 @@ messy data, F3 core call-performance dashboard."
   gateway spec merged from service specs; calls by campaign (FR-017a); Replace drops → "Unknown
   campaign"; SC-005 timed walkthrough; SC-002 independent test code.
 
+### Session 2026-12-29 (convergence)
+
+- Q: The version switch was made compact (short labels, caption behind an info mark); keep it or
+  restore the visible caption? → A: Keep the compact switch and record it in FR-018.
+- Q: Upload messages name the column ("Duration (column duration_seconds)") and repeated IDs
+  quote the ID; remove them or record them? → A: Record them as exceptions in FR-020.
+- Q: Call history shows the raw agent ID; how should the Agent field read? → A: The agent's name
+  from the agents file, falling back to the agent ID when no agents file is loaded or the agent
+  has no name.
+
 ## User Scenarios & Testing *(mandatory)*
 
 The user is a marketer at a home-services brand (technical skill roughly 3-4 out of 10). They can
@@ -242,15 +252,23 @@ shown, with the outcome changing from empty to qualified_lead.
   campaign" and "Unknown campaign" groups.
 - **FR-018**: Marketer MUST be able to switch all dashboard numbers between "latest version of
   each call" and "all versions", with the active choice always visible. The dashboard opens in
-  "latest version of each call" mode. A caption next to the toggle MUST read: "All versions counts
-  every update of a call, so one call can be counted more than once."
+  "latest version of each call" mode. The switch sits in the page header under the label "Count
+  calls by" and shows the short labels "Latest" and "All versions"; the full names ("Latest
+  version of each call", "All versions") are the choices' accessible names. The caption "All
+  versions counts every update of a call, so one call can be counted more than once." MUST be
+  available next to the switch: shown on hover of the "i" mark beside it and read by screen
+  readers as the switch's description (owner decision 2026-12-29).
 - **FR-019**: Marketer MUST be able to open a call by typing its call ID and see all its versions
   in update-time order, with changed fields highlighted. A field counts as changed when its stored
   value differs from the previous version; it is shown with its display name.
 - **FR-020**: All labels and messages MUST use plain language suitable for a non-technical
   marketer. UI text MUST NOT show raw codes or field names (e.g., `not_qualified`,
   `paid_search`); only display names (FR-020a). IDs appear only where the marketer typed them
-  (call ID) or in unknown campaign/location warnings.
+  (call ID) or in unknown campaign/location warnings. Exceptions (owner decisions 2026-12-29):
+  a skipped-row reason names the field by its plain label followed by its CSV column, e.g.
+  "Duration (column duration_seconds)", so the marketer can find the cell to fix; a warning
+  about a repeated campaign or location ID quotes that ID; and Call history's Agent field shows
+  the agent ID when no agents file is loaded or the agent has no name (otherwise the name).
 - **FR-020a**: Display names: booked → "Booked", qualified_lead → "Qualified lead",
   not_qualified → "Not qualified", missed → "Missed", voicemail → "Voicemail"; paid_search →
   "Paid search", social → "Social", display → "Display", organic → "Organic", direct →

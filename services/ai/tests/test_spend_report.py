@@ -77,6 +77,17 @@ def test_recent_holds_the_20_newest(tmp_path) -> None:
     assert len(recent) == 20 and recent[0].input_tokens == 24
 
 
+def test_recent_entries_carry_the_purpose_label(tmp_path) -> None:
+    """Each recent entry has its plain purpose label, so the UI shows it as given."""
+    store = _store(tmp_path)
+    store.add_cost("claude-sonnet-5-6", "insights", 1, 0, 0.001, None)
+    store.add_cost("claude-sonnet-5-6", "something_new", 1, 0, 0.001, None)
+    recent = build_report(store, _settings(tmp_path)).recent
+    assert [(r.purpose, r.purpose_label) for r in recent] == [
+        ("something_new", "something_new"), ("insights", "AI takeaways")]
+    assert recent[1].model_dump()["purpose_label"] == "AI takeaways"
+
+
 def test_empty_log(tmp_path) -> None:
     """No calls: $0.00 spent and $250.00 left."""
     report = build_report(_store(tmp_path), _settings(tmp_path))

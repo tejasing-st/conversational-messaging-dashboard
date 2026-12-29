@@ -45,6 +45,7 @@ def test_history_endpoint_sets_flag(status, expected) -> None:
         return_value=httpx.Response(200, json=[make_call("c_9")]))
     respx.get(f"{INGESTION}/campaigns").mock(return_value=httpx.Response(200, json=CAMPAIGNS))
     respx.get(f"{INGESTION}/locations").mock(return_value=httpx.Response(200, json=[]))
+    respx.get(f"{INGESTION}/agents").mock(return_value=httpx.Response(200, json=[]))
     respx.get(f"{INGESTION}/conversations/c_9").mock(
         return_value=httpx.Response(status, json={"call_id": "c_9"}))
     body = TestClient(create_app(ingestion_url=INGESTION)).get("/calls/c_9/history").json()

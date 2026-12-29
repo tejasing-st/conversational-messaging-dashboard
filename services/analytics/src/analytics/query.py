@@ -17,6 +17,7 @@ from analytics.confidence import figure_with_confidence
 from analytics.history import CHANNEL_LABELS, UNKNOWN_LOCATION
 from analytics.metrics import NO_CAMPAIGN, OUTCOMES, UNKNOWN_CAMPAIGN, UNKNOWN_OUTCOME
 from analytics.models import Figure, Period, RowKind, VersionMode
+from analytics.question_presets import QUESTION_GROUPS, quick_questions
 from analytics.query_models import (
     AnswerRow,
     DateRange,
@@ -581,4 +582,6 @@ def query_options(calls: list[Row], campaigns: list[Row], locations: list[Row],
         outcomes=[Option(key=k, label=v) for k, v in OUTCOME_OPTIONS],
         data_range=DateRange(start=period.start, end=period.end) if period else None,
         examples=EXAMPLES,
+        quick_questions=quick_questions(EXAMPLES),
+        question_groups=QUESTION_GROUPS,
     )

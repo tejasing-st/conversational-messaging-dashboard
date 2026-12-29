@@ -222,14 +222,14 @@ async def call_history(request: Request, call_id: str) -> CallHistory:
     """Return every version of one call in update-time order (spec FR-019)."""
     client = _ingestion(request)
     try:
-        calls, campaigns, locations, conversation = await asyncio.gather(
+        calls, campaigns, locations, conversation, agents = await asyncio.gather(
             client.fetch_call_versions(), client.fetch_campaigns(), client.fetch_locations(),
-            client.get_conversation(call_id),
+            client.get_conversation(call_id), client.fetch_agents(),
         )
     except IngestionUnavailable as error:
         raise ProblemError(502, str(error), {"service": "Ingestion"}) from error
     history = build_history(call_id, calls, campaigns, locations,
-                            has_conversation=conversation is not None)
+                            has_conversation=conversation is not None, agents=agents)
     if history is None:
         raise ProblemError(
             404, f"No call found with ID '{call_id}'. Check the ID and try again.",

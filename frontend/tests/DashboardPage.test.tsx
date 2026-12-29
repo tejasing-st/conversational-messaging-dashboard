@@ -92,7 +92,7 @@ afterEach(() => {
 
 describe("DashboardPage", () => {
   it("asks the gateway for latest-version metrics", async () => {
-    const fetchMock = vi.fn().mockResolvedValue(json(200, summary()));
+    const fetchMock = vi.fn().mockImplementation(() => Promise.resolve(json(200, summary())));
     vi.stubGlobal("fetch", withAiStatus(fetchMock));
     render(<DashboardPage />);
     await tile("Total calls");
@@ -110,7 +110,7 @@ describe("DashboardPage", () => {
   });
 
   it("shows each headline number with its format and denominator caption", async () => {
-    vi.stubGlobal("fetch", vi.fn().mockResolvedValue(json(200, summary())));
+    vi.stubGlobal("fetch", vi.fn().mockImplementation(() => Promise.resolve(json(200, summary()))));
     render(<DashboardPage />);
     expect(await tile("Total calls")).toHaveTextContent("5,000");
 
@@ -134,7 +134,7 @@ describe("DashboardPage", () => {
   });
 
   it("shows the outcome breakdown with counts, shares and caption", async () => {
-    vi.stubGlobal("fetch", vi.fn().mockResolvedValue(json(200, summary())));
+    vi.stubGlobal("fetch", vi.fn().mockImplementation(() => Promise.resolve(json(200, summary()))));
     render(<DashboardPage />);
     const section = await screen.findByRole("region", { name: "Calls by outcome" });
     const rows = within(within(section).getByRole("table")).getAllByRole("row");
@@ -147,7 +147,7 @@ describe("DashboardPage", () => {
   });
 
   it("shows calls by campaign including No campaign and Unknown campaign", async () => {
-    vi.stubGlobal("fetch", vi.fn().mockResolvedValue(json(200, summary())));
+    vi.stubGlobal("fetch", vi.fn().mockImplementation(() => Promise.resolve(json(200, summary()))));
     render(<DashboardPage />);
     const section = await screen.findByRole("region", { name: "Calls by campaign" });
     const rows = within(within(section).getByRole("table")).getAllByRole("row");
@@ -162,7 +162,7 @@ describe("DashboardPage", () => {
   });
 
   it("labels calls by day as UTC and lists every day including zero days", async () => {
-    vi.stubGlobal("fetch", vi.fn().mockResolvedValue(json(200, summary())));
+    vi.stubGlobal("fetch", vi.fn().mockImplementation(() => Promise.resolve(json(200, summary()))));
     render(<DashboardPage />);
     const section = await screen.findByRole("region", { name: "Calls per day (UTC)" });
     const rows = within(within(section).getByRole("table")).getAllByRole("row");
@@ -172,7 +172,7 @@ describe("DashboardPage", () => {
   });
 
   it("never shows raw codes", async () => {
-    vi.stubGlobal("fetch", vi.fn().mockResolvedValue(json(200, summary())));
+    vi.stubGlobal("fetch", vi.fn().mockImplementation(() => Promise.resolve(json(200, summary()))));
     const { container } = render(<DashboardPage />);
     await tile("Total calls");
     for (const code of ["not_qualified", "qualified_lead", "paid_search", "booked calls_"]) {
@@ -184,7 +184,7 @@ describe("DashboardPage", () => {
     const body = summary({
       average_booking_value: nwn(null, 0, 0, "booked calls", "No booked calls yet"),
     });
-    vi.stubGlobal("fetch", vi.fn().mockResolvedValue(json(200, body)));
+    vi.stubGlobal("fetch", vi.fn().mockImplementation(() => Promise.resolve(json(200, body))));
     render(<DashboardPage />);
     const booking = await tile("Average booking value");
     expect(booking).toHaveTextContent("No booked calls yet");
@@ -193,7 +193,7 @@ describe("DashboardPage", () => {
 
   it("asks for an upload when no data is loaded", async () => {
     const body = summary({ has_data: false, total_calls: 0 });
-    vi.stubGlobal("fetch", vi.fn().mockResolvedValue(json(200, body)));
+    vi.stubGlobal("fetch", vi.fn().mockImplementation(() => Promise.resolve(json(200, body))));
     render(<DashboardPage />);
     expect(
       await screen.findByText("No call data yet. Upload your files on the Upload data page."),
@@ -225,7 +225,7 @@ describe("DashboardPage confidence badges (spec 3 T058)", () => {
       answer_rate: { ...nwn(0.8, 4000, 5000, "calls"), confidence: high },
       average_booking_value: { ...nwn(210.0, 256620.0, 1222, "booked calls"), confidence: low },
     });
-    vi.stubGlobal("fetch", vi.fn().mockResolvedValue(json(200, withBadges)));
+    vi.stubGlobal("fetch", vi.fn().mockImplementation(() => Promise.resolve(json(200, withBadges))));
     render(<DashboardPage />);
     const answer = await tile("Answer rate");
     expect(within(answer).getByLabelText("Confidence High: based on 5000 calls")).toBeInTheDocument();
@@ -240,7 +240,7 @@ describe("DashboardPage confidence badges (spec 3 T058)", () => {
       outcome_breakdown: [{ label: "Booked", count: 1222, share: 0.2444, denominator: 5000, confidence: high }],
       calls_by_campaign: [{ label: "Search - Brand", count: 3000, share: 0.6, denominator: 5000, confidence: high }],
     });
-    vi.stubGlobal("fetch", vi.fn().mockResolvedValue(json(200, withBadges)));
+    vi.stubGlobal("fetch", vi.fn().mockImplementation(() => Promise.resolve(json(200, withBadges))));
     render(<DashboardPage />);
     await tile("Total calls");
     for (const name of ["Calls by outcome", "Calls by campaign"]) {
@@ -250,7 +250,7 @@ describe("DashboardPage confidence badges (spec 3 T058)", () => {
   });
 
   it("shows no badge on a rate without confidence", async () => {
-    vi.stubGlobal("fetch", vi.fn().mockResolvedValue(json(200, summary())));
+    vi.stubGlobal("fetch", vi.fn().mockImplementation(() => Promise.resolve(json(200, summary()))));
     render(<DashboardPage />);
     const answer = await tile("Answer rate");
     expect(within(answer).queryByLabelText(/^Confidence /)).not.toBeInTheDocument();

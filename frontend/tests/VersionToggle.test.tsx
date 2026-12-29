@@ -73,7 +73,7 @@ describe("VersionToggle component", () => {
 
 describe("Dashboard with version toggle", () => {
   it("opens in latest mode and shows the active choice", async () => {
-    const fetchMock = vi.fn().mockResolvedValue(json(summary("latest", 5000)));
+    const fetchMock = vi.fn().mockImplementation(() => Promise.resolve(json(summary("latest", 5000))));
     vi.stubGlobal("fetch", withAiStatus(fetchMock));
     render(<DashboardPage />);
     expect(await screen.findByRole("group", { name: "Total calls" })).toHaveTextContent("5,000");
@@ -84,7 +84,7 @@ describe("Dashboard with version toggle", () => {
   });
 
   it("puts the toggle in the page header, beside the title", async () => {
-    vi.stubGlobal("fetch", withAiStatus(vi.fn().mockResolvedValue(json(summary("latest", 5000)))));
+    vi.stubGlobal("fetch", withAiStatus(vi.fn().mockImplementation(() => Promise.resolve(json(summary("latest", 5000))))));
     render(<DashboardPage />);
     const header = screen.getByRole("heading", { name: "Dashboard", level: 2 }).parentElement!;
     expect(header).toHaveClass("page-header");

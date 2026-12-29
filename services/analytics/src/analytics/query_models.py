@@ -132,6 +132,13 @@ class MetricOption(Option):
     description: str
 
 
+class QuestionGroup(BaseModel):
+    """One topic in the Ask page's "Browse questions" list (spec 4 FR-306a)."""
+
+    topic: str
+    questions: list[str]
+
+
 class QueryOptions(BaseModel):
     """Everything the reading panel and the AI reader need (data-model.md QueryOptions)."""
 
@@ -145,3 +152,7 @@ class QueryOptions(BaseModel):
     outcomes: list[Option]
     data_range: DateRange | None = None
     examples: list[str]
+    quick_questions: list[str] = Field(
+        description="One-click questions on the Ask page: the examples first, then extras (max 6)")
+    question_groups: list[QuestionGroup] = Field(
+        description="Ready-made questions by topic for the Browse questions list")

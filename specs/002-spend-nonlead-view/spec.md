@@ -55,6 +55,12 @@ Owner decisions taken before the spec was written:
 - Q: How fast must the Spend page show its numbers for the sample data? → A: Within 2 seconds of
   opening the page or switching the version toggle, on a normal laptop.
 
+### Session 2026-12-29 (convergence)
+
+- Q: The Spend page uses the compact version switch (short labels, caption behind an info
+  mark), as the Dashboard does; keep it? → A: Keep it; spec 1 FR-018 now describes the switch,
+  and FR-119 and US4 follow it.
+
 ## User Scenarios & Testing *(mandatory)*
 
 The user is the same marketer as in spec 1 (technical skill roughly 3-4 out of 10). Their main
@@ -160,10 +166,11 @@ gives correct per-call numbers.
 **Acceptance Scenarios**:
 
 1. **Given** the Spend page is open, **When** it first loads, **Then** "Latest version of each
-   call" is selected and visible.
+   call" is selected (the switch's "Latest" segment, spec 1 FR-018).
 2. **Given** "All versions" is selected, **When** numbers refresh, **Then** call counts, outcome
    counts and revenue count every version, spend is unchanged, and the caption "All versions
-   counts every update of a call, so one call can be counted more than once." is shown.
+   counts every update of a call, so one call can be counted more than once." is available
+   beside the switch (on hover of its "i" mark and to screen readers, spec 1 FR-018).
 
 ---
 
@@ -266,8 +273,9 @@ gives correct per-call numbers.
   rule). Rows with $0 or unknown spend are not charted.
 - **FR-118**: Rows in every table MUST be ordered by spend, highest first. Rows with $0 or unknown
   spend MUST come last. Ties MUST be ordered by name.
-- **FR-119**: The page MUST have the same "latest version / all versions" toggle and caption as
-  the dashboard (spec 1 FR-018), opening on "Latest version of each call". Spend MUST NOT change
+- **FR-119**: The page MUST have the same "latest version / all versions" switch and caption as
+  the dashboard, in the same compact form (spec 1 FR-018, updated 2026-12-29), opening on
+  "Latest version of each call". Spend MUST NOT change
   with the toggle unless the period changes.
 - **FR-120**: Every rate, share and cost MUST show its denominator in a plain caption (e.g.,
   "Cost per lead $42.10 — $9,000.00 across 214 leads"). When the denominator is zero, the value

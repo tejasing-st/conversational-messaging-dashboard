@@ -12,6 +12,10 @@
  * placeholder, a message box or the takeaway cards. The panel keeps its takeaways while closed
  * (reopening costs nothing), asks for the AI status each time it opens so the key and cap
  * messages are current, and writes new takeaways when the page's figures change while it is open.
+ *
+ * With no key the header button is replaced by the "off" text (FR-324). At the $250 cap the panel
+ * still opens and asks for the takeaways: saved ones cost nothing and are shown under the cap
+ * message; with nothing saved the service refuses and the panel shows the cap message.
  */
 import { useCallback, useEffect, useRef, useState } from "react";
 
@@ -30,7 +34,7 @@ export type TakeawaysAgentType = "all" | "human" | "ai";
 
 /** Shown in the panel when no key is set. */
 export const TAKEAWAYS_OFF = "AI takeaways are off. Add a Claude key to turn them on.";
-/** Shown in the panel when the $250 cap is reached. */
+/** Shown in the panel when the $250 cap is reached (above saved takeaways, or alone). */
 export const TAKEAWAYS_CAP = "AI spend has reached the $250 cap. Nothing else will be sent.";
 /** Shown while the page has no figures to read. */
 export const TAKEAWAYS_NO_FIGURES = "There are no figures on this page yet, so there is nothing to sum up.";
@@ -62,6 +66,8 @@ interface AiTakeawaysProps {
 export default function AiTakeaways({ page, versionMode, agentType = "all", available = true }: AiTakeawaysProps) {
   const [open, setOpen] = useState(false);
   const [status, setStatus] = useState<StatusState>("loading");
+  // Known before the panel opens, so the header can show the "off" text instead of the button.
+  const [keyOff, setKeyOff] = useState(false);
   const [result, setResult] = useState<TakeawaysResult | null>(null);
   const [error, setError] = useState<ApiError | null>(null);
   const [busy, setBusy] = useState(false);
@@ -69,6 +75,17 @@ export default function AiTakeaways({ page, versionMode, agentType = "all", avai
   const closeRef = useRef<HTMLButtonElement>(null);
   // Counts requests, so an answer for figures the page no longer shows is ignored.
   const requestRef = useRef(0);
+
+  // Ask once on mount whether a key is set; with no key the header shows the "off" text.
+  useEffect(() => {
+    let live = true;
+    getAiStatus()
+      .then((s) => live && setKeyOff(s.ai_enabled === false))
+      .catch(() => undefined);
+    return () => {
+      live = false;
+    };
+  }, []);
 
   // Ask for the AI status each time the panel opens, so key and cap messages are current.
   useEffect(() => {
@@ -128,7 +145,10 @@ export default function AiTakeaways({ page, versionMode, agentType = "all", avai
   }, [page, versionMode, agentType]);
 
   const known = typeof status === "object" ? status : null;
-  const blocked = known && !known.ai_enabled ? TAKEAWAYS_OFF : known?.cap_reached ? TAKEAWAYS_CAP : null;
+  // At the cap the request still goes out: the service answers saved takeaways for free and
+  // refuses (409) anything new, so only a missing key blocks the request.
+  const blocked = known && !known.ai_enabled ? TAKEAWAYS_OFF : null;
+  const atCap = Boolean(known?.cap_reached);
   const ready = open && status !== "loading" && !blocked && available;
 
   // Write takeaways as soon as the panel is open and allowed, unless it already has an answer.
@@ -138,17 +158,30 @@ export default function AiTakeaways({ page, versionMode, agentType = "all", avai
   }, [ready, result, error, busy, run]);
 
   /**
-   * The panel body: always one of a message box, the loading placeholder, or the cards.
+   * The panel body: the cap message when the cap is reached, then one of a message box, the
+   * loading placeholder, or the cards.
    * @returns The body.
    */
   function body() {
+    const capNote = atCap && !blocked && !error
+      ? <p className="side-panel-message">{TAKEAWAYS_CAP}</p>
+      : null;
+    return <>{capNote}{content()}</>;
+  }
+
+  /**
+   * One of a message box, the loading placeholder, or the cards.
+   * @returns The content.
+   */
+  function content() {
     if (blocked) return <p className="side-panel-message">{blocked}</p>;
     if (!available) return <p className="side-panel-message">{TAKEAWAYS_NO_FIGURES}</p>;
     if (error) {
       return (
         <div role="alert" className="side-panel-message side-panel-error">
           <p>{error.message}</p>
-          <button type="button" onClick={run}>Try again</button>
+          {/* 409 means the service refused (off or at the cap): trying again would not help. */}
+          {error.status !== 409 && <button type="button" onClick={run}>Try again</button>}
         </div>
       );
     }
@@ -185,6 +218,8 @@ export default function AiTakeaways({ page, versionMode, agentType = "all", avai
       </div>
     );
   }
+
+  if (keyOff) return <span className="ai-off" role="status">{TAKEAWAYS_OFF}</span>;
 
   return (
     <>

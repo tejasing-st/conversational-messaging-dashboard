@@ -128,3 +128,28 @@ def test_campaign_change_is_detected_by_stored_id() -> None:
     assert build_history("c_1", calls, CAMPAIGNS, LOCATIONS).versions[1].changed_fields == [
         "Campaign"
     ]
+
+
+def test_agent_shows_name_from_agents_file() -> None:
+    """The Agent field shows the agent's name when the agents file has one (FR-020)."""
+    agents = [{"agent_id": "agt_1", "name": "Dana Ruiz", "type": "human"}]
+    history = build_history("c_1", [make_call("c_1")], CAMPAIGNS, LOCATIONS, agents=agents)
+    assert history.versions[0].fields["Agent"] == "Dana Ruiz"
+
+
+def test_agent_falls_back_to_id_without_a_name() -> None:
+    """With no agents file, or no name for the agent, the Agent field shows the agent ID."""
+    nameless = [{"agent_id": "agt_1", "name": None, "type": "ai"}]
+    assert build_history("c_1", [make_call("c_1")], CAMPAIGNS, LOCATIONS
+                         ).versions[0].fields["Agent"] == "agt_1"
+    assert build_history("c_1", [make_call("c_1")], CAMPAIGNS, LOCATIONS, agents=nameless
+                         ).versions[0].fields["Agent"] == "agt_1"
+
+
+def test_agent_change_is_still_detected_by_id() -> None:
+    """A different agent ID is a change even when both agents share a name."""
+    agents = [{"agent_id": "agt_1", "name": "Sam", "type": "human"},
+              {"agent_id": "agt_2", "name": "Sam", "type": "human"}]
+    calls = [make_call("c_1"), make_call("c_1", agent_id="agt_2", updated_at="2026-10-13T00:00:00Z")]
+    history = build_history("c_1", calls, CAMPAIGNS, LOCATIONS, agents=agents)
+    assert history.versions[1].changed_fields == ["Agent"]

@@ -16,15 +16,6 @@ import { formatCount, formatDateTime, formatMoney } from "../format";
 type SpendReport = components["schemas"]["SpendReport"];
 type BreakdownRow = components["schemas"]["BreakdownRow"];
 
-/** Plain labels for cost-log purposes, for the recent-calls table. */
-const PURPOSE_LABELS: Record<string, string> = {
-  judge: "AI judge",
-  rewrite: "Transcript rewrite",
-  question: "Questions",
-  insights: "AI takeaways",
-  call_summary: "Call summaries",
-};
-
 /**
  * Save text as a file through a temporary link.
  * @param text - File contents.
@@ -158,7 +149,7 @@ function Recent({ report }: { report: SpendReport }) {
           {report.recent.map((entry) => (
             <tr key={entry.id}>
               <td style={cellStyle}>{formatDateTime(entry.at)}</td>
-              <td style={cellStyle}>{PURPOSE_LABELS[entry.purpose] ?? entry.purpose}</td>
+              <td style={cellStyle}>{entry.purpose_label}</td>
               <td style={cellStyle}>{entry.model}</td>
               <td style={cellStyle}>{formatCount(entry.input_tokens)}</td>
               <td style={cellStyle}>{formatCount(entry.output_tokens)}</td>

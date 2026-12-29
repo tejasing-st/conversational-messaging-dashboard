@@ -7,7 +7,6 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 
 import App from "../src/App";
 import AskPage from "../src/pages/AskPage";
-import { MAX_QUICK, QUESTION_GROUPS, QUICK_QUESTIONS } from "../src/askQuestions";
 import { json } from "./SpendPage.test";
 
 const UNAVAILABLE = "The dashboard can't reach the data right now. Please try again in a minute.";
@@ -28,6 +27,11 @@ const OPTIONS = {
   outcomes: [{ key: "booked", label: "Booked" }],
   data_range: { start: "2026-10-10", end: "2026-10-12" },
   examples: ["Which channel had the highest booking rate?", "Example two?", "Example three?"],
+  quick_questions: ["Which channel had the highest booking rate?", "Example two?", "Example three?", "Quick four?"],
+  question_groups: [
+    { topic: "Calls", questions: ["How many calls?", "Calls by day?"] },
+    { topic: "Spend", questions: ["Spend by campaign?", "Cost per lead by campaign?", "Return on spend?"] },
+  ],
 };
 
 /**
@@ -312,6 +316,51 @@ describe("Ask a question page", () => {
     const after = JSON.parse((mock.mock.calls.at(-1)?.[1] as RequestInit).body as string);
     expect(after.filters.channels).toEqual(["social"]);
   });
+
+  it("when the AI service is down the dropdowns still answer, and only the question box can't reach", async () => {
+    let statusFails = true;
+    const mock = routes(base({ "GET /api/ai/status": () => {
+      if (statusFails) { statusFails = false; return json(502, { message: UNAVAILABLE, details: { service: "AI" } }); }
+      return json(200, status());
+    } }));
+    vi.stubGlobal("fetch", mock);
+    render(<AskPage />);
+    expect(await screen.findByText(UNAVAILABLE)).toBeInTheDocument();
+    expect(screen.getByLabelText("Your question")).toBeDisabled();
+    await userEvent.selectOptions(screen.getByLabelText("Metric"), "calls");
+    expect(await screen.findByRole("table", { name: "Answer" })).toBeInTheDocument();
+    await userEvent.click(screen.getByRole("button", { name: "Try again" }));
+    expect(await screen.findByLabelText("Your question")).toBeEnabled();
+    expect(screen.queryByText(UNAVAILABLE)).toBeNull();
+  });
+
+  it("follows the version mode and limit the AI read, and keeps them for dropdown changes", async () => {
+    const read = { ...STRUCTURED, version_mode: "all", limit: 3 };
+    const mock = routes(base({ "POST /api/ai/questions": () => json(200, result({ structured: read, answer: answer({ question: read }) })) }));
+    vi.stubGlobal("fetch", mock);
+    render(<AskPage />);
+    await ask("Top 3 channels by booking rate, every version?");
+    await screen.findByRole("table", { name: "Answer" });
+    expect(screen.getByRole("radio", { name: "All versions" })).toBeChecked();
+    await userEvent.selectOptions(screen.getByLabelText("Sort"), "lowest");
+    const body = JSON.parse((mock.mock.calls.at(-1)?.[1] as RequestInit).body as string);
+    expect(body).toMatchObject({ version_mode: "all", limit: 3, sort: "lowest" });
+  });
+
+  it("has an Answered filter that sends true, false or null", async () => {
+    const mock = routes(base());
+    vi.stubGlobal("fetch", mock);
+    render(<AskPage />);
+    await userEvent.selectOptions(await screen.findByLabelText("Metric"), "calls");
+    const answered = screen.getByLabelText("Answered");
+    const last = () => JSON.parse((mock.mock.calls.at(-1)?.[1] as RequestInit).body as string).filters.answered;
+    await userEvent.selectOptions(answered, "yes");
+    expect(last()).toBe(true);
+    await userEvent.selectOptions(answered, "no");
+    expect(last()).toBe(false);
+    await userEvent.selectOptions(answered, "");
+    expect(last()).toBeNull();
+  });
 });
 
 describe("Ask page ready-made questions", () => {
@@ -326,12 +375,12 @@ describe("Ask page ready-made questions", () => {
       .map(([, init]) => JSON.parse((init as RequestInit).body as string).question as string);
   }
 
-  it("shows the service examples, then extra questions, as one-click buttons", async () => {
+  it("shows the service's one-click questions as buttons, in order", async () => {
     vi.stubGlobal("fetch", routes(base()));
     render(<AskPage />);
     const group = await screen.findByRole("group", { name: "Sample questions" });
     const labels = within(group).getAllByRole("button").map((b) => b.textContent);
-    expect(labels).toEqual([...OPTIONS.examples, ...QUICK_QUESTIONS].slice(0, MAX_QUICK));
+    expect(labels).toEqual(OPTIONS.quick_questions);
   });
 
   it("a sample button fills the box and asks it straight away", async () => {
@@ -351,10 +400,10 @@ describe("Ask page ready-made questions", () => {
     render(<AskPage />);
     const browse = await screen.findByLabelText("Browse questions");
     const groups = within(browse).getAllByRole("group").map((g) => g.getAttribute("label"));
-    expect(groups).toEqual(QUESTION_GROUPS.map((g) => g.topic));
-    const total = QUESTION_GROUPS.reduce((n, g) => n + g.questions.length, 0);
+    expect(groups).toEqual(OPTIONS.question_groups.map((g) => g.topic));
+    const total = OPTIONS.question_groups.reduce((n, g) => n + g.questions.length, 0);
     expect(within(browse).getAllByRole("option")).toHaveLength(total + 1);
-    const pick = QUESTION_GROUPS[3].questions[1];
+    const pick = OPTIONS.question_groups[1].questions[1];
     await userEvent.selectOptions(browse, pick);
     expect(screen.getByLabelText("Your question")).toHaveValue(pick);
     expect(await screen.findByRole("table", { name: "Answer" })).toBeInTheDocument();
@@ -378,11 +427,5 @@ describe("Ask page ready-made questions", () => {
     expect(await screen.findByText("Reading your question…")).toBeInTheDocument();
     expect(within(group).getAllByRole("button")[1]).toBeDisabled();
     expect(screen.getByLabelText("Browse questions")).toBeDisabled();
-  });
-
-  it("every ready-made question is unique and fits the question box", () => {
-    const all = QUESTION_GROUPS.flatMap((g) => g.questions);
-    expect(new Set(all).size).toBe(all.length);
-    for (const q of [...all, ...QUICK_QUESTIONS]) expect(q.length).toBeLessThanOrEqual(500);
   });
 });

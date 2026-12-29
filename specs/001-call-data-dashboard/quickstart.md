@@ -54,7 +54,7 @@ in a browser for this run.
 | 1 | Pass | `has_data: false` with no data loaded; the Dashboard page shows "No call data yet. Upload your files on the Upload data page." (Vitest) |
 | 2 | Pass | Replace uploads: 8 locations, 12 campaigns, 5,411 call rows loaded; 0 skipped, 0 warnings |
 | 3 | Pass | Latest mode: 5,000 calls; every rate and average has a denominator; "Unknown / not yet classified" = 41; "No campaign" = 144 |
-| 4 | Pass | All versions: 5,411 calls, `version_mode: all`; active choice shown as "Showing: all versions" (Vitest) |
+| 4 | Pass | All versions: 5,411 calls, `version_mode: all`; the active choice is the selected segment of the "Count calls by" switch (the "Showing: all versions" line was replaced by the compact switch; FR-018 updated 2026-12-29) (Vitest) |
 | 5 | Pass | Merge of calls.csv again: 0 loaded, 5,411 ignored as repeats; dashboard summary byte-for-byte unchanged |
 | 6 | Pass | `c_000113`: 2 versions in update-time order (2026-09-08, 2026-09-10); second lists `Outcome` as changed (Unknown / not yet classified → Qualified lead) |
 | 7 | Pass | 3-row file: 1 loaded, 2 skipped — line 3 "Outcome (column outcome) 'converted' is not allowed …", line 4 "Duration (column duration_seconds) must be zero or more." |

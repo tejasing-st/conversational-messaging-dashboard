@@ -49,6 +49,26 @@ features in the product. Owner decisions (2026-12-29):
 - Q: Does the AI spend breakdown list unused purposes? → A: Yes. All five purposes are always
   listed, with zeros where unused (analysis I2).
 
+### Session 2026-12-29 (convergence)
+
+Owner decisions recorded after `/speckit-converge` compared the code with this spec:
+
+- Q: AI takeaways were added to the Agents, Paths and Scoring pages; keep them? → A: Keep and
+  record them (US3, FR-314). On Paths the takeaways follow the page's agent filter.
+- Q: Takeaways open from an "AI takeaways" header button into a side panel that writes them as
+  soon as it opens, with no inner "Get AI takeaways" button; keep that? → A: Keep and record it.
+- Q: With no key, should the takeaways header button stay (showing "off" inside the panel) or be
+  replaced? → A: Replaced by the "off" text, as US3/AC4 and FR-324 say.
+- Q: At the $250 cap, how do saved takeaways and summaries stay visible? → A: They load
+  automatically (saved ones cost nothing); with nothing saved, only the cap message shows.
+- Q: Where should the Ask page's ready-made questions (one-click buttons and the "Browse
+  questions" list) live? → A: Served by Analytics with the query options, so the UI only renders
+  them (FR-306a).
+- The saved-summary key includes a fingerprint of the conversation (FR-320); the nav puts
+  "Upload data" on the right after "AI spend"; the AI end-to-end harness and synthetic dataset
+  are recorded in the plan; page figures for takeaways use a 30-second timeout. All recorded as
+  built.
+
 ## User Scenarios & Testing *(mandatory)*
 
 ### User Story 1 - Ask my own question about the calls (Priority: P1)
@@ -134,8 +154,9 @@ the cost log to the cent. Run the export; the document must show the same figure
 
 ### User Story 3 - Get plain-English takeaways (Priority: P3)
 
-On the Dashboard and the Spend page, the marketer presses "Get AI takeaways". The app sends the
-numbers already shown on that page (never raw call rows) to the AI. It returns 3 to 5 short
+On the Dashboard, Spend, Agents, Paths and Scoring pages, the marketer presses the "AI
+takeaways" button in the page header. A panel opens on the right and the app straight away sends
+the numbers already shown on that page (never raw call rows) to the AI. It returns 3 to 5 short
 next-step takeaways, for example *"Social Ads: 41% of calls were not qualified (above the 32%
 average). Consider tighter targeting."* Each takeaway lists the figures it is based on, and each
 of those figures matches a number on the page.
@@ -143,22 +164,24 @@ of those figures matches a number on the page.
 **Why this priority**: This turns numbers into the "what do I do next" a non-technical marketer
 wants. It is useful but optional, because the pages already show every number.
 
-**Independent Test**: Press the button on both pages with the sample data. Each takeaway cites
-figures that appear on the page. A second press on unchanged data returns the saved takeaways
-at no cost.
+**Independent Test**: Open the panel on each of the five pages with the sample data. Each
+takeaway cites figures that appear on the page. Closing and reopening the panel, or opening it
+again on unchanged data, shows the saved takeaways at no cost.
 
 **Acceptance Scenarios**:
 
-1. **Given** the Dashboard with data and a key, **When** the marketer presses "Get AI
-   takeaways", **Then** 3 to 5 takeaways appear, each with the figures it used. The AI section
-   is clearly labelled as AI-written.
+1. **Given** the Dashboard with data and a key, **When** the marketer presses "AI takeaways" in
+   the page header, **Then** a panel opens on the right, shows a loading placeholder, and then
+   3 to 5 takeaways, each with its next step and the figures it used. The panel is clearly
+   labelled as AI-written. There is no second button inside the panel.
 2. **Given** a takeaway cites a figure that does not match any number sent from the page,
    **When** the answer comes back, **Then** that takeaway is dropped. If fewer than 3 remain,
    the app says the AI answer could not be checked and shows none.
-3. **Given** takeaways were made for the current data and version mode, **When** the button is
-   pressed again, **Then** the saved takeaways are shown with no new AI call. New data or a
-   different version mode makes fresh ones.
-4. **Given** no key, **When** the Dashboard or Spend page opens, **Then** the button is
+3. **Given** takeaways were made for the current data and version mode (and, on Paths, agent
+   filter), **When** the panel is opened again, **Then** the saved takeaways are shown with no
+   new AI call. New data, a different version mode or a different agent filter makes fresh ones;
+   if that change happens while the panel is open, it writes them straight away.
+4. **Given** no key, **When** any of the five pages opens, **Then** the header button is
    replaced by "AI takeaways are off. Add a Claude key to turn them on." Everything else works.
 
 ---
@@ -205,7 +228,9 @@ the saved summary at no cost.
   that question. Try rephrasing it." The call is still logged with its cost.
 - **$250 cap reached**: every AI button says AI spend has reached the cap and nothing else
   will be sent. Questions can still be answered through the dropdowns. Saved takeaways and
-  summaries stay visible.
+  summaries stay visible: opening the takeaways panel, or opening a call in Call history, loads
+  the saved ones automatically (they cost nothing) under the cap message; with nothing saved,
+  only the cap message shows.
 - **AI service down or Claude unreachable**: a plain "can't reach" message with "Try again".
   The rest of the page works.
 - **Version mode**: questions, takeaways and figures respect the page's version mode (latest by
@@ -246,6 +271,12 @@ the saved summary at no cost.
   also work with no key.
 - **FR-306**: A question the allowed list can't express MUST get a plain "I can't answer that
   yet" with 3 example questions it can answer, and no numbers.
+- **FR-306a**: The Ask page MUST offer ready-made questions: up to 6 one-click "Try:" buttons
+  (the 3 examples first, then extras) and a "Browse questions" list of 42 questions in 7 topics.
+  Picking either puts the question in the box and asks it straight away (an AI question, logged
+  and capped like a typed one). Both lists come from Analytics with the query options; the UI
+  only renders them. They are disabled with no key, at the cap, or while a question is being
+  answered. Each question uses only the allowed list and names no campaign, agent or location.
 - **FR-307**: A name in the question that isn't in the loaded data MUST be reported, with the
   closest known names offered. It MUST NOT be silently dropped or guessed.
 - **FR-308**: When the AI reads a vague word (such as "best" or "worst"), the reading MUST say
@@ -270,8 +301,11 @@ the saved summary at no cost.
 
 **AI takeaways (F12)**
 
-- **FR-314**: The Dashboard and Spend pages MUST offer "Get AI takeaways". It sends only the
-  figures already computed for that page and its version mode, never raw call rows.
+- **FR-314**: The Dashboard, Spend, Agents, Paths and Scoring pages MUST offer AI takeaways
+  through an "AI takeaways" button in the page header that opens a side panel on the right and
+  writes the takeaways as soon as it opens. The request names only the page, its version mode
+  and (Paths only) its agent filter; the AI service fetches that page's computed figures
+  itself, never raw call rows. The panel keeps its takeaways while closed.
 - **FR-315**: The AI MUST return 3 to 5 takeaways. Each has a short statement, a suggested next
   step, and the figures it is based on.
 - **FR-316**: The app MUST check every cited figure against the figures it sent. A cited figure
@@ -293,7 +327,9 @@ the saved summary at no cost.
   the outcome, the duration and the agent type. It MUST NOT send the caller number hash or the
   tracking number.
 - **FR-320**: Summaries MUST be saved per call version and reused at no cost. A new version of
-  the call makes a fresh one.
+  the call makes a fresh one. The saved key also includes a fingerprint of the call's
+  conversation (transcript, steps, objection), so a re-uploaded conversation for the same
+  version makes a fresh summary.
 
 **AI governance (all AI features)**
 

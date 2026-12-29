@@ -27,6 +27,7 @@ def _mock_ingestion(calls: list[dict]) -> None:
     respx.get(f"{INGESTION}/call-versions").mock(return_value=httpx.Response(200, json=calls))
     respx.get(f"{INGESTION}/campaigns").mock(return_value=httpx.Response(200, json=CAMPAIGNS))
     respx.get(f"{INGESTION}/locations").mock(return_value=httpx.Response(200, json=[]))
+    respx.get(f"{INGESTION}/agents").mock(return_value=httpx.Response(200, json=[]))
     respx.get(url__startswith=f"{INGESTION}/conversations/").mock(
         return_value=httpx.Response(404, json={"message": "none", "details": None}))
 

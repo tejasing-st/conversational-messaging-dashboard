@@ -554,6 +554,12 @@ class Store:
                 self.upsert_locations(conn, [record for _, record in validated.records])
                 loaded_lines = {line for line, _ in validated.records}
 
+            # Rows ignored as exact repeats were not loaded, so their row warnings don't apply.
+            repeat_lines = {line for line, _ in validated.records} - loaded_lines
+            issues = [
+                issue for issue in issues
+                if not (issue.severity == Severity.warning and issue.row_number in repeat_lines)
+            ]
             issues.sort(key=lambda issue: (issue.row_number or 0))
             for issue in issues:
                 self.add_issue(conn, upload_id, issue.row_number, issue.severity, issue.reason)

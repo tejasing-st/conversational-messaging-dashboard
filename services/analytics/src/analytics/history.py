@@ -121,6 +121,7 @@ def build_history(
     campaigns: list[dict[str, Any]],
     locations: list[dict[str, Any]],
     has_conversation: bool = False,
+    agents: list[dict[str, Any]] | None = None,
 ) -> CallHistory | None:
     """Build the history of one call.
 
@@ -130,6 +131,8 @@ def build_history(
         campaigns: Currently loaded campaigns (for names).
         locations: Currently loaded locations (for names).
         has_conversation: Whether conversation data exists for the call (spec 4).
+        agents: Currently loaded agents (for names). The Agent field shows the agent's name,
+            or the agent ID when no agents file is loaded or the agent has no name (FR-020).
 
     Returns:
         The call's versions in update-time order with display-ready fields and changed-field
@@ -141,12 +144,15 @@ def build_history(
         return None
     campaign_names = {c["campaign_id"]: c["name"] for c in campaigns}
     location_names = {loc["location_id"]: loc["name"] for loc in locations}
+    agent_names = {a["agent_id"]: a["name"] for a in agents or [] if a.get("name")}
 
     views: list[CallVersionView] = []
     previous: Call | None = None
     for call in versions:
         fields = {label: show(call, campaign_names, location_names)
                   for label, _, show in _FIELDS}
+        if call.get("agent_id") in agent_names:
+            fields["Agent"] = agent_names[call["agent_id"]]
         changed = [] if previous is None else [
             label for label, name, _ in _FIELDS
             if _stored(call, name) != _stored(previous, name)

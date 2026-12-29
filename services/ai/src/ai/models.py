@@ -2,7 +2,7 @@
 
 from typing import Any, Literal
 
-from pydantic import BaseModel, Field
+from pydantic import BaseModel, Field, computed_field
 
 
 class Problem(BaseModel):
@@ -87,6 +87,16 @@ class CostLogEntry(BaseModel):
     output_tokens: int
     cost_usd: float
     call_id: str | None = None
+
+    @computed_field(description="Plain label for the purpose, e.g. \"AI takeaways\"")
+    @property
+    def purpose_label(self) -> str:
+        """The purpose's plain label from PURPOSE_LABELS, or the purpose itself if unknown.
+
+        Returns:
+            The label the AI spend page shows.
+        """
+        return PURPOSE_LABELS.get(self.purpose, self.purpose)
 
 
 # --- spec 4: questions (data-model.md QuestionRequest / QuestionResult) ---------------------

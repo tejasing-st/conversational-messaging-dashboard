@@ -110,13 +110,29 @@ describe("AI takeaways", () => {
     expect(await screen.findByRole("list", { name: "AI takeaways" })).toBeInTheDocument();
   });
 
-  it("shows the no-key text and sends nothing", async () => {
+  it("with no key replaces the button with the off text and sends nothing", async () => {
     const mock = mockFetch(status({ ai_enabled: false }), []);
     vi.stubGlobal("fetch", mock);
     render(<AiTakeaways page="dashboard" versionMode="latest" />);
-    await openPanel();
     expect(await screen.findByText(OFF)).toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: "AI takeaways" })).toBeNull();
     expect(mock.mock.calls.some(([url]) => url.endsWith("/api/ai/takeaways"))).toBe(false);
+  });
+
+  it("at the cap still shows saved takeaways, with the cap message", async () => {
+    vi.stubGlobal("fetch", mockFetch(status({ cap_reached: true }), [() => json(200, result({ cached: true, cost_usd: 0 }))]));
+    render(<AiTakeaways page="dashboard" versionMode="latest" />);
+    await openPanel();
+    expect(await screen.findByRole("list", { name: "AI takeaways" })).toBeInTheDocument();
+    expect(screen.getByText(CAP)).toBeInTheDocument();
+  });
+
+  it("at the cap with nothing saved shows the cap message and no Try again", async () => {
+    vi.stubGlobal("fetch", mockFetch(status({ cap_reached: true }), [() => json(409, { message: CAP, details: null })]));
+    render(<AiTakeaways page="dashboard" versionMode="latest" />);
+    await openPanel();
+    expect(await screen.findByRole("alert")).toHaveTextContent(CAP);
+    expect(screen.queryByRole("button", { name: "Try again" })).toBeNull();
   });
 
   it("uses cap_reached, not limit_reached, for the cap message", async () => {

@@ -3,12 +3,17 @@
  *
  * Shown only for calls with conversation data. The AI service reads the call itself and sends
  * Claude only the transcript, steps, objection flag, outcome, duration and agent type.
+ *
+ * At the $250 cap the panel asks for the summary straight away: a saved one costs nothing and is
+ * shown under the cap message; with nothing saved the service refuses (409) and only the cap
+ * message shows. When the AI status can't be loaded, the panel says so with "Try again".
  */
 import { useCallback, useEffect, useState } from "react";
 
 import { ApiError, apiPost, getAiStatus } from "../api/client";
 import type { components } from "../api/types";
 import AiLabel from "./AiLabel";
+import PageStates from "./PageStates";
 
 type CallSummary = components["schemas"]["CallSummary"];
 type AiStatus = components["schemas"]["AiStatus"];
@@ -28,10 +33,17 @@ export default function CallSummaryPanel({ callId }: { callId: string }) {
   const [summary, setSummary] = useState<CallSummary | null>(null);
   const [error, setError] = useState<ApiError | null>(null);
   const [busy, setBusy] = useState(false);
+  const [statusError, setStatusError] = useState<ApiError | null>(null);
 
-  useEffect(() => {
-    getAiStatus().then(setStatus).catch(() => setStatus(null));
+  /** Load the AI status; a failure shows "can't reach" with "Try again". */
+  const loadStatus = useCallback(() => {
+    setStatusError(null);
+    getAiStatus()
+      .then(setStatus)
+      .catch((err: ApiError) => { setStatus(null); setStatusError(err); });
   }, []);
+
+  useEffect(loadStatus, [loadStatus]);
 
   const run = useCallback(() => {
     setBusy(true);
@@ -43,18 +55,29 @@ export default function CallSummaryPanel({ callId }: { callId: string }) {
       .finally(() => setBusy(false));
   }, [callId]);
 
-  const blocked = status && !status.ai_enabled ? SUMMARIES_OFF : status?.cap_reached ? SUMMARIES_CAP : null;
+  const atCap = Boolean(status?.ai_enabled && status.cap_reached);
+
+  // At the cap, fetch the saved summary once: it costs nothing, and the service refuses (409)
+  // when there is none, so nothing is ever sent to Claude.
+  useEffect(() => {
+    if (atCap) run();
+  }, [atCap, run]);
+
+  const blocked = status && !status.ai_enabled ? SUMMARIES_OFF : atCap ? SUMMARIES_CAP : null;
+  // At the cap a refusal just means "no saved summary"; the cap message already says why.
+  const shownError = atCap && error?.status === 409 ? null : error;
   return (
     <section aria-label="AI summary" style={{ border: "1px solid var(--line)", borderRadius: 8, padding: 12, marginTop: 16 }}>
       <h3 style={{ marginTop: 0 }}>AI summary</h3>
+      {statusError && <PageStates loading={false} error={statusError} onRetry={loadStatus} />}
       {blocked ? <p>{blocked}</p> : (
         <button type="button" className="primary" onClick={run} disabled={busy || !status}>Summarise this call</button>
       )}
       {busy && <p>Summarising…</p>}
-      {error && (
+      {shownError && (
         <div role="alert" style={{ color: "#a40000" }}>
-          <p>{error.message}</p>
-          {error.isUnavailable && <button type="button" onClick={run}>Try again</button>}
+          <p>{shownError.message}</p>
+          {shownError.isUnavailable && <button type="button" onClick={run}>Try again</button>}
         </div>
       )}
       {summary && (

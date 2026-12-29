@@ -1682,6 +1682,12 @@
               }
             ],
             "title": "Call Id"
+          },
+          "purpose_label": {
+            "type": "string",
+            "title": "Purpose Label",
+            "description": "Plain label for the purpose, e.g. \"AI takeaways\"",
+            "readOnly": true
           }
         },
         "type": "object",
@@ -1692,7 +1698,8 @@
           "purpose",
           "input_tokens",
           "output_tokens",
-          "cost_usd"
+          "cost_usd",
+          "purpose_label"
         ],
         "title": "CostLogEntry",
         "description": "One logged AI call."
@@ -2928,6 +2935,22 @@
             },
             "type": "array",
             "title": "Examples"
+          },
+          "quick_questions": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Quick Questions",
+            "description": "One-click questions on the Ask page: the examples first, then extras (max 6)"
+          },
+          "question_groups": {
+            "items": {
+              "$ref": "#/components/schemas/QuestionGroup"
+            },
+            "type": "array",
+            "title": "Question Groups",
+            "description": "Ready-made questions by topic for the Browse questions list"
           }
         },
         "type": "object",
@@ -2940,10 +2963,34 @@
           "agents",
           "agent_types",
           "outcomes",
-          "examples"
+          "examples",
+          "quick_questions",
+          "question_groups"
         ],
         "title": "QueryOptions",
         "description": "Everything the reading panel and the AI reader need (data-model.md QueryOptions)."
+      },
+      "QuestionGroup": {
+        "properties": {
+          "topic": {
+            "type": "string",
+            "title": "Topic"
+          },
+          "questions": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Questions"
+          }
+        },
+        "type": "object",
+        "required": [
+          "topic",
+          "questions"
+        ],
+        "title": "QuestionGroup",
+        "description": "One topic in the Ask page's \"Browse questions\" list (spec 4 FR-306a)."
       },
       "QuestionRequest": {
         "properties": {

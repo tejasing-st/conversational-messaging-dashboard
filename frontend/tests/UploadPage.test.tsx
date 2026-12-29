@@ -105,7 +105,7 @@ describe("UploadPage", () => {
   });
 
   it("sends the file to the gateway with the chosen type and mode", async () => {
-    const fetchMock = vi.fn().mockResolvedValue(json(200, summary()));
+    const fetchMock = vi.fn().mockImplementation(() => Promise.resolve(json(200, summary())));
     vi.stubGlobal("fetch", fetchMock);
     const { user, section } = setup();
     await pickAndUpload(user, section, "Replace");
@@ -128,7 +128,7 @@ describe("UploadPage", () => {
   });
 
   it("shows the totals and the issues returned", async () => {
-    vi.stubGlobal("fetch", vi.fn().mockResolvedValue(json(200, summary())));
+    vi.stubGlobal("fetch", vi.fn().mockImplementation(() => Promise.resolve(json(200, summary()))));
     const { user, section } = setup();
     await pickAndUpload(user, section);
     const result = await within(section).findByRole("status");
@@ -150,7 +150,7 @@ describe("UploadPage", () => {
       issues_total: 1,
       issues: [{ row_number: null, severity: "warning", reason: "Extra columns ignored: notes." }],
     });
-    vi.stubGlobal("fetch", vi.fn().mockResolvedValue(json(200, body)));
+    vi.stubGlobal("fetch", vi.fn().mockImplementation(() => Promise.resolve(json(200, body))));
     const { user, section } = setup();
     await pickAndUpload(user, section);
     const rows = within(await within(section).findByRole("table")).getAllByRole("row");
@@ -164,7 +164,7 @@ describe("UploadPage", () => {
       reason: "Bad row.",
     }));
     const body = summary({ issues_total: 250, issues });
-    vi.stubGlobal("fetch", vi.fn().mockResolvedValue(json(200, body)));
+    vi.stubGlobal("fetch", vi.fn().mockImplementation(() => Promise.resolve(json(200, body))));
     const { user, section } = setup();
     await pickAndUpload(user, section);
     expect(await within(section).findByText("Showing first 100 of 250 issues.")).toBeInTheDocument();
@@ -175,7 +175,7 @@ describe("UploadPage", () => {
       message: "The calls file is missing required columns: outcome.",
       details: { missing_columns: ["outcome"] },
     };
-    vi.stubGlobal("fetch", vi.fn().mockResolvedValue(json(422, problem)));
+    vi.stubGlobal("fetch", vi.fn().mockImplementation(() => Promise.resolve(json(422, problem))));
     const { user, section } = setup();
     await pickAndUpload(user, section);
     const alert = await within(section).findByRole("alert");

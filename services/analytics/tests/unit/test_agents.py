@@ -4,6 +4,7 @@ import pytest
 from conftest import AGENTS, SCORING_EXPECTED, make_call, scoring_calls, scoring_conversations
 
 from analytics.agents import AGENTS_FILE_NOTE, compute_agents_view
+from analytics.metrics import latest_versions
 from analytics.models import VersionMode
 
 LOCATIONS = [{"location_id": "loc_01", "name": "Northside", "timezone": "America/New_York"}]
@@ -121,3 +122,23 @@ def test_empty_state() -> None:
     assert view.has_data is False
     assert view.empty_message
     assert view.rows == [] and view.groups == []
+
+
+def test_answered_call_with_no_agent_is_counted() -> None:
+    """An answered call with no agent_id joins Type unknown and a "No agent recorded" row (FR-232).
+
+    No call is dropped from a denominator, so table rows add up to all answered calls (SC-202)
+    and the group totals match the Scoring page.
+    """
+    calls = [c for c in scoring_calls() if c["agent_id"] != "agt_x"]
+    calls.append(make_call("c_noagent", agent_id=None, outcome="not_qualified", revenue_usd=None))
+    view = compute_agents_view(calls, scoring_conversations(), AGENTS, LOCATIONS,
+                               VersionMode.latest)
+    unknown = _group(view, "Type unknown")
+    assert (unknown.answered, unknown.agents) == (1, 0)
+    assert unknown.non_lead_share.numerator == 1
+    row = next(r for r in view.rows if r.label == "No agent recorded")
+    assert (row.type_label, row.answered) == ("Type unknown", 1)
+    assert sum(r.answered for r in view.rows) == sum(g.answered for g in view.groups)
+    assert sum(g.answered for g in view.groups) == sum(
+        c["answered"] for c in latest_versions(calls))

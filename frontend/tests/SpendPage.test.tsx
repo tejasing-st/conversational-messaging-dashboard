@@ -198,7 +198,7 @@ describe("Spend page: navigation and states", () => {
   });
 
   it("requests the latest-version spend view", async () => {
-    const fetchMock = vi.fn().mockResolvedValue(json(200, spendView()));
+    const fetchMock = vi.fn().mockImplementation(() => Promise.resolve(json(200, spendView())));
     vi.stubGlobal("fetch", withAiStatus(fetchMock));
     render(<SpendPage />);
     await screen.findByText(/60 days/);
@@ -212,14 +212,14 @@ describe("Spend page: navigation and states", () => {
   });
 
   it("shows the period as start – end, days (FR-102)", async () => {
-    vi.stubGlobal("fetch", vi.fn().mockResolvedValue(json(200, spendView())));
+    vi.stubGlobal("fetch", vi.fn().mockImplementation(() => Promise.resolve(json(200, spendView()))));
     render(<SpendPage />);
     expect(await screen.findByText("Sep 1, 2026 – Oct 30, 2026, 60 days")).toBeInTheDocument();
   });
 
   it("says 1 day for a single-day period", async () => {
     const view = spendView({ period: { start: "2026-10-05", end: "2026-10-05", days: 1 } });
-    vi.stubGlobal("fetch", vi.fn().mockResolvedValue(json(200, view)));
+    vi.stubGlobal("fetch", vi.fn().mockImplementation(() => Promise.resolve(json(200, view))));
     render(<SpendPage />);
     expect(await screen.findByText("Oct 5, 2026 – Oct 5, 2026, 1 day")).toBeInTheDocument();
   });
@@ -235,7 +235,7 @@ describe("Spend page: navigation and states", () => {
       locations: [],
       chart: [],
     });
-    vi.stubGlobal("fetch", vi.fn().mockResolvedValue(json(200, empty)));
+    vi.stubGlobal("fetch", vi.fn().mockImplementation(() => Promise.resolve(json(200, empty))));
     render(<SpendPage />);
     expect(
       await screen.findByText("No calls loaded yet. Upload a calls file to see spend."),
@@ -295,7 +295,7 @@ function cell(table: HTMLElement, label: string, column: string): HTMLElement {
 
 describe("Spend page: campaign table and totals (US1)", () => {
   it("has the campaign columns in order", async () => {
-    vi.stubGlobal("fetch", vi.fn().mockResolvedValue(json(200, spendView())));
+    vi.stubGlobal("fetch", vi.fn().mockImplementation(() => Promise.resolve(json(200, spendView()))));
     render(<SpendPage />);
     const headers = within(await campaignTable()).getAllByRole("columnheader").map((h) => h.textContent);
     expect(headers.slice(0, 10)).toEqual([
@@ -305,7 +305,7 @@ describe("Spend page: campaign table and totals (US1)", () => {
   });
 
   it("formats money, counts and return on spend (FR-020b, FR-106)", async () => {
-    vi.stubGlobal("fetch", vi.fn().mockResolvedValue(json(200, spendView())));
+    vi.stubGlobal("fetch", vi.fn().mockImplementation(() => Promise.resolve(json(200, spendView()))));
     render(<SpendPage />);
     const table = await campaignTable();
     expect(cell(table, "Search - Brand Terms", "Spend")).toHaveTextContent("$9,000.00");
@@ -316,7 +316,7 @@ describe("Spend page: campaign table and totals (US1)", () => {
   });
 
   it("captions every cost with its denominator (FR-120)", async () => {
-    vi.stubGlobal("fetch", vi.fn().mockResolvedValue(json(200, spendView())));
+    vi.stubGlobal("fetch", vi.fn().mockImplementation(() => Promise.resolve(json(200, spendView()))));
     render(<SpendPage />);
     const table = await campaignTable();
     expect(cell(table, "Search - Brand Terms", "Cost per lead")).toHaveTextContent(
@@ -328,7 +328,7 @@ describe("Spend page: campaign table and totals (US1)", () => {
   });
 
   it("shows a dash with the note for rows without spend (FR-107)", async () => {
-    vi.stubGlobal("fetch", vi.fn().mockResolvedValue(json(200, spendView())));
+    vi.stubGlobal("fetch", vi.fn().mockImplementation(() => Promise.resolve(json(200, spendView()))));
     render(<SpendPage />);
     const table = await campaignTable();
     expect(cell(table, "Website - Organic", "Spend")).toHaveTextContent("$0.00");
@@ -338,7 +338,7 @@ describe("Spend page: campaign table and totals (US1)", () => {
   });
 
   it("keeps rows in the order the gateway sent", async () => {
-    vi.stubGlobal("fetch", vi.fn().mockResolvedValue(json(200, spendView())));
+    vi.stubGlobal("fetch", vi.fn().mockImplementation(() => Promise.resolve(json(200, spendView()))));
     render(<SpendPage />);
     const table = await campaignTable();
     const labels = within(table)
@@ -349,7 +349,7 @@ describe("Spend page: campaign table and totals (US1)", () => {
   });
 
   it("shows the totals line with its caption (FR-108)", async () => {
-    vi.stubGlobal("fetch", vi.fn().mockResolvedValue(json(200, spendView())));
+    vi.stubGlobal("fetch", vi.fn().mockImplementation(() => Promise.resolve(json(200, spendView()))));
     render(<SpendPage />);
     const table = await campaignTable();
     expect(cell(table, "Total", "Spend")).toHaveTextContent("$9,000.00");
@@ -363,7 +363,7 @@ describe("Spend page: campaign table and totals (US1)", () => {
     const dash = fig(null, null, null, null, note);
     view.totals = { ...view.totals, spend: null as unknown as number, spend_note: note as unknown as null,
       cost_per_call: dash, cost_per_lead: dash, cost_per_booking: dash, return_on_spend: dash };
-    vi.stubGlobal("fetch", vi.fn().mockResolvedValue(json(200, view)));
+    vi.stubGlobal("fetch", vi.fn().mockImplementation(() => Promise.resolve(json(200, view))));
     render(<SpendPage />);
     expect(cell(await campaignTable(), "Total", "Spend")).toHaveTextContent(`—${note}`);
   });
@@ -371,7 +371,7 @@ describe("Spend page: campaign table and totals (US1)", () => {
 
 describe("Spend page: non-leads, tag and chart (US2)", () => {
   it("adds non-lead share and spend on non-leads columns", async () => {
-    vi.stubGlobal("fetch", vi.fn().mockResolvedValue(json(200, spendView())));
+    vi.stubGlobal("fetch", vi.fn().mockImplementation(() => Promise.resolve(json(200, spendView()))));
     render(<SpendPage />);
     const table = await campaignTable();
     const headers = within(table).getAllByRole("columnheader").map((h) => h.textContent);
@@ -379,7 +379,7 @@ describe("Spend page: non-leads, tag and chart (US2)", () => {
   });
 
   it("captions non-lead share with its calls (FR-110, FR-120)", async () => {
-    vi.stubGlobal("fetch", vi.fn().mockResolvedValue(json(200, spendView())));
+    vi.stubGlobal("fetch", vi.fn().mockImplementation(() => Promise.resolve(json(200, spendView()))));
     render(<SpendPage />);
     const table = await campaignTable();
     expect(cell(table, "Search - Brand Terms", "Non-lead share")).toHaveTextContent(
@@ -391,7 +391,7 @@ describe("Spend page: non-leads, tag and chart (US2)", () => {
   });
 
   it("shows the all-calls non-lead share on the totals line (FR-112)", async () => {
-    vi.stubGlobal("fetch", vi.fn().mockResolvedValue(json(200, spendView())));
+    vi.stubGlobal("fetch", vi.fn().mockImplementation(() => Promise.resolve(json(200, spendView()))));
     render(<SpendPage />);
     const table = await campaignTable();
     expect(cell(table, "Total", "Non-lead share")).toHaveTextContent(
@@ -403,7 +403,7 @@ describe("Spend page: non-leads, tag and chart (US2)", () => {
   it("tags only rows flagged above average (FR-112a)", async () => {
     const view = spendView();
     view.campaigns[0] = paidRow("Search - Brand Terms", 9000, 600, 214, 100, 30690, 150, true);
-    vi.stubGlobal("fetch", vi.fn().mockResolvedValue(json(200, view)));
+    vi.stubGlobal("fetch", vi.fn().mockImplementation(() => Promise.resolve(json(200, view))));
     render(<SpendPage />);
     const table = await campaignTable();
     expect(within(table).getAllByText("Above average non-leads")).toHaveLength(1);
@@ -417,7 +417,7 @@ describe("Spend page: non-leads, tag and chart (US2)", () => {
         { label: "Search - Core Services", non_lead_spend: 7000, other_spend: 17000 },
       ],
     });
-    vi.stubGlobal("fetch", vi.fn().mockResolvedValue(json(200, view)));
+    vi.stubGlobal("fetch", vi.fn().mockImplementation(() => Promise.resolve(json(200, view))));
     const { container } = render(<SpendPage />);
     const chart = await screen.findByRole("region", { name: "Spend on non-leads by campaign" });
     expect(within(chart).getByText("Spend on non-leads")).toBeInTheDocument();
@@ -432,7 +432,7 @@ describe("Spend page: non-leads, tag and chart (US2)", () => {
 
 describe("Spend page: channel and location tables (US3)", () => {
   it("shows channel and location tables after the campaign table, same columns", async () => {
-    vi.stubGlobal("fetch", vi.fn().mockResolvedValue(json(200, spendView())));
+    vi.stubGlobal("fetch", vi.fn().mockImplementation(() => Promise.resolve(json(200, spendView()))));
     render(<SpendPage />);
     const regions = (await screen.findAllByRole("region")).map((r) => r.getAttribute("aria-labelledby"));
     const titles = regions.map((id) => document.getElementById(id ?? "")?.textContent);
@@ -447,7 +447,7 @@ describe("Spend page: channel and location tables (US3)", () => {
   });
 
   it("shows channel and location rows with their notes", async () => {
-    vi.stubGlobal("fetch", vi.fn().mockResolvedValue(json(200, spendView())));
+    vi.stubGlobal("fetch", vi.fn().mockImplementation(() => Promise.resolve(json(200, spendView()))));
     render(<SpendPage />);
     const channel = within(await screen.findByRole("region", { name: "Spend by channel" })).getByRole("table");
     expect(cell(channel, "Organic", "Cost per call")).toHaveTextContent("—No paid campaigns");
@@ -457,14 +457,14 @@ describe("Spend page: channel and location tables (US3)", () => {
   });
 
   it("shows the location caption from the response (FR-116)", async () => {
-    vi.stubGlobal("fetch", vi.fn().mockResolvedValue(json(200, spendView())));
+    vi.stubGlobal("fetch", vi.fn().mockImplementation(() => Promise.resolve(json(200, spendView()))));
     render(<SpendPage />);
     const location = await screen.findByRole("region", { name: "Spend by location" });
     expect(within(location).getByText(LOCATION_CAPTION)).toBeInTheDocument();
   });
 
   it("has no totals line in channel and location tables", async () => {
-    vi.stubGlobal("fetch", vi.fn().mockResolvedValue(json(200, spendView())));
+    vi.stubGlobal("fetch", vi.fn().mockImplementation(() => Promise.resolve(json(200, spendView()))));
     render(<SpendPage />);
     const channel = within(await screen.findByRole("region", { name: "Spend by channel" })).getByRole("table");
     expect(within(channel).queryByText("Total")).not.toBeInTheDocument();
@@ -473,7 +473,7 @@ describe("Spend page: channel and location tables (US3)", () => {
 
 describe("Spend page: version toggle (US4)", () => {
   it("opens on latest version of each call with the toggle and caption (FR-119)", async () => {
-    vi.stubGlobal("fetch", vi.fn().mockResolvedValue(json(200, spendView())));
+    vi.stubGlobal("fetch", vi.fn().mockImplementation(() => Promise.resolve(json(200, spendView()))));
     render(<SpendPage />);
     await screen.findByText(/60 days/);
     expect(screen.getByRole("radio", { name: "Latest version of each call" })).toBeChecked();
@@ -523,9 +523,9 @@ describe("Spend page confidence badges (spec 3 T058)", () => {
       "non_lead_share", "spend_on_non_leads"] as const) {
       (row[key] as Record<string, unknown>).confidence = medium;
     }
-    vi.stubGlobal("fetch", vi.fn().mockResolvedValue(json(200, spendView({
+    vi.stubGlobal("fetch", vi.fn().mockImplementation(() => Promise.resolve(json(200, spendView({
       campaigns: [row, dashRow("No campaign", "no_campaign", null, "No campaign", 144, 40)],
-    }))));
+    })))));
     render(<SpendPage />);
     const section = await screen.findByRole("region", { name: "Spend by campaign" });
     const cells = within(section).getByText("Search - Brand Terms").closest("tr")!;
@@ -540,7 +540,7 @@ describe("Spend page confidence badges (spec 3 T058)", () => {
     const totals = view.totals as unknown as Record<string, Record<string, unknown>>;
     totals.all_calls_non_lead_share.confidence = {
       level: "High", reason: "High: based on 5000 calls", calls: 5000, missing_outcome: 10 };
-    vi.stubGlobal("fetch", vi.fn().mockResolvedValue(json(200, view)));
+    vi.stubGlobal("fetch", vi.fn().mockImplementation(() => Promise.resolve(json(200, view))));
     render(<SpendPage />);
     const section = await screen.findByRole("region", { name: "Spend by campaign" });
     expect(within(section).getByLabelText("Confidence High: based on 5000 calls")).toBeInTheDocument();

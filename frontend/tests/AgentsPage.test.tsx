@@ -8,7 +8,7 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 import App from "../src/App";
 import { CONFIDENCE_EXPLANATION } from "../src/components/ConfidenceBadge";
 import AgentsPage from "../src/pages/AgentsPage";
-import { json } from "./SpendPage.test";
+import { json, withAiStatus } from "./SpendPage.test";
 
 const UNAVAILABLE = "The dashboard can't reach the data right now. Please try again in a minute.";
 const CAPTION = "Every rate is out of answered calls.";
@@ -98,8 +98,8 @@ describe("Agents page", () => {
   });
 
   it("shows a group card for Human and AI agents with captions and badges", async () => {
-    const fetchMock = vi.fn().mockResolvedValue(json(200, agentsView()));
-    vi.stubGlobal("fetch", fetchMock);
+    const fetchMock = vi.fn().mockImplementation(() => Promise.resolve(json(200, agentsView())));
+    vi.stubGlobal("fetch", withAiStatus(fetchMock));
     render(<AgentsPage />);
     const human = await screen.findByRole("region", { name: "Human agents" });
     expect(within(human).getByText("2 agents · 183 answered calls")).toBeInTheDocument();
@@ -111,7 +111,7 @@ describe("Agents page", () => {
   });
 
   it("lists every agent in the table, with a dash for an agent with no calls", async () => {
-    vi.stubGlobal("fetch", vi.fn().mockResolvedValue(json(200, agentsView())));
+    vi.stubGlobal("fetch", vi.fn().mockImplementation(() => Promise.resolve(json(200, agentsView()))));
     render(<AgentsPage />);
     const table = await screen.findByRole("table", { name: "Every agent" });
     const rows = within(table).getAllByRole("row");
@@ -123,7 +123,7 @@ describe("Agents page", () => {
   });
 
   it("shows the caption and the one-line confidence explanation", async () => {
-    vi.stubGlobal("fetch", vi.fn().mockResolvedValue(json(200, agentsView())));
+    vi.stubGlobal("fetch", vi.fn().mockImplementation(() => Promise.resolve(json(200, agentsView()))));
     render(<AgentsPage />);
     expect(await screen.findByText(CAPTION)).toBeInTheDocument();
     expect(screen.getByText(CONFIDENCE_EXPLANATION)).toBeInTheDocument();
@@ -131,16 +131,16 @@ describe("Agents page", () => {
 
   it("shows the upload-an-agents-file note when no agents file is loaded", async () => {
     const note = "Upload an agents file to compare human and AI agents.";
-    vi.stubGlobal("fetch", vi.fn().mockResolvedValue(
-      json(200, agentsView({ agents_file_loaded: false, note }))));
+    vi.stubGlobal("fetch", withAiStatus(vi.fn(() => Promise.resolve(
+      json(200, agentsView({ agents_file_loaded: false, note }))))));
     render(<AgentsPage />);
     expect(await screen.findByText(note)).toBeInTheDocument();
   });
 
   it("shows the empty message when no calls are loaded", async () => {
     const message = "No calls loaded yet. Upload a calls file to see agents.";
-    vi.stubGlobal("fetch", vi.fn().mockResolvedValue(
-      json(200, agentsView({ has_data: false, empty_message: message, groups: [], rows: [] }))));
+    vi.stubGlobal("fetch", withAiStatus(vi.fn(() => Promise.resolve(
+      json(200, agentsView({ has_data: false, empty_message: message, groups: [], rows: [] }))))));
     render(<AgentsPage />);
     expect(await screen.findByText(message)).toBeInTheDocument();
   });
@@ -149,7 +149,7 @@ describe("Agents page", () => {
     const fetchMock = vi.fn()
       .mockResolvedValueOnce(json(502, { message: UNAVAILABLE, details: { service: "Analytics" } }))
       .mockResolvedValueOnce(json(200, agentsView()));
-    vi.stubGlobal("fetch", fetchMock);
+    vi.stubGlobal("fetch", withAiStatus(fetchMock));
     render(<AgentsPage />);
     expect(await screen.findByText(UNAVAILABLE)).toBeInTheDocument();
     await userEvent.click(screen.getByRole("button", { name: "Try again" }));
@@ -158,7 +158,7 @@ describe("Agents page", () => {
 
   it("asks for all versions when the toggle changes", async () => {
     const fetchMock = vi.fn().mockImplementation(() => Promise.resolve(json(200, agentsView())));
-    vi.stubGlobal("fetch", fetchMock);
+    vi.stubGlobal("fetch", withAiStatus(fetchMock));
     render(<AgentsPage />);
     await screen.findByRole("table", { name: "Every agent" });
     await userEvent.click(screen.getByLabelText("All versions"));

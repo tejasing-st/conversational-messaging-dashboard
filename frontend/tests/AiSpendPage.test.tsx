@@ -28,7 +28,8 @@ function report(overrides: Record<string, unknown> = {}) {
     by_purpose: PURPOSES.map(([key, label, calls, cost]) => ({ key, label, calls, input_tokens: calls * 1000, output_tokens: calls * 100, cost_usd: cost })),
     by_model: [{ key: "claude-sonnet-5-6", label: "claude-sonnet-5-6", calls: 6, input_tokens: 6000, output_tokens: 600, cost_usd: 1.2 }],
     recent: Array.from({ length: 20 }, (_, i) => ({ id: 100 - i, at: "2026-12-29T14:00:00Z", model: "claude-sonnet-5-6",
-      purpose: "question", input_tokens: 1000, output_tokens: 100, cost_usd: 0.004, call_id: null })),
+      purpose: "question", purpose_label: "Questions from the service", input_tokens: 1000, output_tokens: 100,
+      cost_usd: 0.004, call_id: null })),
     ...overrides,
   };
 }
@@ -56,7 +57,7 @@ describe("AI spend page", () => {
   });
 
   it("shows the totals block, purpose and model tables, and the 20 recent calls", async () => {
-    const fetchMock = vi.fn().mockResolvedValue(json(200, report()));
+    const fetchMock = vi.fn().mockImplementation(() => Promise.resolve(json(200, report())));
     vi.stubGlobal("fetch", fetchMock);
     render(<AiSpendPage />);
     const totals = await screen.findByRole("region", { name: "Totals" });
@@ -72,6 +73,8 @@ describe("AI spend page", () => {
     expect(within(models).getAllByText("claude-sonnet-5-6").length).toBe(1);
     const recent = screen.getByRole("table", { name: "Recent AI calls" });
     expect(within(recent).getAllByRole("row")).toHaveLength(21);
+    // The purpose label is shown as the service sends it; the UI keeps no label list of its own.
+    expect(within(recent).getAllByText("Questions from the service")).toHaveLength(20);
     expect(fetchMock.mock.calls[0][0]).toMatch(/\/api\/ai\/spend$/);
   });
 
@@ -91,9 +94,9 @@ describe("AI spend page", () => {
   });
 
   it("shows zeros and a no-calls line for an empty log", async () => {
-    vi.stubGlobal("fetch", vi.fn().mockResolvedValue(json(200, report({
+    vi.stubGlobal("fetch", vi.fn().mockImplementation(() => Promise.resolve(json(200, report({
       logged_usd: 0, outside_usd: 0, total_usd: 0, left_usd: 250, by_model: [], recent: [],
-      by_purpose: PURPOSES.map(([key, label]) => ({ key, label, calls: 0, input_tokens: 0, output_tokens: 0, cost_usd: 0 })) }))));
+      by_purpose: PURPOSES.map(([key, label]) => ({ key, label, calls: 0, input_tokens: 0, output_tokens: 0, cost_usd: 0 })) })))));
     render(<AiSpendPage />);
     expect(await screen.findByText("No AI calls yet.")).toBeInTheDocument();
     const totals = screen.getByRole("region", { name: "Totals" });
@@ -113,7 +116,7 @@ describe("AI spend page", () => {
   });
 
   it("needs no key: it never asks for the AI status", async () => {
-    const fetchMock = vi.fn().mockResolvedValue(json(200, report()));
+    const fetchMock = vi.fn().mockImplementation(() => Promise.resolve(json(200, report())));
     vi.stubGlobal("fetch", fetchMock);
     render(<AiSpendPage />);
     await screen.findByRole("region", { name: "Totals" });

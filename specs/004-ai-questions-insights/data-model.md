@@ -17,7 +17,9 @@ Every finished upload changes it, whether Merge or Replace and even with 0 new r
 ### AI service: CostLogEntry (table `cost_log`, from spec 3)
 
 Unchanged columns. `purpose` is one of `judge`, `rewrite`, `question`, `insights` or
-`call_summary` (FR-311). Rows are never deleted.
+`call_summary` (FR-311). Rows are never deleted. In API responses each entry also carries
+`purpose_label`, the purpose's plain label from the service ("AI takeaways" for `insights`; the
+purpose itself if unknown), so the AI spend page shows it as given (convergence T083).
 
 ### AI service: SavedReading (table `saved_readings`, key `question_key` + `version_mode` + `data_state`)
 
@@ -37,7 +39,7 @@ retrying can succeed.
 
 | Field | Type | Rule |
 |-------|------|------|
-| page | text | `dashboard` or `spend` |
+| page | text | `dashboard`, `spend`, `agents`, `paths` or `scoring`; Paths with an agent filter is saved as `paths:human` or `paths:ai` (convergence T075) |
 | version_mode | text | `latest` or `all` |
 | data_state | int | As above |
 | result | JSON | The `TakeawaysResult` minus `cached` and `cost_usd`; `status` is always `ok` |
@@ -46,16 +48,20 @@ retrying can succeed.
 Only `ok` results are saved. An `unchecked` result is returned but not saved, so the next press
 retries (R9).
 
-### AI service: SavedSummary (table `call_summaries`, key `call_id` + `updated_at`)
+### AI service: SavedSummary (table `call_summaries`, key `call_id` + `updated_at` + `conversation_hash`)
 
 | Field | Type | Rule |
 |-------|------|------|
 | call_id | text | |
 | updated_at | text | Latest version's `updated_at`, as stored by Ingestion |
+| conversation_hash | text | First 16 hex digits of SHA-256 over the transcript, steps and objection flag, so a re-uploaded conversation is summarised again (FR-320) |
 | summary | text | 1 to 2 sentences |
 | went_well | JSON list of text | 1 to 3 items |
 | could_be_better | JSON list of text | 1 to 3 items |
 | created_at | datetime | |
+
+The table is a cache: a `call_summaries` table from before `conversation_hash` was part of the
+key is dropped once at start-up and rebuilt (convergence T079).
 
 ## Query shapes (Analytics)
 
@@ -142,6 +148,8 @@ keys before calling.
 | agent_types, outcomes | list of {key, label} | Fixed lists |
 | data_range | {start, end} \| null | |
 | examples | list of text | 3 example questions the list can answer (FR-306) |
+| quick_questions | list of text | The Ask page's one-click questions: the 3 examples first, then extras, at most 6, no repeats (FR-306a) |
+| question_groups | list of {topic, questions} | The "Browse questions" list: 7 topics, 42 questions (FR-306a) |
 
 ## Response shapes (AI service)
 
@@ -165,7 +173,8 @@ one.
 
 ### TakeawaysRequest / TakeawaysResult (`POST /ai/takeaways`)
 
-Request: `page` (`dashboard` \| `spend`) and `version_mode`.
+Request: `page` (`dashboard` \| `spend` \| `agents` \| `paths` \| `scoring`), `version_mode`, and
+`agent_type` (`all` \| `human` \| `ai`, default `all`; used on Paths only).
 
 | Field | Type | Rule |
 |-------|------|------|

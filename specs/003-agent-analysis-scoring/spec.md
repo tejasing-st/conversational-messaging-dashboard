@@ -79,6 +79,18 @@ Analyze follow-up answers:
 - Q: Does the AI judge agreement rate get a confidence badge? → A: Yes, worked out with the
   same rule as every other rate.
 
+### Session 2026-12-29 (convergence)
+
+- Q: How should the Agents page count an answered call with no agent ID? → A: In the "Type
+  unknown" group and as a "No agent recorded" row in the agent table, so rows add up to all
+  answered calls and match the Scoring page.
+- Q: Should the Scoring page always show the "Type unknown" summary? → A: Only when any exist,
+  as on the Agents page (FR-216 now says so).
+- Q: If Claude rejects one judge request (for example rate limited or overloaded), should only
+  that call be marked "AI could not score"? → A: No; keep the current design: an API error
+  stops the run with "can't reach" and "Try again", scored calls stay saved, and a retry
+  resumes. The edge case now says so.
+
 ## User Scenarios & Testing *(mandatory)*
 
 ### User Story 1 - Compare human and AI agents (Priority: P1)
@@ -211,9 +223,12 @@ calls behind the figure and missing-outcome share by hand and check the badge an
   calls.
 - An agent's calls are all missing an outcome: rates shown with a Low badge and reason; the
   agent is not dropped.
-- The AI judge returns an answer that is not Good, OK or Poor, or the call fails: that call is
-  marked "AI could not score" with the reason, counted separately, and excluded from the
-  agreement rate's denominator (which is stated).
+- The AI judge returns an answer that is not Good, OK or Poor (refused, cut off, or not in the
+  required shape): that call is marked "AI could not score" with the reason, counted
+  separately, and excluded from the agreement rate's denominator (which is stated). An error
+  from Claude's API itself (not reachable, wrong key, rate limited, overloaded) stops the run
+  with the "can't reach" message and "Try again"; calls already scored stay saved and a retry
+  resumes from them (owner decision 2026-12-29, matching research R7 and contracts/ai.md).
 - The AI service is unreachable or the key is wrong: the AI section shows a plain error and
   "Try again"; the rest of the page works.
 - Fewer than 100 answered calls with a conversation exist: the judge scores all of them and
@@ -258,6 +273,8 @@ calls behind the figure and missing-outcome share by hand and check the badge an
   calls), and Good / OK / Poor shares.
 - **FR-208**: The Agents page MUST show a table of every agent: name (or agent_id when no name),
   type, location, calls answered, and the same rates, sorted by calls answered high to low.
+  Answered calls with no agent ID are one more row, "No agent recorded", of type "Type
+  unknown", and count in the Type unknown group (FR-232; owner decision 2026-12-29).
 - **FR-209**: Each rate MUST state its numerator and denominator (for example "62 of 183
   calls").
 
@@ -283,8 +300,8 @@ calls behind the figure and missing-outcome share by hand and check the badge an
   otherwise **Poor**. Answered calls with no conversation MUST be counted as "No conversation
   data" and not banded. Calls not answered MUST be counted as "Not answered" and not banded.
 - **FR-216**: The Scoring page MUST show Good / OK / Poor / No conversation data counts and
-  shares of answered calls, overall and for Human, AI and Type unknown agents, plus the Not
-  answered count.
+  shares of answered calls, overall and for Human, AI and Type unknown agents (Type unknown
+  only when any exist, as in FR-207), plus the Not answered count.
 - **FR-217**: The Scoring page MUST explain the band rules in plain words on the page.
 - **FR-218**: When an AI key is configured, the Scoring page MUST offer "Score a sample with
   AI". It MUST pick 100 answered calls that have a conversation, balanced by rule band (about

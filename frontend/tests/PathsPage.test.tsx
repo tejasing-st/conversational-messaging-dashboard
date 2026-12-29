@@ -8,7 +8,7 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 import App from "../src/App";
 import { CONFIDENCE_EXPLANATION } from "../src/components/ConfidenceBadge";
 import PathsPage from "../src/pages/PathsPage";
-import { json } from "./SpendPage.test";
+import { json, withAiStatus } from "./SpendPage.test";
 
 const UNAVAILABLE = "The dashboard can't reach the data right now. Please try again in a minute.";
 const CAPTION = "Booking rate = booked ÷ answered calls.";
@@ -86,8 +86,8 @@ describe("Paths page", () => {
   });
 
   it("lists paths with ± points, grouped rows last, and the overall rate", async () => {
-    const fetchMock = vi.fn().mockResolvedValue(json(200, pathsView()));
-    vi.stubGlobal("fetch", fetchMock);
+    const fetchMock = vi.fn().mockImplementation(() => Promise.resolve(json(200, pathsView())));
+    vi.stubGlobal("fetch", withAiStatus(fetchMock));
     render(<PathsPage />);
     const table = await screen.findByRole("table", { name: "Conversation paths" });
     const rows = within(table).getAllByRole("row");
@@ -104,7 +104,7 @@ describe("Paths page", () => {
   });
 
   it("shows the step table with and without each step", async () => {
-    vi.stubGlobal("fetch", vi.fn().mockResolvedValue(json(200, pathsView())));
+    vi.stubGlobal("fetch", vi.fn().mockImplementation(() => Promise.resolve(json(200, pathsView()))));
     render(<PathsPage />);
     const table = await screen.findByRole("table", { name: "Booking rate with and without each step" });
     const rows = within(table).getAllByRole("row");
@@ -113,7 +113,7 @@ describe("Paths page", () => {
   });
 
   it("shows the caption and the one-line confidence explanation", async () => {
-    vi.stubGlobal("fetch", vi.fn().mockResolvedValue(json(200, pathsView())));
+    vi.stubGlobal("fetch", vi.fn().mockImplementation(() => Promise.resolve(json(200, pathsView()))));
     render(<PathsPage />);
     expect(await screen.findByText(CAPTION)).toBeInTheDocument();
     expect(screen.getByText(CONFIDENCE_EXPLANATION)).toBeInTheDocument();
@@ -121,7 +121,7 @@ describe("Paths page", () => {
 
   it("asks for AI agents only when the filter changes", async () => {
     const fetchMock = vi.fn().mockImplementation(() => Promise.resolve(json(200, pathsView())));
-    vi.stubGlobal("fetch", fetchMock);
+    vi.stubGlobal("fetch", withAiStatus(fetchMock));
     render(<PathsPage />);
     await screen.findByRole("table", { name: "Conversation paths" });
     await userEvent.click(screen.getByLabelText("AI agents"));
@@ -131,7 +131,7 @@ describe("Paths page", () => {
 
   it("asks for all versions when the toggle changes", async () => {
     const fetchMock = vi.fn().mockImplementation(() => Promise.resolve(json(200, pathsView())));
-    vi.stubGlobal("fetch", fetchMock);
+    vi.stubGlobal("fetch", withAiStatus(fetchMock));
     render(<PathsPage />);
     await screen.findByRole("table", { name: "Conversation paths" });
     await userEvent.click(screen.getByLabelText("All versions"));
@@ -140,17 +140,17 @@ describe("Paths page", () => {
   });
 
   it("notes when no conversations file is loaded", async () => {
-    vi.stubGlobal("fetch", vi.fn().mockResolvedValue(
-      json(200, pathsView({ conversations_loaded: false }))));
+    vi.stubGlobal("fetch", withAiStatus(vi.fn().mockImplementation(() => Promise.resolve(
+      json(200, pathsView({ conversations_loaded: false }))))));
     render(<PathsPage />);
     expect(await screen.findByText("Upload a conversations file to see paths.")).toBeInTheDocument();
   });
 
   it("shows the empty message when no calls are loaded", async () => {
     const message = "No calls loaded yet. Upload a calls file to see paths.";
-    vi.stubGlobal("fetch", vi.fn().mockResolvedValue(json(200, pathsView({
+    vi.stubGlobal("fetch", withAiStatus(vi.fn(() => Promise.resolve(json(200, pathsView({
       has_data: false, empty_message: message, paths: [], steps: [], overall_booking_rate: null,
-    }))));
+    }))))));
     render(<PathsPage />);
     expect(await screen.findByText(message)).toBeInTheDocument();
   });
@@ -159,7 +159,7 @@ describe("Paths page", () => {
     const fetchMock = vi.fn()
       .mockResolvedValueOnce(json(502, { message: UNAVAILABLE, details: { service: "Analytics" } }))
       .mockResolvedValueOnce(json(200, pathsView()));
-    vi.stubGlobal("fetch", fetchMock);
+    vi.stubGlobal("fetch", withAiStatus(fetchMock));
     render(<PathsPage />);
     expect(await screen.findByText(UNAVAILABLE)).toBeInTheDocument();
     await userEvent.click(screen.getByRole("button", { name: "Try again" }));

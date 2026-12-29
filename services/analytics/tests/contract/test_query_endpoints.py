@@ -9,7 +9,8 @@ from analytics.main import create_app
 
 INGESTION = "http://ingestion.test"
 OPTION_KEYS = {"metrics", "groupings", "campaigns", "channels", "locations", "agents",
-               "agent_types", "outcomes", "data_range", "examples"}
+               "agent_types", "outcomes", "data_range", "examples", "quick_questions",
+               "question_groups"}
 ANSWER_KEYS = {"question", "reading", "metric_label", "metric_kind", "denominator_label", "rows",
                "has_rows", "empty_message", "data_range", "period", "notes"}
 
@@ -38,6 +39,27 @@ def test_options_shape() -> None:
     assert {"key": "social", "label": "Social"} in body["channels"]
     assert body["data_range"] == {"start": "2026-10-10", "end": "2026-10-12"}
     assert any(m["key"] == "booking_rate" and m["kind"] == "percent" for m in body["metrics"])
+
+
+@respx.mock
+def test_options_serve_ready_made_questions() -> None:
+    """Options carry the one-click and browse lists, so the Ask page only renders them.
+
+    Quick questions put the 3 examples first, then the extras, at most 6, no repeats. The
+    browse list has 7 topics and 42 questions, each topic named and non-empty.
+    """
+    _mock()
+    body = _client().get("/query/options").json()
+    quick = body["quick_questions"]
+    assert quick[:3] == body["examples"]
+    assert len(quick) == 6 and len(set(quick)) == 6
+    groups = body["question_groups"]
+    assert [g["topic"] for g in groups] == [
+        "Calls and answering", "Bookings and leads", "Revenue", "Spend and return", "Agents",
+        "Call quality", "Trends"]
+    questions = [q for g in groups for q in g["questions"]]
+    assert len(questions) == 42 and len(set(questions)) == 42
+    assert all(g["questions"] for g in groups)
 
 
 @respx.mock

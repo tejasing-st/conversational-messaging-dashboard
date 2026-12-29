@@ -7,7 +7,8 @@
 ## Summary
 
 Two new pages (Ask a question, AI spend) and two AI buttons on existing pages (AI takeaways on
-Dashboard and Spend; Summarise this call in Call history). Analytics gains a stateless
+Dashboard, Spend, Agents, Paths and Scoring, opening a side panel; Summarise this call in Call
+history). Analytics gains a stateless
 **query engine**: `GET /query/options` (the allowed list, known names, data date range) and
 `POST /query` (structured question in, rows with numerator, denominator and confidence out).
 It reuses the existing metric code so answers match the other pages. The AI service turns
@@ -104,15 +105,16 @@ services/
 │   └── README.md, openapi.json       ~
 ├── analytics/
 │   ├── src/analytics/query.py        + allowed list, filters, grouping, metric engine, sort/top N
-│   ├── src/analytics/query_models.py + StructuredQuestion, QueryAnswer, QueryOptions
+│   ├── src/analytics/query_models.py + StructuredQuestion, QueryAnswer, QueryOptions, QuestionGroup
+│   ├── src/analytics/question_presets.py + Ask page ready-made questions (one-click and Browse list, FR-306a)
 │   ├── src/analytics/history.py      ~ has_conversation on CallHistory
 │   ├── src/analytics/api.py          ~ GET /query/options, POST /query
 │   ├── tests/query_reference.py      + independent reference (no analytics imports)
 │   ├── tests/unit/…, tests/contract/… +
 │   └── README.md, openapi.json       ~
 ├── ai/
-│   ├── src/ai/store.py               ~ saved_readings, takeaways, call_summaries tables
-│   ├── src/ai/clients.py             ~ query options, query, data state, metrics, call input
+│   ├── src/ai/store.py               ~ saved_readings, takeaways, call_summaries tables (summaries keyed with a conversation fingerprint; an older call_summaries table is dropped once at start-up)
+│   ├── src/ai/clients.py             ~ query options, query, data state, metrics, call input; page figures for takeaways use a 30 s timeout (other reads 10 s), since a large dataset can take longer than 10 s and the gateway gives AI features 60 s
 │   ├── src/ai/feature_call.py        + shared cache → key → cap → reserve → call → log → save
 │   ├── src/ai/questions.py           + prompt, structured reading, name check, cache
 │   ├── src/ai/names.py               + closest-name matching
@@ -129,12 +131,13 @@ services/
     └── README.md, openapi.json       ~
 
 frontend/
-├── src/App.tsx                       ~ nav: Ask after Dashboard, AI spend last
+├── src/App.tsx                       ~ nav: Dashboard, Ask a question, Spend, Agents, Paths, Scoring, Call history, AI spend; "Upload data" on the right
 ├── src/pages/AskPage.tsx             + question box, reading panel, table, bar chart
 ├── src/pages/AiSpendPage.tsx         + totals, breakdowns, recent calls, Download report
-├── src/components/AiTakeaways.tsx    + button, list, cited figures, off/cap messages
+├── src/components/AiTakeaways.tsx    + header "AI takeaways" button opening a right-hand side panel that writes takeaways on open (no inner button); cards with next step and cited figures; off text replaces the button with no key; at the cap saved takeaways load under the cap message
+├── src/components/CallSummaryPanel.tsx + Summarise this call; at the cap the saved summary loads by itself; can't reach with Try again
 ├── src/components/AiLabel.tsx        + "AI-written" label
-├── src/pages/DashboardPage.tsx, SpendPage.tsx  ~ AiTakeaways
+├── src/pages/DashboardPage.tsx, SpendPage.tsx, AgentsPage.tsx, PathsPage.tsx, ScoringPage.tsx  ~ AiTakeaways (Paths passes its agent filter)
 ├── src/pages/CallHistoryPage.tsx     ~ Summarise this call
 ├── src/format.ts                     ~ metric-kind formatting
 ├── src/api/client.ts, types.ts       ~ apiPost, regenerated types
@@ -143,6 +146,8 @@ frontend/
 scripts/
 ├── export_ai_spend.py                + writes docs/ai-spend.md from the AI service
 ├── check_question_set.py             + paid one-off SC-301 reading check via the AI service
+├── ai_e2e.py                         + paid end-to-end harness for every spec 4 AI feature (upload, questions, takeaways, summaries, judge); runs only with owner approval; every call is logged and capped like the app's own
+├── generate_synthetic.py             + synthetic dataset for ai_e2e.py (no real caller data)
 └── export_openapi.py                 ~ ROUTE_MAP for new routes
 docs/ai-spend.md                      + written by the script
 Makefile                              ~ ai-spend target

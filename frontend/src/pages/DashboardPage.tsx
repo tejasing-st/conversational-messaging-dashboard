@@ -38,6 +38,12 @@ export default function DashboardPage() {
   // Counts requests so an older answer that arrives late cannot overwrite a newer one.
   const latestRequest = useRef(0);
 
+  /**
+   * Load the dashboard summary for a version mode, ignoring answers that arrive after a newer
+   * request.
+   * @param versionMode - Count the latest version of each call, or all versions.
+   * @returns Nothing; the result is stored in state.
+   */
   const load = useCallback(async (versionMode: VersionMode) => {
     const request = ++latestRequest.current;
     setLoading(true);

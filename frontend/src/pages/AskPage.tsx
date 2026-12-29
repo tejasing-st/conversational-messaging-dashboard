@@ -5,7 +5,9 @@
  * Analytics computes the answer. The reading panel shows what was asked as dropdowns, and
  * changing a dropdown asks Analytics directly through `/api/query`, with no AI call. Every
  * number comes from the gateway; the page only formats it. Sample-question buttons and the
- * "Browse questions" dropdown fill the question box and ask it straight away.
+ * "Browse questions" dropdown (both lists served by Analytics) fill the question box and ask it
+ * straight away. The options and the AI status load separately, so the dropdowns keep working
+ * when the AI service is down.
  */
 import { useCallback, useEffect, useRef, useState } from "react";
 import { Bar, BarChart, CartesianGrid, Tooltip, XAxis, YAxis } from "recharts";
@@ -17,7 +19,6 @@ import ConfidenceBadge, { CONFIDENCE_EXPLANATION } from "../components/Confidenc
 import PageStates from "../components/PageStates";
 import VersionToggle, { type VersionMode } from "../components/VersionToggle";
 import PageHeader from "../components/PageHeader";
-import { QUESTION_GROUPS, quickQuestions } from "../askQuestions";
 import { formatByKind, formatCount, formatMoney } from "../format";
 
 type QueryOptions = components["schemas"]["QueryOptions"];
@@ -51,15 +52,24 @@ const FILTER_FIELDS: { field: keyof Filters & keyof QueryOptions; label: string 
   { field: "outcomes", label: "Outcome" },
 ];
 
+/** Choices for the Answered filter; the key maps to Filters.answered (null = both). */
+const ANSWERED_CHOICES = [
+  { key: "", label: "Any" },
+  { key: "yes", label: "Answered" },
+  { key: "no", label: "Not answered" },
+];
+
 /** The reading panel's state: a structured question, or no metric picked yet. */
 interface Panel {
   metric: string;
   group_by: string;
   sort: string;
   filters: Filters;
+  /** Top-N limit the AI read ("top 3 …"); kept for later dropdown changes. */
+  limit: number | null;
 }
 
-const EMPTY_PANEL: Panel = { metric: "", group_by: "none", sort: "highest", filters: {} };
+const EMPTY_PANEL: Panel = { metric: "", group_by: "none", sort: "highest", filters: {}, limit: null };
 
 /**
  * Turn the panel into the StructuredQuestion Analytics expects.
@@ -74,7 +84,7 @@ function toStructured(panel: Panel, mode: VersionMode): StructuredQuestion {
     sort: panel.sort as StructuredQuestion["sort"],
     filters: panel.filters,
     version_mode: mode,
-    limit: null,
+    limit: panel.limit,
     notes: [],
   };
 }
@@ -86,6 +96,7 @@ function toStructured(panel: Panel, mode: VersionMode): StructuredQuestion {
 export default function AskPage() {
   const [options, setOptions] = useState<QueryOptions | null>(null);
   const [status, setStatus] = useState<AiStatus | null>(null);
+  const [statusError, setStatusError] = useState<ApiError | null>(null);
   const [loadError, setLoadError] = useState<ApiError | null>(null);
   const [mode, setMode] = useState<VersionMode>("latest");
   const [question, setQuestion] = useState("");
@@ -97,15 +108,25 @@ export default function AskPage() {
   const [error, setError] = useState<ApiError | null>(null);
   const retry = useRef<() => void>(() => {});
 
+  /** Load the dropdown options from Analytics; without them the page can't answer anything. */
   const load = useCallback(() => {
     setLoadError(null);
     setOptions(null);
-    Promise.all([apiGet<QueryOptions>("/api/query/options"), getAiStatus()])
-      .then(([opts, st]) => { setOptions(opts); setStatus(st); })
+    apiGet<QueryOptions>("/api/query/options")
+      .then(setOptions)
       .catch((err: ApiError) => setLoadError(err));
   }, []);
 
+  /** Load the AI status on its own, so an AI outage only affects the question box. */
+  const loadStatus = useCallback(() => {
+    setStatusError(null);
+    getAiStatus()
+      .then(setStatus)
+      .catch((err: ApiError) => setStatusError(err));
+  }, []);
+
   useEffect(load, [load]);
+  useEffect(loadStatus, [loadStatus]);
 
   /** Ask Analytics for an answer to the panel's question, with no AI call. */
   const runQuery = useCallback((next: Panel, nextMode: VersionMode) => {
@@ -136,7 +157,13 @@ export default function AskPage() {
         if (res.status === "answered" && answer) {
           setShown(answer);
           const s = answer.question;
-          setPanel({ metric: s.metric, group_by: s.group_by, sort: s.sort, filters: s.filters ?? {} });
+          // A question that names a mode ("every version") overrides the page's mode, so the
+          // toggle follows the reading, and later dropdown answers keep its mode and limit.
+          setMode(s.version_mode);
+          setPanel({
+            metric: s.metric, group_by: s.group_by, sort: s.sort, filters: s.filters ?? {},
+            limit: s.limit ?? null,
+          });
         }
       })
       .catch((err: ApiError) => setError(err))
@@ -156,7 +183,7 @@ export default function AskPage() {
     if (panel.metric) runQuery(panel, next);
   };
 
-  if (!options || !status) {
+  if (!options) {
     return (
       <div>
         <h2>Ask a question</h2>
@@ -165,7 +192,9 @@ export default function AskPage() {
     );
   }
 
-  const blocked = !status.ai_enabled ? QUESTIONS_OFF : status.cap_reached ? CAP_MESSAGE : null;
+  const blocked = !status ? null : !status.ai_enabled ? QUESTIONS_OFF : status.cap_reached ? CAP_MESSAGE : null;
+  // No status yet (loading or unreachable): the question box waits, the dropdowns still work.
+  const closed = blocked !== null || !status;
   const text = question.trim();
   /** Put a ready-made question in the box and ask it. */
   const askPreset = (preset: string) => {
@@ -181,14 +210,16 @@ export default function AskPage() {
         value={question}
         onChange={setQuestion}
         onAsk={() => askAi(text, mode)}
-        disabled={blocked !== null}
-        canAsk={blocked === null && text.length > 0 && busy === ""}
+        disabled={closed}
+        canAsk={!closed && text.length > 0 && busy === ""}
       />
       <QuestionPicker
-        quick={quickQuestions(options.examples)}
+        quick={options.quick_questions}
+        groups={options.question_groups}
         onPick={askPreset}
-        disabled={blocked !== null || busy !== ""}
+        disabled={closed || busy !== ""}
       />
+      {statusError && <PageStates loading={false} error={statusError} onRetry={loadStatus} />}
       {blocked && <p role="status" style={{ background: "#fef3c7", padding: 8, borderRadius: 4 }}>{blocked}</p>}
       <ReadingPanel options={options} panel={panel} onChange={change} />
       {busy === "reading" && <p>Reading your question…</p>}
@@ -242,6 +273,8 @@ function QuestionBox({ value, onChange, onAsk, disabled, canAsk }: QuestionBoxPr
 interface QuestionPickerProps {
   /** Questions shown as one-click buttons. */
   quick: string[];
+  /** Every ready-made question by topic, for the "Browse questions" dropdown. */
+  groups: QueryOptions["question_groups"];
   /** Called with the picked question; the page fills the box and asks it. */
   onPick: (question: string) => void;
   /** True while questions are off, at the cap, or a question is being answered. */
@@ -251,10 +284,10 @@ interface QuestionPickerProps {
 /**
  * One-click sample questions and a "Browse questions" dropdown of every ready-made question,
  * grouped by topic. Picking either asks the question straight away.
- * @param props - The quick questions, pick handler and disabled state.
+ * @param props - The quick questions, topic groups, pick handler and disabled state.
  * @returns The picker.
  */
-function QuestionPicker({ quick, onPick, disabled }: QuestionPickerProps) {
+function QuestionPicker({ quick, groups, onPick, disabled }: QuestionPickerProps) {
   return (
     <div className="question-picker">
       <div role="group" aria-label="Sample questions" className="question-chips">
@@ -273,7 +306,7 @@ function QuestionPicker({ quick, onPick, disabled }: QuestionPickerProps) {
           onChange={(event) => { if (event.target.value) onPick(event.target.value); }}
         >
           <option value="">Pick a question to ask…</option>
-          {QUESTION_GROUPS.map((g) => (
+          {groups.map((g) => (
             <optgroup key={g.topic} label={g.topic}>
               {g.questions.map((q) => <option key={q} value={q}>{q}</option>)}
             </optgroup>
@@ -303,6 +336,9 @@ function ReadingPanel({ options, panel, onChange }: ReadingPanelProps) {
   };
   const setDate = (field: "date_from" | "date_to", value: string) =>
     onChange({ filters: { ...panel.filters, [field]: value || null } });
+  const setAnswered = (value: string) =>
+    onChange({ filters: { ...panel.filters, answered: value === "" ? null : value === "yes" } });
+  const answered = panel.filters.answered;
   return (
     <fieldset style={{ border: "1px solid var(--line)", borderRadius: 8, padding: 12, marginBottom: 16 }}>
       <legend>What's being answered</legend>
@@ -328,6 +364,9 @@ function ReadingPanel({ options, panel, onChange }: ReadingPanelProps) {
               choices={[{ key: "", label: "Any" }, ...several, ...all]} />
           );
         })}
+        <Select id="ask-answered" label="Answered"
+          value={answered === true ? "yes" : answered === false ? "no" : ""}
+          onChange={setAnswered} choices={ANSWERED_CHOICES} />
         <DateInput id="ask-from" label="From" value={panel.filters.date_from ?? ""}
           onChange={(v) => setDate("date_from", v)} range={options.data_range} />
         <DateInput id="ask-to" label="To" value={panel.filters.date_to ?? ""}

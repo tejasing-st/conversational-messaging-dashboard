@@ -127,6 +127,7 @@ tbody tr:hover { background: #fafcfc; }
 button.ai-toggle { border-color: var(--lead); color: var(--lead); font-weight: 600; }
 button.ai-toggle::before { content: "✦ "; }
 button.ai-toggle[aria-expanded="true"] { background: var(--lead); color: #fff; }
+.ai-off { color: var(--muted, #555); font-size: 13px; max-width: 260px; text-align: right; }
 .side-panel {
   position: fixed; top: 0; right: 0; bottom: 0; z-index: 20;
   width: min(400px, 100vw); overflow-y: auto; box-sizing: border-box;

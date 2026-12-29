@@ -12,6 +12,29 @@ they are not git tags.
 
 ## [Unreleased]
 
+### Fixed (convergence, specs 1–4)
+
+- Ask a question: the dropdowns keep working when the AI service is down (options and AI
+  status load separately; only the question box shows "can't reach" with "Try again"); a
+  version mode or top-N limit the AI read now carries over to later dropdown changes; new
+  "Answered" filter (Any / Answered / Not answered).
+- AI takeaways: with no key the header button is replaced by the "off" text; at the $250 cap
+  saved takeaways still load under the cap message.
+- Call history: at the cap the saved summary loads by itself; a failed AI status shows "can't
+  reach" with "Try again"; the Agent field shows the agent's name (ID when no agents file).
+- Agents: answered calls with no agent ID count in "Type unknown" and a "No agent recorded" row.
+- Upload: rows ignored as exact repeats no longer list row warnings.
+
+### Changed
+
+- The Ask page's ready-made questions are served by Analytics in `GET /query/options`
+  (`quick_questions`, `question_groups`); `frontend/src/askQuestions.ts` is removed.
+- AI spend: each recent call carries `purpose_label` from the AI service; the page keeps no
+  label list of its own.
+- Specs 1–4 record the owner decisions from convergence: the compact version switch, upload
+  message exceptions, takeaways on five pages in a side panel, the summary fingerprint, the
+  judge error rule, nav order, the 30 s page-figure timeout and the paid e2e harness.
+
 ### Added
 
 - README: one screenshot per feature in Quick start (`docs/screenshots/`), taken on the sample

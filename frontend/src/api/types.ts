@@ -801,6 +801,11 @@ export interface components {
             cost_usd: number;
             /** Call Id */
             call_id?: string | null;
+            /**
+             * Purpose Label
+             * @description Plain label for the purpose, e.g. "AI takeaways"
+             */
+            readonly purpose_label: string;
         };
         /**
          * DataState
@@ -1358,6 +1363,26 @@ export interface components {
             data_range?: components["schemas"]["DateRange"] | null;
             /** Examples */
             examples: string[];
+            /**
+             * Quick Questions
+             * @description One-click questions on the Ask page: the examples first, then extras (max 6)
+             */
+            quick_questions: string[];
+            /**
+             * Question Groups
+             * @description Ready-made questions by topic for the Browse questions list
+             */
+            question_groups: components["schemas"]["QuestionGroup"][];
+        };
+        /**
+         * QuestionGroup
+         * @description One topic in the Ask page's "Browse questions" list (spec 4 FR-306a).
+         */
+        QuestionGroup: {
+            /** Topic */
+            topic: string;
+            /** Questions */
+            questions: string[];
         };
         /**
          * QuestionRequest

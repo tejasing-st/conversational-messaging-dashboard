@@ -208,20 +208,20 @@ describe("Scoring page", () => {
   });
 
   it("keeps the bands and offers Try again when the AI service is down", async () => {
-    let statusCalls = 0;
+    // The AI service stays down until the marketer presses Try again (the takeaways button
+    // also asks for the status when the page opens).
+    let down = true;
     routeFetch({
       scoring: () => json(200, scoringView({ judge: judge({ available: false,
         message: "The AI judge can't be reached right now." }) })),
-      status: () => {
-        statusCalls += 1;
-        return statusCalls === 1
-          ? json(502, { message: UNAVAILABLE, details: { service: "AI" } })
-          : json(200, status());
-      },
+      status: () => (down
+        ? json(502, { message: UNAVAILABLE, details: { service: "AI" } })
+        : json(200, status())),
     });
     render(<ScoringPage />);
     expect(await screen.findByText(UNAVAILABLE)).toBeInTheDocument();
     expect(screen.getByRole("table", { name: "Score bands" })).toBeInTheDocument();
+    down = false;
     await userEvent.click(screen.getByRole("button", { name: "Try again" }));
     expect(await screen.findByText("AI judge spend: $0.42 of $15")).toBeInTheDocument();
   });

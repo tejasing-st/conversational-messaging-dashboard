@@ -125,3 +125,17 @@ def test_failure_partway_leaves_data_unchanged(store, monkeypatch) -> None:
     assert store.list_call_versions() == before
     with pytest.raises(KeyError):
         store.get_upload(2)
+
+
+def test_repeat_rows_carry_no_row_warnings(store) -> None:
+    """A row ignored as an exact repeat is not loaded, so its row warnings are not listed (FR-005).
+
+    calls_revenue_mismatch.csv has booked-without-revenue rows that load with a warning the
+    first time; merging the same file again loads nothing and must list no warnings.
+    """
+    first = _load(store, "calls_revenue_mismatch.csv", FileType.calls, UploadMode.merge)
+    assert any(i.severity == Severity.warning for i in store.list_issues(first))
+    again = _load(store, "calls_revenue_mismatch.csv", FileType.calls, UploadMode.merge)
+    record = store.get_upload(again)
+    assert record.rows_loaded == 0
+    assert [i for i in store.list_issues(again) if i.severity == Severity.warning] == []
