@@ -1,0 +1,247 @@
+# Changelog
+
+All notable changes to this project are recorded here. The format follows
+[Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
+
+The project is built with [GitHub Spec Kit](https://github.github.com/spec-kit/quickstart.html).
+The constitution is written once. After that, each feature spec goes through the same steps:
+**Specify → Clarify → Plan → Tasks → Analyze → Implement**. Each release below is one spec, and
+its entries are grouped by those steps. Implementation entries are grouped by user story, in
+the order they were built. Specs live under [`specs/`](specs/). Version numbers count specs;
+they are not git tags.
+
+## [0.3.0] - 2026-12-29 — Spec 003: Agent analysis and scoring (F6–F9)
+
+Spec: [specs/003-agent-analysis-scoring](specs/003-agent-analysis-scoring/spec.md)
+
+### Specify
+
+- Wrote the spec for four user stories, each with acceptance scenarios and requirements
+  FR-201 to FR-229:
+  - Compare human and AI agents.
+  - See which conversation paths lead to bookings.
+  - Score calls with rules and compare them with an AI judge.
+  - Know how far to trust each number.
+
+### Clarify
+
+- Handle objection is a required key step only when the caller raised an objection. This added
+  a new `objection_raised` column to the conversations file.
+- Answered calls without a conversation form their own "No conversation data" group and are
+  not banded.
+- The AI judge sample is balanced by rule band and includes at least 20 AI-agent calls.
+- "Missing outcome" for confidence means an empty outcome only. Missed and voicemail count as
+  outcomes.
+- The $15 judge limit is a lifetime total and is shown on the Scoring page.
+- The one-off transcript rewrite uses Sonnet with the Claude key from `.env`.
+
+### Plan
+
+- Added a fourth service, AI (port 8003). It is the only service that holds the Claude key. It
+  runs the judge and the rewrite and keeps the verdict cache and the cost log in its own SQLite
+  file.
+- Wrote the research decisions, data model, contracts for every service, and the quickstart
+  with 16 validation scenarios.
+- Model calls use the Anthropic SDK with structured output and server-side refusal
+  fallbacks. Every call reserves a worst-case cost before it runs and is logged after.
+
+### Tasks
+
+- Broke the work into 68 tasks (T001–T068) in seven phases: Setup, Foundational, one phase per
+  user story, and Polish. Each phase writes its tests first.
+
+### Analyze
+
+- The judge agreement rate is computed in Analytics, so it carries confidence from the same
+  shared rule as every other rate.
+- Judge results are stored per call version, and the judge always uses the latest version.
+- The $250 guard counts app-logged spend plus a configured offset (`AI_SPEND_OFFSET_USD`).
+- Added a test that uploading conversations or agents leaves Dashboard and Spend unchanged.
+
+### Implement
+
+- **Setup:**
+  - AI service skeleton.
+  - `run.sh`, `stop.sh` and `make` updated for port 8003.
+  - Sample `agents.csv`: 32 agents, agt_25–agt_28 marked AI.
+- **Foundational:**
+  - Ingestion accepts `conversations` and `agents` uploads and serves `GET /conversations` and
+    `GET /agents`.
+  - Shared confidence rule in Analytics. Low: under 30 calls or over 25% with no outcome.
+    High: at least 100 calls and under 10% with no outcome. Medium: everything else.
+  - Shared scoring rules.
+  - Repeatable `scripts/generate_conversations.py`, which writes 3,945 sample conversations.
+- **US1 Agents page:**
+  - Human vs AI group summaries, then one row per agent with booking, lead and non-lead rates.
+  - Good / OK / Poor shares for each agent.
+  - Locations for each agent.
+  - "Type unknown" group for agents missing from the agents file.
+- **US2 Paths page:**
+  - Step sequences with at least 30 calls, then "Other paths" and "No conversation data".
+  - Booking rate and ± points against the overall rate.
+  - Step table showing the booking rate with and without each step.
+  - All / human / AI filter.
+- **US3 Scoring page and AI judge:**
+  - Rule bands for All, Human and AI agents, plus a "Not answered" count and the rules text.
+  - "Score a sample with AI" button. It judges a 100-call sample, up to 8 calls at a time,
+    caches verdicts, and retries failed calls on the next run.
+  - Agreement rate and disagreements table.
+  - $15 judge limit and $250 project cap.
+  - The page still works with no key or with the AI service down.
+- **US4 Confidence badges:**
+  - Every rate and share on Dashboard and Spend carries a High / Medium / Low badge with a
+    plain reason. Each page shows a one-line explanation of the levels.
+  - No values changed.
+- **Polish:**
+  - `POST /ai/rewrites` and `scripts/rewrite_transcripts.py`. They rewrote 132 sample
+    transcripts once with `claude-sonnet-5-6` for $0.8638. Steps and outcomes are unchanged.
+  - AI service README; all other READMEs updated.
+  - Performance test: each view computes in under 0.5 s.
+  - Docstring audit and secret check.
+  - Quickstart results recorded.
+
+### Open
+
+- T068: quickstart scenario 16 needs a person to time the marketer questions.
+
+## [0.2.0] - 2026-12-29 — Spec 002: Spend and non-lead view (F4–F5)
+
+Spec: [specs/002-spend-nonlead-view](specs/002-spend-nonlead-view/spec.md)
+
+### Specify
+
+- Wrote the spec for four user stories, each with acceptance scenarios:
+  - Spend and cost per result by campaign.
+  - Spend that drew non-lead callers.
+  - Compare channels and locations.
+  - Latest vs all versions on the Spend page.
+
+### Clarify
+
+- Settled the chart type, the above-average non-lead tag, rounding rules and the page
+  load-time target.
+
+### Plan
+
+- Spend is estimated as daily budget × days from the first to the last call. Location spend
+  splits each campaign's budget by its share of calls at each location.
+- Wrote the research decisions, data model, contracts and quickstart.
+
+### Tasks
+
+- Broke the work into 49 tasks (T001–T049), grouped by user story, with tests first.
+
+### Analyze
+
+- Channel and location rows show "No paid campaigns" at $0 spend.
+- With no campaigns file loaded, spend is unknown and the page says "Upload a campaigns file
+  to see spend."
+- The no-campaigns-file edge case now names the single "Unknown campaign" row.
+
+### Implement
+
+- **Setup and foundational:** spend period, row kinds and shared spend calculations;
+  `GET /metrics/spend`; Spend page shell and navigation.
+- **US1 Campaign spend:** campaign table with cost per call, lead and booking, and return on
+  spend. The totals line covers paid campaigns only.
+- **US2 Non-leads:**
+  - Non-lead share and spend on non-leads.
+  - "Above average non-leads" tag.
+  - Stacked chart of spend on non-leads by campaign.
+- **US3 Channels and locations:** channel and location spend tables.
+- **US4 Version toggle:** latest version / all versions switch on the Spend page.
+- **Polish:** spend performance test, documentation, quickstart results.
+
+### Open
+
+- T049: quickstart scenarios 13 and 14 (browser timing, and a person answering unaided) need a
+  person.
+
+## [0.1.0] - 2026-12-28 — Spec 001: Call data upload, cleaning and core dashboard (F1–F3)
+
+Spec: [specs/001-call-data-dashboard](specs/001-call-data-dashboard/spec.md)
+
+### Specify
+
+- Wrote the spec for four user stories, with a clarification session and a spec quality
+  checklist:
+  - Upload call data.
+  - See core call performance.
+  - Choose latest or all call versions.
+  - View a call's history.
+- Added synthetic sample data: 5,411 call rows (5,000 calls), 12 campaigns and 8 locations.
+
+### Clarify
+
+- Owner decisions on upload edge cases, metric definitions, display names and formats, the
+  error shape, timeouts, and the source of the gateway spec.
+
+### Plan
+
+- Three FastAPI services: gateway (8000), ingestion (8001) and analytics (8002), plus a React
+  and TypeScript UI (5173).
+- Only Ingestion stores data (SQLite). UI types are generated from the gateway's OpenAPI spec.
+- Wrote the research decisions, data model, contracts and quickstart.
+
+### Tasks
+
+- Broke the work into 80 tasks (T001–T080), grouped by user story, with tests first, plus a
+  readiness checklist.
+
+### Analyze
+
+- Every rate and average shows its denominator (FR-022).
+- Latest version is the default mode.
+- Each story updates its README, OpenAPI spec and generated types.
+- Tasks cite data-model fields explicitly.
+- `run.sh` installs dependencies.
+
+### Implement
+
+- **Setup and foundational:**
+  - Services managed with uv; `run.sh` and `Makefile` (dev, test, openapi, typegen).
+  - Shared `{"message", "details"}` error shape.
+  - Gateway forwarding with 10 s reads and 60 s uploads, answering 502 when a service is down.
+  - OpenAPI export and merge script.
+- **US1 Upload:**
+  - File and row checks with spreadsheet line numbers and plain reasons.
+  - Warnings for usable but odd rows.
+  - Merge or Replace.
+  - All-or-nothing per file.
+- **US2 Dashboard:**
+  - Total calls, answer rate, outcomes, revenue, revenue per call, average booking value,
+    average call length, calls per day and calls per campaign.
+  - Each figure shows its denominator caption.
+- **US3 Versions:** latest version / all versions toggle.
+- **US4 Call history:** every version of a call, with changed fields highlighted.
+- **Polish:** repeat-merge contract test, READMEs, root README, docstring and plain-language
+  audits.
+
+### Tooling
+
+- `stop.sh` / `make stop`: stops this app's processes and frees its ports. Another program on a
+  port is named and left running; `--force` stops it too.
+
+### Open
+
+- T080: quickstart scenario 11 needs a person to time the dashboard.
+
+## [0.0.0] - 2026-12-28 — Project foundation
+
+### Constitution
+
+- Initialized the project with the Spec Kit scaffold, `.gitignore`, and a gitignored `.env`.
+- Ratified constitution v1.0.0 with eight principles:
+  1. Microservice architecture.
+  2. Thin frontend.
+  3. Test-first development.
+  4. Fully documented code.
+  5. AI governance and cost control.
+  6. Data integrity and messy-data handling.
+  7. Marketer-friendly output.
+  8. Secrets hygiene.
+
+[0.3.0]: specs/003-agent-analysis-scoring/
+[0.2.0]: specs/002-spend-nonlead-view/
+[0.1.0]: specs/001-call-data-dashboard/
+[0.0.0]: .specify/memory/constitution.md

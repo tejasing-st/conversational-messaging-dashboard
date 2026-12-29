@@ -111,6 +111,7 @@ Each part has its own README:
 | `specs/002-spend-nonlead-view/` | Spec 2: Spend page (spend, cost per result, non-leads) |
 | `specs/003-agent-analysis-scoring/` | Spec 3: Agents, Paths and Scoring pages, AI judge, confidence badges |
 | `run.sh`, `Makefile` | Run and developer commands |
+| `CHANGELOG.md` | What changed in each spec, grouped by Spec Kit step |
 
 ## Developer commands
 
