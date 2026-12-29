@@ -13,6 +13,7 @@ from typing import Any, Iterable, Protocol, TypeVar
 
 from analytics.metrics import NO_CAMPAIGN, UNKNOWN_CAMPAIGN, _when, latest_versions
 from analytics.models import (
+    ChartBar,
     Figure,
     Period,
     RowKind,
@@ -231,14 +232,16 @@ def _costs(spend: float, tally: _Tally) -> dict[str, Figure]:
     }
 
 
-def build_row(label: str, kind: RowKind, amount: float, tally: _Tally) -> SpendRow:
-    """Build one table row, applying the dash rules of its kind (FR-105, FR-107, FR-110).
+def build_row(label: str, kind: RowKind, amount: float, tally: _Tally,
+              all_share: float) -> SpendRow:
+    """Build one table row, applying the dash rules of its kind (FR-105 to FR-112a).
 
     Args:
         label: Row label (campaign, channel or location name).
         kind: The row kind.
         amount: The row's computed spend (ignored when the kind has unknown spend).
         tally: The row's counts.
+        all_share: Non-lead share across all calls, for the above-average tag.
 
     Returns:
         The row.
@@ -250,6 +253,11 @@ def build_row(label: str, kind: RowKind, amount: float, tally: _Tally) -> SpendR
         note = KIND_NOTES[kind] if kind != RowKind.paid else NO_CALLS_NOTE
         costs = {name: _dash(note) for name in
                  ("cost_per_call", "cost_per_lead", "cost_per_booking", "return_on_spend")}
+    share = figure(tally.non_leads, tally.calls, "calls", NO_CALLS_NOTE)
+    if spend and share.value is not None:
+        non_lead_spend = Figure(value=spend * share.value, numerator=spend)
+    else:
+        non_lead_spend = _dash(KIND_NOTES.get(kind, NO_CALLS_NOTE))
     return SpendRow(
         label=label,
         kind=kind,
@@ -260,21 +268,22 @@ def build_row(label: str, kind: RowKind, amount: float, tally: _Tally) -> SpendR
         bookings=tally.bookings,
         booked_revenue=tally.booked_revenue,
         non_leads=tally.non_leads,
-        non_lead_share=figure(tally.non_leads, tally.calls, "calls", NO_CALLS_NOTE),
-        spend_on_non_leads=_dash(KIND_NOTES.get(kind, NO_CALLS_NOTE)),
-        above_average_non_leads=False,
+        non_lead_share=share,
+        spend_on_non_leads=non_lead_spend,
+        above_average_non_leads=share.value is not None and share.value > all_share,
         **costs,
     )
 
 
 def _campaign_rows(rows: list[Call], campaigns: list[dict[str, Any]],
-                   days: int) -> list[SpendRow]:
+                   days: int, all_share: float) -> list[SpendRow]:
     """Build the campaign table (data-model.md "Tables" Campaign rows; FR-104, FR-104a).
 
     Args:
         rows: The call set.
         campaigns: Loaded campaigns.
         days: Days in the period.
+        all_share: Non-lead share across all calls, for the tag.
 
     Returns:
         Campaign rows in display order (FR-118).
@@ -299,20 +308,22 @@ def _campaign_rows(rows: list[Call], campaigns: list[dict[str, Any]],
         kind = classify_campaign(budget, len(calls))
         if kind is not None:
             table.append(build_row(campaign["name"], kind, campaign_spend(budget, days),
-                                   _tally(calls)))
+                                   _tally(calls), all_share))
     if no_campaign:
-        table.append(build_row(NO_CAMPAIGN, RowKind.no_campaign, 0.0, _tally(no_campaign)))
+        table.append(build_row(NO_CAMPAIGN, RowKind.no_campaign, 0.0, _tally(no_campaign), all_share))
     if unknown:
-        table.append(build_row(UNKNOWN_CAMPAIGN, RowKind.unknown_campaign, 0.0, _tally(unknown)))
+        table.append(build_row(UNKNOWN_CAMPAIGN, RowKind.unknown_campaign, 0.0, _tally(unknown), all_share))
     return sort_rows(table)
 
 
-def _totals(campaign_rows: list[SpendRow], campaigns_loaded: bool) -> SpendTotals:
-    """Build the totals line: paid campaigns only (data-model.md "Tables" Totals; FR-108).
+def _totals(campaign_rows: list[SpendRow], campaigns_loaded: bool,
+            all_share: Figure) -> SpendTotals:
+    """Build the totals line: paid campaigns only (data-model.md "Tables" Totals; FR-108-112).
 
     Args:
         campaign_rows: The campaign table.
         campaigns_loaded: False when no campaigns file has been loaded.
+        all_share: Non-lead share across all calls (FR-112).
 
     Returns:
         The totals.
@@ -337,6 +348,11 @@ def _totals(campaign_rows: list[SpendRow], campaigns_loaded: bool) -> SpendTotal
                  ("cost_per_call", "cost_per_lead", "cost_per_booking", "return_on_spend")}
     else:
         costs = _costs(spend, tally)
+    if spend:
+        non_lead_spend = Figure(value=sum(r.spend_on_non_leads.value or 0.0 for r in paid),
+                                numerator=spend)
+    else:
+        non_lead_spend = _dash(spend_note or KIND_NOTES[RowKind.no_paid_campaigns])
     return SpendTotals(
         spend=spend,
         spend_note=spend_note,
@@ -346,11 +362,29 @@ def _totals(campaign_rows: list[SpendRow], campaigns_loaded: bool) -> SpendTotal
         booked_revenue=tally.booked_revenue,
         non_leads=tally.non_leads,
         non_lead_share=figure(tally.non_leads, tally.calls, "calls", NO_CALLS_NOTE),
-        spend_on_non_leads=_dash(NO_CALLS_NOTE),
-        all_calls_non_lead_share=_dash(NO_CALLS_NOTE),
+        spend_on_non_leads=non_lead_spend,
+        all_calls_non_lead_share=all_share,
         caption=TOTALS_CAPTION,
         **costs,
     )
+
+
+def _chart(campaign_rows: list[SpendRow]) -> list[ChartBar]:
+    """One bar per campaign with spend, in table order (data-model.md "Chart bars"; FR-117a).
+
+    Args:
+        campaign_rows: The campaign table in display order.
+
+    Returns:
+        Bars split into spend on non-leads and other spend.
+    """
+    bars: list[ChartBar] = []
+    for row in campaign_rows:
+        if row.spend:
+            non_lead = row.spend_on_non_leads.value or 0.0
+            bars.append(ChartBar(label=row.label, non_lead_spend=non_lead,
+                                 other_spend=row.spend - non_lead))
+    return bars
 
 
 def compute_spend_view(
@@ -376,15 +410,18 @@ def compute_spend_view(
         return SpendView(version_mode=version_mode, has_data=False, empty_message=EMPTY_MESSAGE,
                          campaigns=[], channels=[], locations=[], chart=[],
                          location_caption=LOCATION_CAPTION)
-    campaign_rows = _campaign_rows(rows, campaigns, period.days)
+    all_tally = _tally(rows)
+    all_share = figure(all_tally.non_leads, all_tally.calls, "calls", NO_CALLS_NOTE)
+    share_value = all_share.value or 0.0
+    campaign_rows = _campaign_rows(rows, campaigns, period.days, share_value)
     return SpendView(
         version_mode=version_mode,
         has_data=True,
         period=period,
-        totals=_totals(campaign_rows, bool(campaigns)),
+        totals=_totals(campaign_rows, bool(campaigns), all_share),
         campaigns=campaign_rows,
         channels=[],
         locations=[],
-        chart=[],
+        chart=_chart(campaign_rows),
         location_caption=LOCATION_CAPTION,
     )

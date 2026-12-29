@@ -6,16 +6,26 @@
  * formats and draws it.
  */
 import { useCallback, useEffect, useRef, useState } from "react";
+import { Bar, BarChart, CartesianGrid, Legend, Tooltip, XAxis, YAxis } from "recharts";
 
 import { ApiError, getSpend } from "../api/client";
 import type { components } from "../api/types";
 import type { VersionMode } from "../components/VersionToggle";
-import { formatCount, formatMoney, formatPeriod, formatReturnOnSpend } from "../format";
+import { formatCount, formatMoney, formatPercent, formatPeriod, formatReturnOnSpend } from "../format";
 
 type SpendView = components["schemas"]["SpendView"];
 type SpendRow = components["schemas"]["SpendRow"];
 type SpendTotals = components["schemas"]["SpendTotals"];
 type Figure = components["schemas"]["Figure"];
+type ChartBarData = components["schemas"]["ChartBar"];
+
+/** Chart size; fixed so the chart renders the same in every browser and in tests. */
+const CHART_WIDTH = 720;
+const BAR_HEIGHT = 36;
+const NON_LEAD_COLOR = "#c2410c";
+const OTHER_COLOR = "#3b6fb6";
+/** Tag shown on rows whose non-lead share is above the all-calls share (FR-112a). */
+const ABOVE_AVERAGE_TAG = "Above average non-leads";
 
 /**
  * Spend page: fetches the spend view and shows the period, tables and chart.
@@ -83,6 +93,7 @@ function SpendBody({ view }: { view: SpendView }) {
           {formatPeriod(view.period.start, view.period.end, view.period.days)}
         </p>
       )}
+      {view.chart.length > 0 && <SpendChart bars={view.chart} />}
       <SpendTable title="Spend by campaign" nameHeader="Campaign" rows={view.campaigns}
         totals={view.totals ?? undefined} />
     </>
@@ -125,7 +136,10 @@ function SpendTable({ title, nameHeader, rows, totals, caption }: SpendTableProp
         <tbody>
           {rows.map((row, index) => (
             <tr key={`${row.label}-${index}`}>
-              <td style={cellStyle}>{row.label}</td>
+              <td style={cellStyle}>
+                {row.label}
+                {row.above_average_non_leads && <Tag />}
+              </td>
               <RowCells row={row} />
             </tr>
           ))}
@@ -146,6 +160,7 @@ function SpendTable({ title, nameHeader, rows, totals, caption }: SpendTableProp
 const COLUMNS = [
   "Spend", "Calls", "Leads", "Bookings", "Booked revenue",
   "Cost per call", "Cost per lead", "Cost per booking", "Return on spend",
+  "Non-lead share", "Spend on non-leads",
 ];
 
 /**
@@ -169,6 +184,17 @@ function RowCells({ row }: { row: SpendRow | SpendTotals }) {
       <td style={cellStyle}><CostCell value={row.cost_per_lead} /></td>
       <td style={cellStyle}><CostCell value={row.cost_per_booking} /></td>
       <td style={cellStyle}><ReturnCell value={row.return_on_spend} /></td>
+      <td style={cellStyle}>
+        <ShareCell value={row.non_lead_share} />
+        {"all_calls_non_lead_share" in row && (
+          <AllCallsShare value={row.all_calls_non_lead_share} />
+        )}
+      </td>
+      <td style={cellStyle}>
+        {row.spend_on_non_leads.value === null || row.spend_on_non_leads.value === undefined
+          ? <Dash note={row.spend_on_non_leads.note} />
+          : formatMoney(row.spend_on_non_leads.value)}
+      </td>
     </>
   );
 }
@@ -227,6 +253,76 @@ function ReturnCell({ value }: { value: Figure }) {
         text={`${formatMoney(value.numerator ?? 0)} booked revenue from ${formatMoney(value.denominator ?? 0)} spend`}
       />
     </>
+  );
+}
+
+/**
+ * Non-lead share with its calls, e.g. "25.0%" over "150 of 600 calls" (FR-110, FR-120).
+ * @param props - The figure.
+ * @returns The cell content.
+ */
+function ShareCell({ value }: { value: Figure }) {
+  if (value.value === null || value.value === undefined) return <Dash note={value.note} />;
+  return (
+    <>
+      <span>{formatPercent(value.value)}</span>
+      <Caption
+        text={`${formatCount(value.numerator ?? 0)} of ${formatCount(value.denominator ?? 0)} ${value.denominator_label ?? ""}`.trim()}
+      />
+    </>
+  );
+}
+
+/**
+ * The all-calls non-lead share under the totals figure (FR-112).
+ * @param props - The figure.
+ * @returns The caption line.
+ */
+function AllCallsShare({ value }: { value: Figure }) {
+  if (value.value === null || value.value === undefined) return null;
+  return (
+    <Caption
+      text={`All calls ${formatPercent(value.value)} — ${formatCount(value.numerator ?? 0)} of ${formatCount(value.denominator ?? 0)} ${value.denominator_label ?? ""}`.trim()}
+    />
+  );
+}
+
+/**
+ * The plain tag for rows with above-average non-leads (FR-112a).
+ * @returns The tag.
+ */
+function Tag() {
+  return (
+    <div>
+      <span style={{ background: "#fde7d9", color: "#7c2d12", borderRadius: 4, padding: "0 6px", fontSize: 12 }}>
+        {ABOVE_AVERAGE_TAG}
+      </span>
+    </div>
+  );
+}
+
+/**
+ * Stacked bar chart: each campaign's spend split into spend on non-leads and other spend
+ * (FR-117a). Bars arrive in table order with raw dollar amounts.
+ * @param props - The bars from the gateway.
+ * @returns The chart section.
+ */
+function SpendChart({ bars }: { bars: ChartBarData[] }) {
+  const id = "section-spend-chart";
+  return (
+    <section aria-labelledby={id} style={{ marginBottom: 24 }}>
+      <h3 id={id}>Spend on non-leads by campaign</h3>
+      <BarChart width={CHART_WIDTH} height={80 + bars.length * BAR_HEIGHT} data={bars}
+        layout="vertical" margin={{ left: 160, right: 24 }}>
+        <CartesianGrid strokeDasharray="3 3" />
+        <XAxis type="number" tickFormatter={(v: number) => formatMoney(v)} />
+        <YAxis type="category" dataKey="label" width={200} />
+        <Tooltip formatter={(v) => formatMoney(Number(v))} />
+        <Legend />
+        <Bar dataKey="non_lead_spend" name="Spend on non-leads" stackId="spend" fill={NON_LEAD_COLOR} />
+        <Bar dataKey="other_spend" name="Other spend" stackId="spend" fill={OTHER_COLOR} />
+      </BarChart>
+    </section>
   );
 }
 

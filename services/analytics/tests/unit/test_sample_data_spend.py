@@ -76,3 +76,33 @@ def test_totals_match(view, ref) -> None:
     assert totals.booked_revenue == pytest.approx(want["booked_revenue"], abs=CENT)
     assert totals.cost_per_lead.value == pytest.approx(want["spend"] / want["leads"])
     assert totals.return_on_spend.value == pytest.approx(want["booked_revenue"] / want["spend"])
+
+
+def test_non_lead_numbers_match(view, ref) -> None:
+    """Non-lead share, spend on non-leads and tags match the reference (US2)."""
+    all_share = ref["all_non_leads"] / ref["all_calls"]
+    got = {row.label: row for row in view.campaigns}
+    for label, want in ref["campaigns"].items():
+        row = got[label]
+        assert row.non_lead_share.value == pytest.approx(want["non_leads"] / want["calls"])
+        if want["spend_on_non_leads"] is None:
+            assert row.spend_on_non_leads.value is None
+        else:
+            assert row.spend_on_non_leads.value == pytest.approx(want["spend_on_non_leads"])
+        assert row.above_average_non_leads is (want["non_leads"] / want["calls"] > all_share)
+    totals = view.totals
+    assert totals is not None
+    assert totals.spend_on_non_leads.value == pytest.approx(ref["totals"]["spend_on_non_leads"],
+                                                            abs=CENT)
+    assert totals.all_calls_non_lead_share.value == pytest.approx(all_share)
+
+
+def test_latest_sample_non_lead_figures(view, mode) -> None:
+    """Latest mode: $29,938.22 spend on non-leads; 32.4% of 5,000 calls (quickstart #5, #6)."""
+    if mode != "latest":
+        pytest.skip("latest-mode figures")
+    totals = view.totals
+    assert totals is not None
+    assert totals.spend_on_non_leads.value == pytest.approx(29938.22, abs=CENT)
+    share = totals.all_calls_non_lead_share
+    assert (share.numerator, share.denominator) == (1620, 5000)

@@ -101,21 +101,21 @@ generated types and the page shell that every story builds on.
 
 ### Tests for User Story 2 ⚠️
 
-- [ ] T022 [P] [US2] Write failing unit tests in services/analytics/tests/unit/test_spend_nonleads.py:
+- [X] T022 [P] [US2] Write failing unit tests in services/analytics/tests/unit/test_spend_nonleads.py:
   - Non-lead share per data-model.md "Derived values": missed, voicemail and unknown outcomes are in the denominator but not the count (FR-109, FR-110).
   - Spend on non-leads: `spend × share` per row (FR-111); null with note for no-spend kinds; totals sum over paid rows.
   - All-calls non-lead share on the totals (FR-112).
   - `above_average_non_leads`: strictly above only; no tag at 0 calls (FR-112a).
   - No call dropped for its outcome (FR-113).
-- [ ] T023 [P] [US2] Write failing unit tests for chart bars (data-model.md "Tables" Chart bars: one per campaign row with spend > 0 in table order, `non_lead_spend` + `other_spend` = spend, paid_no_calls all "other") in services/analytics/tests/unit/test_spend_chart.py
-- [ ] T024 [P] [US2] Extend services/analytics/tests/spend_reference.py and test_sample_data_spend.py with non-lead share, spend on non-leads ($29,938.22 latest total), all-calls share (32.4%, 1,620 of 5,000) and tags, so they fail first
-- [ ] T025 [P] [US2] Extend frontend/tests/SpendPage.test.tsx with failing tests: non-lead share with caption "25.0% — 150 of 600 calls"; spend on non-leads column; "Above average non-leads" tag shown only when the flag is true; stacked bar chart with legend "Spend on non-leads" / "Other spend" and readable labels, one bar per chart item
+- [X] T023 [P] [US2] Write failing unit tests for chart bars (data-model.md "Tables" Chart bars: one per campaign row with spend > 0 in table order, `non_lead_spend` + `other_spend` = spend, paid_no_calls all "other") in services/analytics/tests/unit/test_spend_chart.py
+- [X] T024 [P] [US2] Extend services/analytics/tests/spend_reference.py and test_sample_data_spend.py with non-lead share, spend on non-leads ($29,938.22 latest total), all-calls share (32.4%, 1,620 of 5,000) and tags, so they fail first
+- [X] T025 [P] [US2] Extend frontend/tests/SpendPage.test.tsx with failing tests: non-lead share with caption "25.0% — 150 of 600 calls"; spend on non-leads column; "Above average non-leads" tag shown only when the flag is true; stacked bar chart with legend "Spend on non-leads" / "Other spend" and readable labels, one bar per chart item
 
 ### Implementation for User Story 2
 
-- [ ] T026 [US2] Add non-lead counts, non-lead share, spend on non-leads, the all-calls share and the tag flag to campaign rows and totals in services/analytics/src/analytics/spend.py; make T022 and T024 pass
-- [ ] T027 [US2] Add chart bars to SpendView in services/analytics/src/analytics/spend.py; make T023 pass
-- [ ] T028 [US2] Render non-lead columns, the tag and the Recharts stacked bar chart (fixed size like DashboardPage charts) above the campaign table in frontend/src/pages/SpendPage.tsx; make T025 pass
+- [X] T026 [US2] Add non-lead counts, non-lead share, spend on non-leads, the all-calls share and the tag flag to campaign rows and totals in services/analytics/src/analytics/spend.py; make T022 and T024 pass
+- [X] T027 [US2] Add chart bars to SpendView in services/analytics/src/analytics/spend.py; make T023 pass
+- [X] T028 [US2] Render non-lead columns, the tag and the Recharts stacked bar chart (fixed size like DashboardPage charts) above the campaign table in frontend/src/pages/SpendPage.tsx; make T025 pass
 
 **Checkpoint**: Non-lead numbers, tags and chart match the reference (quickstart #2, #5–#7).
 

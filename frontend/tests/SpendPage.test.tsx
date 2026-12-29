@@ -355,3 +355,64 @@ describe("Spend page: campaign table and totals (US1)", () => {
     expect(cell(await campaignTable(), "Total", "Spend")).toHaveTextContent(`—${note}`);
   });
 });
+
+describe("Spend page: non-leads, tag and chart (US2)", () => {
+  it("adds non-lead share and spend on non-leads columns", async () => {
+    vi.stubGlobal("fetch", vi.fn().mockResolvedValue(json(200, spendView())));
+    render(<SpendPage />);
+    const table = await campaignTable();
+    const headers = within(table).getAllByRole("columnheader").map((h) => h.textContent);
+    expect(headers.slice(10)).toEqual(["Non-lead share", "Spend on non-leads"]);
+  });
+
+  it("captions non-lead share with its calls (FR-110, FR-120)", async () => {
+    vi.stubGlobal("fetch", vi.fn().mockResolvedValue(json(200, spendView())));
+    render(<SpendPage />);
+    const table = await campaignTable();
+    expect(cell(table, "Search - Brand Terms", "Non-lead share")).toHaveTextContent(
+      "25.0%150 of 600 calls",
+    );
+    expect(cell(table, "Search - Brand Terms", "Spend on non-leads")).toHaveTextContent("$2,250.00");
+    expect(cell(table, "No campaign", "Non-lead share")).toHaveTextContent("27.8%40 of 144 calls");
+    expect(cell(table, "No campaign", "Spend on non-leads")).toHaveTextContent("—No campaign");
+  });
+
+  it("shows the all-calls non-lead share on the totals line (FR-112)", async () => {
+    vi.stubGlobal("fetch", vi.fn().mockResolvedValue(json(200, spendView())));
+    render(<SpendPage />);
+    const table = await campaignTable();
+    expect(cell(table, "Total", "Non-lead share")).toHaveTextContent(
+      "25.0%150 of 600 callsAll calls 32.4% — 1,620 of 5,000 calls",
+    );
+    expect(cell(table, "Total", "Spend on non-leads")).toHaveTextContent("$2,250.00");
+  });
+
+  it("tags only rows flagged above average (FR-112a)", async () => {
+    const view = spendView();
+    view.campaigns[0] = paidRow("Search - Brand Terms", 9000, 600, 214, 100, 30690, 150, true);
+    vi.stubGlobal("fetch", vi.fn().mockResolvedValue(json(200, view)));
+    render(<SpendPage />);
+    const table = await campaignTable();
+    expect(within(table).getAllByText("Above average non-leads")).toHaveLength(1);
+    expect(rowCells(table, "Search - Brand Terms")[0]).toHaveTextContent("Above average non-leads");
+  });
+
+  it("draws a stacked bar chart with a legend, one bar per chart item (FR-117a)", async () => {
+    const view = spendView({
+      chart: [
+        { label: "Search - Brand Terms", non_lead_spend: 2250, other_spend: 6750 },
+        { label: "Search - Core Services", non_lead_spend: 7000, other_spend: 17000 },
+      ],
+    });
+    vi.stubGlobal("fetch", vi.fn().mockResolvedValue(json(200, view)));
+    const { container } = render(<SpendPage />);
+    const chart = await screen.findByRole("region", { name: "Spend on non-leads by campaign" });
+    expect(within(chart).getByText("Spend on non-leads")).toBeInTheDocument();
+    expect(within(chart).getByText("Other spend")).toBeInTheDocument();
+    const series = container.querySelectorAll(".recharts-bar");
+    expect(series).toHaveLength(2);
+    series.forEach((bars) =>
+      expect(bars.querySelectorAll(".recharts-bar-rectangle")).toHaveLength(2),
+    );
+  });
+});
