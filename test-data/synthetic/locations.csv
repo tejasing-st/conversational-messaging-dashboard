@@ -1,0 +1,11 @@
+location_id,name,timezone
+sloc_01,Downtown Branch,America/New_York
+sloc_02,Harbor Branch,America/New_York
+sloc_03,Prairie Branch,America/Chicago
+sloc_04,Foothills Branch,America/Denver
+sloc_05,Desert Branch,America/Phoenix
+sloc_06,Coastal Branch,America/Los_Angeles
+sloc_07,Island Branch,Pacific/Honolulu
+sloc_08,Northern Branch,America/Anchorage
+sloc_09,Valley Branch,America/Los_Angeles
+sloc_10,Lakeshore Branch,America/Chicago
