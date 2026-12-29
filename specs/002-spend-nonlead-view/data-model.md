@@ -48,9 +48,12 @@ Every table row has a `kind` that drives its "—" rules (FR-107, FR-104a):
 | `no_budget` | campaign with budget 0 | 0 | null | "No budget" |
 | `no_campaign` | calls with empty `campaign_id` | null | null | "No campaign" |
 | `unknown_campaign` | calls whose `campaign_id` is not loaded | null | null | "Campaign not in the campaigns file" |
+| `no_paid_campaigns` | channel or location row with spend 0 | 0 | null | "No paid campaigns" |
+| `no_campaigns_loaded` | every channel and location row when no campaigns are loaded | null | null | "Upload a campaigns file to see spend." |
 
-Channel and location rows use `kind` = `paid` when their spend > 0, otherwise `no_budget`
-(spend 0, note "No budget"). Exception: the location row "Not linked to a location"
+Channel and location rows use `kind` = `paid` when their spend > 0, otherwise
+`no_paid_campaigns` (spend 0, note "No paid campaigns"). When the campaigns list is empty, every
+channel and location row is `no_campaigns_loaded` (FR-117). Exception: the location row "Not linked to a location"
 (`kind` = `paid_no_calls`, 0 calls, spend = sum of `paid_no_calls` campaign spend).
 
 ## Tables

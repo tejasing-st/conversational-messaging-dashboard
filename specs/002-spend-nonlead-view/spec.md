@@ -48,6 +48,10 @@ Owner decisions taken before the spec was written:
   "All calls" non-lead share get a plain tag "Above average non-leads", in every table.
 - Q: When are spend numbers rounded to cents? → A: Only when shown. All sums, splits and
   divisions use full precision.
+- Analyze fixes (2026-12-29), owner decisions: with no campaigns loaded, channel and location
+  rows show spend "—" with "Upload a campaigns file to see spend."; $0 channel and location rows
+  use the note "No paid campaigns"; no-campaigns-file edge case reworded to one "Unknown
+  campaign" row.
 - Q: How fast must the Spend page show its numbers for the sample data? → A: Within 2 seconds of
   opening the page or switching the version toggle, on a normal laptop.
 
@@ -167,8 +171,9 @@ gives correct per-call numbers.
 
 - No calls loaded: the page shows "No calls loaded yet. Upload a calls file to see spend." and no
   tables.
-- Calls loaded but no campaigns file: every call with a campaign ID is in "Campaign not in the
-  campaigns file" rows; total spend shows "—" with the note "Upload a campaigns file to see
+- Calls loaded but no campaigns file: every call with a campaign ID is in the one "Unknown
+  campaign" row (note "Campaign not in the campaigns file"); channel and location rows show spend
+  "—" with the note "Upload a campaigns file to see spend." (FR-117); total spend shows "—" with the note "Upload a campaigns file to see
   spend."
 - All calls on one day: the period is 1 day and spend is one day's budget.
 - A row with spend but zero leads (or zero bookings): cost per lead (or per booking) shows "—"
@@ -247,7 +252,11 @@ gives correct per-call numbers.
 - **FR-116**: The location table MUST carry the caption "Location spend is estimated by splitting
   each campaign's budget by its share of calls at each location."
 - **FR-117**: Channel and location rows MUST show the same columns as campaign rows (FR-105,
-  FR-110, FR-111) and the same "—" rules (FR-107, FR-120).
+  FR-110, FR-111) and the same "—" rules (FR-120). A channel or location row with $0 spend MUST
+  show its cost numbers and spend on non-leads as "—" with the note "No paid campaigns". When no
+  campaigns are loaded, every channel and location row MUST show spend, every cost number and
+  spend on non-leads as "—" with the note "Upload a campaigns file to see spend."; calls and
+  non-lead share are still shown.
 
 **Shared rules**
 

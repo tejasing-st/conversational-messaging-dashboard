@@ -66,7 +66,7 @@ components:
           description: 'e.g. "No budget", "No leads yet", "Campaign not in the campaigns file"'
     RowKind:
       type: string
-      enum: [paid, paid_no_calls, no_budget, no_campaign, unknown_campaign]
+      enum: [paid, paid_no_calls, no_budget, no_campaign, unknown_campaign, no_paid_campaigns, no_campaigns_loaded]
     SpendRow:
       type: object
       required:
