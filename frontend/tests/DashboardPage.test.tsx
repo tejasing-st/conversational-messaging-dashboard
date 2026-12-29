@@ -8,6 +8,7 @@ import userEvent from "@testing-library/user-event";
 import { afterEach, describe, expect, it, vi } from "vitest";
 
 import DashboardPage from "../src/pages/DashboardPage";
+import { withAiStatus } from "./SpendPage.test";
 
 const UNAVAILABLE = "The dashboard can't reach the data right now. Please try again in a minute.";
 
@@ -92,7 +93,7 @@ afterEach(() => {
 describe("DashboardPage", () => {
   it("asks the gateway for latest-version metrics", async () => {
     const fetchMock = vi.fn().mockResolvedValue(json(200, summary()));
-    vi.stubGlobal("fetch", fetchMock);
+    vi.stubGlobal("fetch", withAiStatus(fetchMock));
     render(<DashboardPage />);
     await tile("Total calls");
     expect(fetchMock.mock.calls[0][0]).toMatch(/\/api\/metrics\/summary\?version_mode=latest$/);
@@ -205,7 +206,7 @@ describe("DashboardPage", () => {
       .fn()
       .mockResolvedValueOnce(json(502, { message: UNAVAILABLE, details: { service: "Analytics" } }))
       .mockResolvedValueOnce(json(200, summary()));
-    vi.stubGlobal("fetch", fetchMock);
+    vi.stubGlobal("fetch", withAiStatus(fetchMock));
     const user = userEvent.setup();
     render(<DashboardPage />);
     expect(await screen.findByRole("alert")).toHaveTextContent(UNAVAILABLE);
@@ -253,5 +254,26 @@ describe("DashboardPage confidence badges (spec 3 T058)", () => {
     render(<DashboardPage />);
     const answer = await tile("Answer rate");
     expect(within(answer).queryByLabelText(/^Confidence /)).not.toBeInTheDocument();
+  });
+});
+
+describe("DashboardPage AI takeaways (spec 4 T047)", () => {
+  it("offers Get AI takeaways and sends the page's version mode", async () => {
+    const fetchMock = vi.fn((url: string) => {
+      if (url.endsWith("/api/ai/status")) {
+        return Promise.resolve(json(200, { ai_enabled: true, cap_reached: false, limit_reached: false }));
+      }
+      if (url.endsWith("/api/ai/takeaways")) {
+        return Promise.resolve(json(200, { status: "ok", dropped: 0, message: null, cached: false, cost_usd: 0,
+          takeaways: [{ statement: "Answer rate is 80.0%.", next_step: "Keep it up.", figures: [{ label: "Answer rate", shown_value: "80.0%" }] }] }));
+      }
+      return Promise.resolve(json(200, summary()));
+    });
+    vi.stubGlobal("fetch", fetchMock);
+    render(<DashboardPage />);
+    await userEvent.click(await screen.findByRole("button", { name: "Get AI takeaways" }));
+    expect(await screen.findByText("Answer rate is 80.0%.")).toBeInTheDocument();
+    const call = fetchMock.mock.calls.find(([url]) => url.endsWith("/api/ai/takeaways")) as unknown as [string, RequestInit];
+    expect(JSON.parse(call[1].body as string)).toEqual({ page: "dashboard", version_mode: "latest" });
   });
 });

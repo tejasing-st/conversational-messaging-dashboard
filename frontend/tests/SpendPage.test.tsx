@@ -170,6 +170,19 @@ export function json(status: number, body: unknown): Response {
   });
 }
 
+/**
+ * Answer the AI takeaways panel's status request apart from the page's mocked fetches, so
+ * tests that count or order page requests are unaffected (spec 4).
+ * @param pageFetch - The mock for page requests.
+ * @returns A fetch that answers /api/ai/status itself and passes everything else on.
+ */
+export function withAiStatus(pageFetch: (...args: never[]) => unknown) {
+  return (url: string, init?: RequestInit) => url.endsWith("/api/ai/status")
+    ? Promise.resolve(new Response(JSON.stringify({ ai_enabled: false, cap_reached: false, limit_reached: false }),
+      { status: 200, headers: { "content-type": "application/json" } }))
+    : (pageFetch as unknown as (u: string, i?: RequestInit) => Promise<Response>)(url, init);
+}
+
 afterEach(() => {
   vi.unstubAllGlobals();
 });
@@ -186,7 +199,7 @@ describe("Spend page: navigation and states", () => {
 
   it("requests the latest-version spend view", async () => {
     const fetchMock = vi.fn().mockResolvedValue(json(200, spendView()));
-    vi.stubGlobal("fetch", fetchMock);
+    vi.stubGlobal("fetch", withAiStatus(fetchMock));
     render(<SpendPage />);
     await screen.findByText(/60 days/);
     expect(fetchMock.mock.calls[0][0]).toMatch(/\/api\/metrics\/spend\?version_mode=latest$/);
@@ -235,7 +248,7 @@ describe("Spend page: navigation and states", () => {
       .fn()
       .mockResolvedValueOnce(json(502, { message: UNAVAILABLE, details: { service: "Analytics" } }))
       .mockResolvedValueOnce(json(200, spendView()));
-    vi.stubGlobal("fetch", fetchMock);
+    vi.stubGlobal("fetch", withAiStatus(fetchMock));
     render(<SpendPage />);
     expect(await screen.findByRole("alert")).toHaveTextContent(UNAVAILABLE);
     await userEvent.click(screen.getByRole("button", { name: "Try again" }));
@@ -474,7 +487,7 @@ describe("Spend page: version toggle (US4)", () => {
       .fn()
       .mockResolvedValueOnce(json(200, spendView()))
       .mockResolvedValueOnce(json(200, spendView({ version_mode: "all" })));
-    vi.stubGlobal("fetch", fetchMock);
+    vi.stubGlobal("fetch", withAiStatus(fetchMock));
     render(<SpendPage />);
     await screen.findByText(/60 days/);
     await userEvent.click(screen.getByRole("radio", { name: "All versions" }));
@@ -490,7 +503,7 @@ describe("Spend page: version toggle (US4)", () => {
       .mockImplementationOnce(() => new Promise<Response>((resolve) => (finishLatest = resolve)))
       .mockResolvedValueOnce(json(200, spendView({ version_mode: "all",
         period: { start: "2026-09-01", end: "2026-10-30", days: 60 } })));
-    vi.stubGlobal("fetch", fetchMock);
+    vi.stubGlobal("fetch", withAiStatus(fetchMock));
     render(<SpendPage />);
     await userEvent.click(screen.getByRole("radio", { name: "All versions" }));
     await screen.findByText(/60 days/);
@@ -531,5 +544,26 @@ describe("Spend page confidence badges (spec 3 T058)", () => {
     render(<SpendPage />);
     const section = await screen.findByRole("region", { name: "Spend by campaign" });
     expect(within(section).getByLabelText("Confidence High: based on 5000 calls")).toBeInTheDocument();
+  });
+});
+
+describe("Spend page AI takeaways (spec 4 T047)", () => {
+  it("offers Get AI takeaways for the spend page", async () => {
+    const fetchMock = vi.fn((url: string) => {
+      if (url.endsWith("/api/ai/status")) {
+        return Promise.resolve(json(200, { ai_enabled: true, cap_reached: false, limit_reached: false }));
+      }
+      if (url.endsWith("/api/ai/takeaways")) {
+        return Promise.resolve(json(200, { status: "unchecked", dropped: 3, cached: false, cost_usd: 0, takeaways: [],
+          message: "The AI answer could not be checked against the page, so no takeaways are shown." }));
+      }
+      return Promise.resolve(json(200, spendView()));
+    });
+    vi.stubGlobal("fetch", fetchMock);
+    render(<SpendPage />);
+    await userEvent.click(await screen.findByRole("button", { name: "Get AI takeaways" }));
+    expect(await screen.findByText(/could not be checked/)).toBeInTheDocument();
+    const call = fetchMock.mock.calls.find(([url]) => url.endsWith("/api/ai/takeaways")) as unknown as [string, RequestInit];
+    expect(JSON.parse(call[1].body as string)).toEqual({ page: "spend", version_mode: "latest" });
   });
 });

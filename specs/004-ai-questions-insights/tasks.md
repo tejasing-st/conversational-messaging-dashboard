@@ -214,32 +214,32 @@ an allowed rounding, and a repeat costs $0.00. With a key, quickstart 16–18.
 
 ### Tests for User Story 3 ⚠️
 
-- [ ] T042 [P] [US3] Write failing tests for figure flattening in services/ai/tests/test_takeaway_figures.py:
+- [X] T042 [P] [US3] Write failing tests for figure flattening in services/ai/tests/test_takeaway_figures.py:
   - The summary and spend views each become a list of `{id, label, kind, value}`, with stable IDs and the correct kinds.
   - Null figures are left out.
   - No call-level field appears.
-- [ ] T043 [P] [US3] Write failing tests for the citation check in services/ai/tests/test_takeaway_check.py (FR-316; research R9 table):
+- [X] T043 [P] [US3] Write failing tests for the citation check in services/ai/tests/test_takeaway_check.py (FR-316; research R9 table):
   - Accepted forms: percent at 1 decimal or whole; money to the cent or whole dollar, with or without commas; counts exact; seconds as m:ss or whole seconds; ratio at 2 or 1 decimals.
   - An unknown `figure_id` drops the takeaway. A number in the statement that is not among its cited figures' forms also drops it (FR-316, analysis I3).
   - Fewer than 3 kept gives TakeawaysResult.status `unchecked` with no takeaways and the TakeawaysResult.message. TakeawaysResult.dropped counts the removed ones.
-- [ ] T044 [P] [US3] Write failing run tests in services/ai/tests/test_takeaways.py, using the fake client:
+- [X] T044 [P] [US3] Write failing run tests in services/ai/tests/test_takeaways.py, using the fake client:
   - TakeawaysRequest.page is `dashboard` or `spend` (anything else gives 422), and it fetches the matching view with TakeawaysRequest.version_mode.
   - The prompt holds only the flattened figures.
   - Saving: only `ok` results are saved per page, version mode and data state, and a repeat gives `cached: true` and `cost_usd: 0`. An `unchecked` result is not saved, so the next press calls the model again (FR-317, analysis A1). A new data state or the other version mode calls the model again.
   - Errors: purpose `insights`; 409 "AI takeaways are off…" with no key; 409 at the cap; 502 when Analytics is down.
-- [ ] T045 [P] [US3] Write a failing contract test for `POST /ai/takeaways` in services/ai/tests/test_api_takeaways.py
-- [ ] T046 [P] [US3] Write a failing gateway test for `POST /api/ai/takeaways` (60 s) in services/gateway/tests/test_takeaways_route.py
-- [ ] T047 [P] [US3] Write failing Vitest tests in frontend/tests/AiTakeaways.test.tsx, plus a smoke test in each of DashboardPage.test.tsx and SpendPage.test.tsx:
+- [X] T045 [P] [US3] Write a failing contract test for `POST /ai/takeaways` in services/ai/tests/test_api_takeaways.py
+- [X] T046 [P] [US3] Write a failing gateway test for `POST /api/ai/takeaways` (60 s) in services/gateway/tests/test_takeaways_route.py
+- [X] T047 [P] [US3] Write failing Vitest tests in frontend/tests/AiTakeaways.test.tsx, plus a smoke test in each of DashboardPage.test.tsx and SpendPage.test.tsx:
   - The button press shows 3 to 5 takeaways, each with its next step and figures, under the AI-written label.
   - The unchecked message; a cached repeat; the request sends the page's version mode.
   - The no-key text "AI takeaways are off. Add a Claude key to turn them on."; the cap message from `cap_reached`; "can't reach" with "Try again"; a retry after "could not be checked".
 
 ### Implementation for User Story 3
 
-- [ ] T048 [US3] Create services/ai/src/ai/takeaways.py (flattening, prompt, output model, citation check, cache and the call through feature_call.py with `max_tokens` 1,500). Add `POST /ai/takeaways` and its models (data-model.md TakeawaysRequest.page, TakeawaysRequest.version_mode; TakeawaysResult.status, TakeawaysResult.takeaways, TakeawaysResult.dropped, TakeawaysResult.message) to services/ai/src/ai/api.py and services/ai/src/ai/models.py. Make T042 to T045 pass
-- [ ] T049 [US3] Add `POST /api/ai/takeaways` to services/gateway/src/gateway/routes.py; make T046 pass
-- [ ] T050 [US3] Add it to ROUTE_MAP in scripts/export_openapi.py; run `make openapi` and `make typegen`
-- [ ] T051 [US3] Create frontend/src/components/AiTakeaways.tsx and add it to frontend/src/pages/DashboardPage.tsx and frontend/src/pages/SpendPage.tsx; make T047 pass
+- [X] T048 [US3] Create services/ai/src/ai/takeaways.py (flattening, prompt, output model, citation check, cache and the call through feature_call.py with `max_tokens` 1,500). Add `POST /ai/takeaways` and its models (data-model.md TakeawaysRequest.page, TakeawaysRequest.version_mode; TakeawaysResult.status, TakeawaysResult.takeaways, TakeawaysResult.dropped, TakeawaysResult.message) to services/ai/src/ai/api.py and services/ai/src/ai/models.py. Make T042 to T045 pass
+- [X] T049 [US3] Add `POST /api/ai/takeaways` to services/gateway/src/gateway/routes.py; make T046 pass
+- [X] T050 [US3] Add it to ROUTE_MAP in scripts/export_openapi.py; run `make openapi` and `make typegen`
+- [X] T051 [US3] Create frontend/src/components/AiTakeaways.tsx and add it to frontend/src/pages/DashboardPage.tsx and frontend/src/pages/SpendPage.tsx; make T047 pass
 
 **Checkpoint**: Takeaways work on both pages; every figure shown is checked against the page.
 

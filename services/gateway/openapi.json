@@ -685,6 +685,68 @@
           }
         }
       }
+    },
+    "/api/ai/takeaways": {
+      "post": {
+        "tags": [
+          "ai"
+        ],
+        "summary": "Takeaways",
+        "description": "Write checked plain-English takeaways for the Dashboard or Spend page (spec 4 F12).",
+        "operationId": "takeaways_ai_takeaways_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/TakeawaysRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TakeawaysResult"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "AI is off, the $250 cap, or no figures",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "502": {
+            "description": "Analytics, Ingestion or Claude down",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
     }
   },
   "components": {
@@ -3510,6 +3572,132 @@
         ],
         "title": "StructuredQuestion",
         "description": "A question in allowed-list form (data-model.md StructuredQuestion)."
+      },
+      "Takeaway": {
+        "properties": {
+          "statement": {
+            "type": "string",
+            "title": "Statement"
+          },
+          "next_step": {
+            "type": "string",
+            "title": "Next Step"
+          },
+          "figures": {
+            "items": {
+              "$ref": "#/components/schemas/TakeawayFigure"
+            },
+            "type": "array",
+            "minItems": 1,
+            "title": "Figures"
+          }
+        },
+        "type": "object",
+        "required": [
+          "statement",
+          "next_step",
+          "figures"
+        ],
+        "title": "Takeaway",
+        "description": "One checked takeaway: a statement, a next step and the figures behind it."
+      },
+      "TakeawayFigure": {
+        "properties": {
+          "label": {
+            "type": "string",
+            "title": "Label"
+          },
+          "shown_value": {
+            "type": "string",
+            "title": "Shown Value"
+          }
+        },
+        "type": "object",
+        "required": [
+          "label",
+          "shown_value"
+        ],
+        "title": "TakeawayFigure",
+        "description": "A page figure a takeaway is based on, as the takeaway shows it."
+      },
+      "TakeawaysRequest": {
+        "properties": {
+          "page": {
+            "type": "string",
+            "enum": [
+              "dashboard",
+              "spend"
+            ],
+            "title": "Page"
+          },
+          "version_mode": {
+            "type": "string",
+            "enum": [
+              "latest",
+              "all"
+            ],
+            "title": "Version Mode",
+            "default": "latest"
+          }
+        },
+        "type": "object",
+        "required": [
+          "page"
+        ],
+        "title": "TakeawaysRequest",
+        "description": "Which page to write takeaways for, and the version mode it shows."
+      },
+      "TakeawaysResult": {
+        "properties": {
+          "status": {
+            "type": "string",
+            "enum": [
+              "ok",
+              "unchecked"
+            ],
+            "title": "Status"
+          },
+          "takeaways": {
+            "items": {
+              "$ref": "#/components/schemas/Takeaway"
+            },
+            "type": "array",
+            "title": "Takeaways"
+          },
+          "dropped": {
+            "type": "integer",
+            "title": "Dropped",
+            "description": "Takeaways removed by the check",
+            "default": 0
+          },
+          "message": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Message"
+          },
+          "cached": {
+            "type": "boolean",
+            "title": "Cached",
+            "default": false
+          },
+          "cost_usd": {
+            "type": "number",
+            "title": "Cost Usd",
+            "default": 0.0
+          }
+        },
+        "type": "object",
+        "required": [
+          "status"
+        ],
+        "title": "TakeawaysResult",
+        "description": "3 to 5 checked takeaways, or `unchecked` when fewer than 3 passed the check."
       },
       "UnknownName": {
         "properties": {

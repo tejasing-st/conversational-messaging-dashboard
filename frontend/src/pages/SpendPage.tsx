@@ -12,6 +12,7 @@ import { Bar, BarChart, CartesianGrid, Legend, Tooltip, XAxis, YAxis } from "rec
 import { ApiError, getSpend } from "../api/client";
 import type { components } from "../api/types";
 import ConfidenceBadge, { CONFIDENCE_EXPLANATION } from "../components/ConfidenceBadge";
+import AiTakeaways from "../components/AiTakeaways";
 import VersionToggle, { VERSION_MODE_LABELS, type VersionMode } from "../components/VersionToggle";
 import { formatCount, formatMoney, formatPercent, formatPeriod, formatReturnOnSpend } from "../format";
 
@@ -80,6 +81,7 @@ export default function SpendPage() {
         </div>
       )}
       {!loading && !error && view && !view.has_data && <p>{view.empty_message}</p>}
+      {!loading && !error && view?.has_data && <AiTakeaways page="spend" versionMode={mode} />}
       {!loading && !error && view?.has_data && <SpendBody view={view} />}
     </div>
   );

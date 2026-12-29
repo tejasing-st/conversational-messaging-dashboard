@@ -310,6 +310,26 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/ai/takeaways": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Takeaways
+         * @description Write checked plain-English takeaways for the Dashboard or Spend page (spec 4 F12).
+         */
+        post: operations["takeaways_ai_takeaways_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
 }
 export type webhooks = Record<string, never>;
 export interface components {
@@ -1641,6 +1661,76 @@ export interface components {
             notes?: string[];
         };
         /**
+         * Takeaway
+         * @description One checked takeaway: a statement, a next step and the figures behind it.
+         */
+        Takeaway: {
+            /** Statement */
+            statement: string;
+            /** Next Step */
+            next_step: string;
+            /** Figures */
+            figures: components["schemas"]["TakeawayFigure"][];
+        };
+        /**
+         * TakeawayFigure
+         * @description A page figure a takeaway is based on, as the takeaway shows it.
+         */
+        TakeawayFigure: {
+            /** Label */
+            label: string;
+            /** Shown Value */
+            shown_value: string;
+        };
+        /**
+         * TakeawaysRequest
+         * @description Which page to write takeaways for, and the version mode it shows.
+         */
+        TakeawaysRequest: {
+            /**
+             * Page
+             * @enum {string}
+             */
+            page: "dashboard" | "spend";
+            /**
+             * Version Mode
+             * @default latest
+             * @enum {string}
+             */
+            version_mode: "latest" | "all";
+        };
+        /**
+         * TakeawaysResult
+         * @description 3 to 5 checked takeaways, or `unchecked` when fewer than 3 passed the check.
+         */
+        TakeawaysResult: {
+            /**
+             * Status
+             * @enum {string}
+             */
+            status: "ok" | "unchecked";
+            /** Takeaways */
+            takeaways?: components["schemas"]["Takeaway"][];
+            /**
+             * Dropped
+             * @description Takeaways removed by the check
+             * @default 0
+             */
+            dropped: number;
+            /** Message */
+            message?: string | null;
+            /**
+             * Cached
+             * @default false
+             */
+            cached: boolean;
+            /**
+             * Cost Usd
+             * @default 0
+             */
+            cost_usd: number;
+        };
+        /**
          * UnknownName
          * @description A name from the question that isn't in the data, with up to 3 close names.
          */
@@ -2292,6 +2382,57 @@ export interface operations {
                 };
                 content: {
                     "text/markdown": unknown;
+                };
+            };
+        };
+    };
+    takeaways_ai_takeaways_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["TakeawaysRequest"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["TakeawaysResult"];
+                };
+            };
+            /** @description AI is off, the $250 cap, or no figures */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+            /** @description Analytics, Ingestion or Claude down */
+            502: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
                 };
             };
         };

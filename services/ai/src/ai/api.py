@@ -20,8 +20,11 @@ from ai.models import (
     QuestionRequest,
     QuestionResult,
     SpendReport,
+    TakeawaysRequest,
+    TakeawaysResult,
 )
 from ai.questions import answer_question
+from ai.takeaways import run_takeaways
 from ai.spend_report import build_report, render_markdown
 from ai.rewrite import RewriteRequest, RewriteResult, run_rewrites
 
@@ -165,3 +168,24 @@ def spend_report_markdown(request: Request) -> Response:
     text = render_markdown(build_report(state.store, state.settings))
     return Response(content=text, media_type="text/markdown; charset=utf-8",
                     headers={"Content-Disposition": 'attachment; filename="ai-spend.md"'})
+
+
+@router.post(
+    "/ai/takeaways",
+    response_model=TakeawaysResult,
+    responses={409: {"model": Problem, "description": "AI is off, the $250 cap, or no figures"},
+               502: {"model": Problem, "description": "Analytics, Ingestion or Claude down"}},
+    tags=["ai"],
+)
+async def takeaways(body: TakeawaysRequest, request: Request) -> TakeawaysResult:
+    """Write checked plain-English takeaways for the Dashboard or Spend page (spec 4 F12)."""
+    state = request.app.state
+    try:
+        return await run_takeaways(settings=state.settings, store=state.store,
+                                   budget=state.budget, model=state.model_client,
+                                   analytics=state.analytics, ingestion=state.ingestion,
+                                   request=body)
+    except FeatureError as error:
+        raise ProblemError(error.status, error.message) from error
+    except ServiceUnavailable as error:
+        raise _unavailable(error, FEATURE_UNAVAILABLE) from error

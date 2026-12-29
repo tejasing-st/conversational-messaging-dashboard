@@ -12,6 +12,7 @@ import { Bar, BarChart, CartesianGrid, Tooltip, XAxis, YAxis } from "recharts";
 import { ApiError, apiGet } from "../api/client";
 import type { components } from "../api/types";
 import ConfidenceBadge, { CONFIDENCE_EXPLANATION, type Confidence } from "../components/ConfidenceBadge";
+import AiTakeaways from "../components/AiTakeaways";
 import VersionToggle, { VERSION_MODE_LABELS, type VersionMode } from "../components/VersionToggle";
 import { formatCount, formatDate, formatDuration, formatMoney, formatPercent } from "../format";
 
@@ -79,6 +80,7 @@ export default function DashboardPage() {
       {!loading && !error && summary && !summary.has_data && (
         <p>No call data yet. Upload your files on the Upload data page.</p>
       )}
+      {!loading && !error && summary?.has_data && <AiTakeaways page="dashboard" versionMode={mode} />}
       {!loading && !error && summary?.has_data && <DashboardBody summary={summary} />}
     </div>
   );

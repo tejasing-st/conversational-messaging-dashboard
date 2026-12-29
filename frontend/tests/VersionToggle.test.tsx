@@ -9,6 +9,7 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 
 import VersionToggle from "../src/components/VersionToggle";
 import DashboardPage from "../src/pages/DashboardPage";
+import { withAiStatus } from "./SpendPage.test";
 
 const CAPTION =
   "All versions counts every update of a call, so one call can be counted more than once.";
@@ -71,7 +72,7 @@ describe("VersionToggle component", () => {
 describe("Dashboard with version toggle", () => {
   it("opens in latest mode and shows the active choice", async () => {
     const fetchMock = vi.fn().mockResolvedValue(json(summary("latest", 5000)));
-    vi.stubGlobal("fetch", fetchMock);
+    vi.stubGlobal("fetch", withAiStatus(fetchMock));
     render(<DashboardPage />);
     expect(await screen.findByRole("group", { name: "Total calls" })).toHaveTextContent("5,000");
     expect(fetchMock.mock.calls[0][0]).toMatch(/version_mode=latest$/);
@@ -85,7 +86,7 @@ describe("Dashboard with version toggle", () => {
       .fn()
       .mockResolvedValueOnce(json(summary("latest", 5000)))
       .mockResolvedValueOnce(json(summary("all", 5411)));
-    vi.stubGlobal("fetch", fetchMock);
+    vi.stubGlobal("fetch", withAiStatus(fetchMock));
     const user = userEvent.setup();
     render(<DashboardPage />);
     await screen.findByRole("group", { name: "Total calls" });

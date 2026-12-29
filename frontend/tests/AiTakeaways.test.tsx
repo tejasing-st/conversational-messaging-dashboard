@@ -1,0 +1,138 @@
+/**
+ * Tests for the AI takeaways panel (spec 4 T047; FR-314 to FR-317, FR-325).
+ */
+import { render, screen, within } from "@testing-library/react";
+import userEvent from "@testing-library/user-event";
+import { afterEach, describe, expect, it, vi } from "vitest";
+
+import AiTakeaways from "../src/components/AiTakeaways";
+import { json } from "./SpendPage.test";
+
+const UNAVAILABLE = "The dashboard can't reach the data right now. Please try again in a minute.";
+const OFF = "AI takeaways are off. Add a Claude key to turn them on.";
+const CAP = "AI spend has reached the $250 cap. Nothing else will be sent.";
+const UNCHECKED = "The AI answer could not be checked against the page, so no takeaways are shown.";
+
+/**
+ * AI status as the gateway returns it.
+ * @param overrides - Fields to replace.
+ * @returns The status.
+ */
+function status(overrides: Record<string, unknown> = {}) {
+  return { ai_enabled: true, model: "claude-sonnet-5-6", judge_spend_usd: 0, judge_limit_usd: 15,
+    total_spend_usd: 1, project_cap_usd: 250, limit_reached: false, cap_reached: false, message: null, ...overrides };
+}
+
+/**
+ * A TakeawaysResult.
+ * @param overrides - Fields to replace.
+ * @returns The result.
+ */
+function result(overrides: Record<string, unknown> = {}) {
+  return {
+    status: "ok", dropped: 0, message: null, cached: false, cost_usd: 0.01,
+    takeaways: [1, 2, 3].map((i) => ({
+      statement: `Statement ${i}`, next_step: `Next step ${i}`,
+      figures: [{ label: `Figure ${i}`, shown_value: `${i}0.0%` }] })),
+    ...overrides,
+  };
+}
+
+/**
+ * A fetch mock answering status and takeaways in order.
+ * @param statusBody - The status.
+ * @param answers - Responses for each takeaways press.
+ * @returns The mock.
+ */
+function mockFetch(statusBody: unknown, answers: (() => Response)[]) {
+  return vi.fn((url: string) => {
+    if (url.endsWith("/api/ai/status")) return Promise.resolve(json(200, statusBody));
+    const next = answers.shift();
+    return next ? Promise.resolve(next()) : new Promise<Response>(() => {});
+  });
+}
+
+afterEach(() => {
+  vi.unstubAllGlobals();
+});
+
+describe("AI takeaways", () => {
+  it("shows 3 takeaways with next steps and figures under the AI label", async () => {
+    vi.stubGlobal("fetch", mockFetch(status(), [() => json(200, result())]));
+    render(<AiTakeaways page="dashboard" versionMode="latest" />);
+    await userEvent.click(await screen.findByRole("button", { name: "Get AI takeaways" }));
+    const list = await screen.findByRole("list", { name: "AI takeaways" });
+    const items = within(list).getAllByRole("listitem");
+    expect(items).toHaveLength(3);
+    expect(within(items[0]).getByText("Statement 1")).toBeInTheDocument();
+    expect(within(items[0]).getByText("Next step: Next step 1")).toBeInTheDocument();
+    expect(within(items[0]).getByText("Figure 1: 10.0%")).toBeInTheDocument();
+    expect(screen.getByLabelText("This text was written by AI")).toBeInTheDocument();
+  });
+
+  it("sends the page and its version mode", async () => {
+    const mock = mockFetch(status(), [() => json(200, result())]);
+    vi.stubGlobal("fetch", mock);
+    render(<AiTakeaways page="spend" versionMode="all" />);
+    await userEvent.click(await screen.findByRole("button", { name: "Get AI takeaways" }));
+    await screen.findByRole("list", { name: "AI takeaways" });
+    const call = mock.mock.calls.find(([url]) => url.endsWith("/api/ai/takeaways")) as unknown as [string, RequestInit];
+    expect(JSON.parse(call[1].body as string)).toEqual({ page: "spend", version_mode: "all" });
+  });
+
+  it("says when the answer was saved and cost nothing", async () => {
+    vi.stubGlobal("fetch", mockFetch(status(), [() => json(200, result({ cached: true, cost_usd: 0 }))]));
+    render(<AiTakeaways page="dashboard" versionMode="latest" />);
+    await userEvent.click(await screen.findByRole("button", { name: "Get AI takeaways" }));
+    expect(await screen.findByText(/Saved takeaways for this data/)).toBeInTheDocument();
+  });
+
+  it("shows the unchecked message and lets the marketer retry", async () => {
+    vi.stubGlobal("fetch", mockFetch(status(), [
+      () => json(200, result({ status: "unchecked", takeaways: [], dropped: 2, message: UNCHECKED })),
+      () => json(200, result()),
+    ]));
+    render(<AiTakeaways page="dashboard" versionMode="latest" />);
+    await userEvent.click(await screen.findByRole("button", { name: "Get AI takeaways" }));
+    expect(await screen.findByText(UNCHECKED)).toBeInTheDocument();
+    expect(screen.queryByRole("list", { name: "AI takeaways" })).toBeNull();
+    await userEvent.click(screen.getByRole("button", { name: "Get AI takeaways" }));
+    expect(await screen.findByRole("list", { name: "AI takeaways" })).toBeInTheDocument();
+  });
+
+  it("shows the no-key text instead of the button", async () => {
+    vi.stubGlobal("fetch", mockFetch(status({ ai_enabled: false }), []));
+    render(<AiTakeaways page="dashboard" versionMode="latest" />);
+    expect(await screen.findByText(OFF)).toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: "Get AI takeaways" })).toBeNull();
+  });
+
+  it("uses cap_reached, not limit_reached, for the cap message", async () => {
+    vi.stubGlobal("fetch", mockFetch(status({ limit_reached: true }), []));
+    const { unmount } = render(<AiTakeaways page="dashboard" versionMode="latest" />);
+    expect(await screen.findByRole("button", { name: "Get AI takeaways" })).toBeEnabled();
+    unmount();
+    vi.stubGlobal("fetch", mockFetch(status({ limit_reached: true, cap_reached: true }), []));
+    render(<AiTakeaways page="dashboard" versionMode="latest" />);
+    expect(await screen.findByText(CAP)).toBeInTheDocument();
+  });
+
+  it("shows can't reach with Try again", async () => {
+    vi.stubGlobal("fetch", mockFetch(status(), [
+      () => json(502, { message: UNAVAILABLE, details: { service: "AI" } }),
+      () => json(200, result()),
+    ]));
+    render(<AiTakeaways page="dashboard" versionMode="latest" />);
+    await userEvent.click(await screen.findByRole("button", { name: "Get AI takeaways" }));
+    expect(await screen.findByText(UNAVAILABLE)).toBeInTheDocument();
+    await userEvent.click(screen.getByRole("button", { name: "Try again" }));
+    expect(await screen.findByRole("list", { name: "AI takeaways" })).toBeInTheDocument();
+  });
+
+  it("shows a loading line while the AI works", async () => {
+    vi.stubGlobal("fetch", mockFetch(status(), []));
+    render(<AiTakeaways page="dashboard" versionMode="latest" />);
+    await userEvent.click(await screen.findByRole("button", { name: "Get AI takeaways" }));
+    expect(screen.getByText("Writing takeaways…")).toBeInTheDocument();
+  });
+});

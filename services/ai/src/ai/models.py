@@ -152,3 +152,39 @@ class SpendReport(BaseModel):
         description="All five purposes in fixed order, zeros where unused")
     by_model: list[BreakdownRow] = Field(description="Cost descending")
     recent: list[CostLogEntry] = Field(description="The 20 newest entries")
+
+
+# --- spec 4: AI takeaways (data-model.md TakeawaysRequest / TakeawaysResult) ----------------
+
+
+class TakeawaysRequest(BaseModel):
+    """Which page to write takeaways for, and the version mode it shows."""
+
+    page: Literal["dashboard", "spend"]
+    version_mode: Literal["latest", "all"] = "latest"
+
+
+class TakeawayFigure(BaseModel):
+    """A page figure a takeaway is based on, as the takeaway shows it."""
+
+    label: str
+    shown_value: str
+
+
+class Takeaway(BaseModel):
+    """One checked takeaway: a statement, a next step and the figures behind it."""
+
+    statement: str
+    next_step: str
+    figures: list[TakeawayFigure] = Field(min_length=1)
+
+
+class TakeawaysResult(BaseModel):
+    """3 to 5 checked takeaways, or `unchecked` when fewer than 3 passed the check."""
+
+    status: Literal["ok", "unchecked"]
+    takeaways: list[Takeaway] = Field(default_factory=list)
+    dropped: int = Field(0, description="Takeaways removed by the check")
+    message: str | None = None
+    cached: bool = False
+    cost_usd: float = 0.0
