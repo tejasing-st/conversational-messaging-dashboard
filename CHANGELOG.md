@@ -35,6 +35,9 @@ they are not git tags.
   dataset, one Paths computation (about 3 s) on the event loop held up every other request, so
   the AI service's 10 s reads timed out (16 of 700 questions, 10 of 14 takeaways) while several
   pages were asked for at once. The AI service also now waits up to 30 s for page figures.
+- AI service tests no longer touch the real `services/ai/data/ai.db`. The health test built the
+  app with default settings, so a test run opened (and migrated) the live database. It now uses
+  a temporary database, and a test fixture fails any test that opens the real file.
 
 ### Changed
 
