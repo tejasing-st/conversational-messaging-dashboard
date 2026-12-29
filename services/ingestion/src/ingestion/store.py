@@ -3,6 +3,8 @@
 Ingestion is the only service that stores data (Constitution Principle I). Tables follow
 specs/001-call-data-dashboard/data-model.md: call versions keyed by (call_id, updated_at),
 campaigns keyed by campaign_id, locations keyed by location_id, uploads and upload issues.
+Spec 3 adds conversations keyed by call_id and agents keyed by agent_id
+(specs/003-agent-analysis-scoring/data-model.md).
 """
 
 import os
@@ -13,8 +15,10 @@ from datetime import datetime, timezone
 from pathlib import Path
 
 from ingestion.models import (
+    Agent,
     CallVersion,
     Campaign,
+    Conversation,
     FileType,
     Location,
     Severity,
@@ -54,6 +58,17 @@ CREATE TABLE IF NOT EXISTS locations (
     location_id TEXT PRIMARY KEY,
     name TEXT NOT NULL,
     timezone TEXT NOT NULL
+);
+CREATE TABLE IF NOT EXISTS conversations (
+    call_id TEXT PRIMARY KEY,
+    steps TEXT NOT NULL,
+    objection_raised INTEGER NOT NULL,
+    transcript TEXT NOT NULL DEFAULT ''
+);
+CREATE TABLE IF NOT EXISTS agents (
+    agent_id TEXT PRIMARY KEY,
+    name TEXT,
+    type TEXT NOT NULL
 );
 CREATE TABLE IF NOT EXISTS uploads (
     upload_id INTEGER PRIMARY KEY AUTOINCREMENT,
@@ -271,6 +286,65 @@ class Store:
             rows = conn.execute("SELECT * FROM locations ORDER BY location_id").fetchall()
         return [Location(**dict(row)) for row in rows]
 
+    # --- conversations and agents (spec 3) -----------------------------------------
+
+    def upsert_conversations(
+        self, conn: sqlite3.Connection, conversations: Iterable[Conversation]
+    ) -> None:
+        """Insert conversations, overwriting any with the same call_id.
+
+        Args:
+            conn: Connection from transaction().
+            conversations: Conversations to store; steps are kept '|'-joined.
+        """
+        conn.executemany(
+            "INSERT OR REPLACE INTO conversations (call_id, steps, objection_raised, transcript) "
+            "VALUES (?, ?, ?, ?)",
+            [
+                (c.call_id, "|".join(step.value for step in c.steps), int(c.objection_raised),
+                 c.transcript)
+                for c in conversations
+            ],
+        )
+
+    def list_conversations(self) -> list[Conversation]:
+        """Return every stored conversation, ordered by call ID.
+
+        Returns:
+            All conversations.
+        """
+        with self._connect() as conn:
+            rows = conn.execute("SELECT * FROM conversations ORDER BY call_id").fetchall()
+        return [
+            Conversation(
+                call_id=row["call_id"], steps=row["steps"].split("|"),
+                objection_raised=bool(row["objection_raised"]), transcript=row["transcript"],
+            )
+            for row in rows
+        ]
+
+    def upsert_agents(self, conn: sqlite3.Connection, agents: Iterable[Agent]) -> None:
+        """Insert agents, overwriting any with the same agent_id.
+
+        Args:
+            conn: Connection from transaction().
+            agents: Agents to store.
+        """
+        conn.executemany(
+            "INSERT OR REPLACE INTO agents (agent_id, name, type) VALUES (?, ?, ?)",
+            [(a.agent_id, a.name, a.type.value) for a in agents],
+        )
+
+    def list_agents(self) -> list[Agent]:
+        """Return every stored agent, ordered by agent ID.
+
+        Returns:
+            All agents.
+        """
+        with self._connect() as conn:
+            rows = conn.execute("SELECT * FROM agents ORDER BY agent_id").fetchall()
+        return [Agent(**dict(row)) for row in rows]
+
     # --- uploads and issues --------------------------------------------------------
 
     def create_upload(self, conn: sqlite3.Connection, file_type: FileType, mode: UploadMode) -> int:
@@ -411,6 +485,17 @@ class Store:
                     self.delete_all_campaigns(conn)
                 self.upsert_campaigns(conn, [record for _, record in validated.records])
                 loaded_lines = {line for line, _ in validated.records}
+            elif file_type == FileType.conversations:
+                if mode == UploadMode.replace:
+                    conn.execute("DELETE FROM conversations")
+                self.upsert_conversations(conn, [record for _, record in validated.records])
+                issues.extend(self._conversation_warnings(conn, validated))
+                loaded_lines = {line for line, _ in validated.records}
+            elif file_type == FileType.agents:
+                if mode == UploadMode.replace:
+                    conn.execute("DELETE FROM agents")
+                self.upsert_agents(conn, [record for _, record in validated.records])
+                loaded_lines = {line for line, _ in validated.records}
             else:
                 if mode == UploadMode.replace:
                     self.delete_all_locations(conn)
@@ -474,3 +559,36 @@ class Store:
                             "location is uploaded."),
                 ))
         return to_insert, ignored, warnings
+
+    def _conversation_warnings(
+        self, conn: sqlite3.Connection, validated: ValidatedFile
+    ) -> list[UploadIssue]:
+        """Warn on conversations whose call is unknown or whose latest version was not answered.
+
+        Args:
+            conn: Connection from transaction().
+            validated: The checked conversations file.
+
+        Returns:
+            One warning per affected row; the rows are still loaded.
+        """
+        latest_answered = {
+            row[0]: bool(row[1])
+            for row in conn.execute(
+                "SELECT call_id, answered FROM call_versions AS cv WHERE updated_at = "
+                "(SELECT MAX(updated_at) FROM call_versions WHERE call_id = cv.call_id)"
+            )
+        }
+        warnings: list[UploadIssue] = []
+        for line, conversation in validated.records:
+            answered = latest_answered.get(conversation.call_id)
+            if answered is None:
+                reason = (f"Call ID '{conversation.call_id}' is not in the loaded calls; the "
+                          "conversation was loaded and is used once that call is uploaded.")
+            elif not answered:
+                reason = (f"Call '{conversation.call_id}' was not answered; the conversation was "
+                          "loaded but is not used, because only answered calls are scored.")
+            else:
+                continue
+            warnings.append(UploadIssue(row_number=line, severity=Severity.warning, reason=reason))
+        return warnings

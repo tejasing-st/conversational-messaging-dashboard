@@ -8,8 +8,10 @@ from fastapi import APIRouter, File, Query, Request, UploadFile
 
 from ingestion.errors import ProblemError
 from ingestion.models import (
+    Agent,
     CallVersion,
     Campaign,
+    Conversation,
     FileType,
     Location,
     Problem,
@@ -52,6 +54,18 @@ def list_campaigns(request: Request) -> list[Campaign]:
 def list_locations(request: Request) -> list[Location]:
     """Return every stored location."""
     return _store(request).list_locations()
+
+
+@router.get("/conversations", response_model=list[Conversation], tags=["data"])
+def list_conversations(request: Request) -> list[Conversation]:
+    """Return every stored conversation (read by Analytics; spec 3)."""
+    return _store(request).list_conversations()
+
+
+@router.get("/agents", response_model=list[Agent], tags=["data"])
+def list_agents(request: Request) -> list[Agent]:
+    """Return every stored agent (read by Analytics; spec 3)."""
+    return _store(request).list_agents()
 
 
 @router.post(

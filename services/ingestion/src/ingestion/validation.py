@@ -22,13 +22,17 @@ from typing import Generic, TypeVar
 from zoneinfo import ZoneInfo, ZoneInfoNotFoundError, available_timezones
 
 from ingestion.models import (
+    Agent,
+    AgentType,
     CallVersion,
     Campaign,
     Channel,
+    Conversation,
     FileType,
     Location,
     Outcome,
     Severity,
+    Step,
     UploadIssue,
 )
 
@@ -40,6 +44,8 @@ REQUIRED_COLUMNS: dict[FileType, tuple[str, ...]] = {
     ),
     FileType.campaigns: ("campaign_id", "name", "channel", "daily_budget_usd"),
     FileType.locations: ("location_id", "name", "timezone"),
+    FileType.conversations: ("call_id", "steps", "objection_raised", "transcript"),
+    FileType.agents: ("agent_id", "name", "type"),
 }
 
 EMPTY_FILE_MESSAGE = "This file is empty. Please choose a file with data rows."
@@ -49,7 +55,8 @@ _WHOLE_NUMBER = re.compile(r"^\d+$")
 _NEGATIVE_WHOLE_NUMBER = re.compile(r"^-\d+$")
 _IANA_ZONES = available_timezones()
 
-ModelT = TypeVar("ModelT", CallVersion, Campaign, Location)
+ModelT = TypeVar("ModelT", CallVersion, Campaign, Location, Conversation, Agent)
+AnyRecord = CallVersion | Campaign | Location | Conversation | Agent
 EnumT = TypeVar("EnumT", bound=Enum)
 
 
@@ -95,7 +102,7 @@ class ValidatedFile:
     """A checked file, ready for the store to load."""
 
     file_type: FileType
-    records: list[tuple[int, CallVersion | Campaign | Location]]
+    records: list[tuple[int, AnyRecord]]
     """(line number, model) for every valid row, in file order."""
     issues: list[UploadIssue]
     """File-level warnings, skipped rows and row warnings, in file order."""
@@ -206,6 +213,10 @@ FIELD_LABELS: dict[str, str] = {
     "channel": "Channel",
     "daily_budget_usd": "Daily budget",
     "timezone": "Time zone",
+    "steps": "Steps",
+    "objection_raised": "Objection raised",
+    "transcript": "Transcript",
+    "type": "Agent type",
 }
 
 # Display names for allowed values (spec FR-020a).
@@ -213,7 +224,7 @@ DISPLAY_NAMES: dict[str, str] = {
     "booked": "Booked", "qualified_lead": "Qualified lead", "not_qualified": "Not qualified",
     "missed": "Missed", "voicemail": "Voicemail", "paid_search": "Paid search",
     "social": "Social", "display": "Display", "organic": "Organic", "direct": "Direct",
-    "referral": "Referral",
+    "referral": "Referral", "human": "Human", "ai": "AI",
 }
 
 
@@ -480,6 +491,79 @@ def validate_location_row(row_number: int, row: dict[str, str]) -> RowResult[Loc
     return RowResult(record=Location(location_id=location_id, name=name, timezone=zone))
 
 
+def validate_conversation_row(row_number: int, row: dict[str, str]) -> RowResult[Conversation]:
+    """Check one conversations row (spec 3 data-model.md Conversation, FR-201, FR-202).
+
+    Steps are split on "|" and matched regardless of letter case; spaces around each step
+    are ignored. The transcript is kept as written and may be empty.
+
+    Args:
+        row_number: Spreadsheet line number of the row.
+        row: Values of the required columns.
+
+    Returns:
+        The Conversation, or a skip reason listing every problem.
+    """
+    row = _stripped(row)
+    problems: list[str] = []
+    call_id = _required_text(row, "call_id", problems)
+
+    steps: list[Step] = []
+    steps_text = row["steps"]
+    if not steps_text:
+        problems.append(f"{_field('steps')} is empty")
+    else:
+        unknown: list[str] = []
+        for part in steps_text.split("|"):
+            name = part.strip()
+            try:
+                steps.append(Step(name.lower()))
+            except ValueError:
+                unknown.append(name or "(blank)")
+        if unknown:
+            allowed = ", ".join(step.value for step in Step)
+            problems.append(
+                f"{_field('steps')} has steps that are not allowed: {', '.join(unknown)} "
+                f"(use: {allowed}, separated by |)"
+            )
+
+    flag_text = row["objection_raised"].lower()
+    objection: bool | None = None
+    if flag_text in ("true", "false"):
+        objection = flag_text == "true"
+    else:
+        problems.append(
+            f"{_field('objection_raised')} must be true or false "
+            f"(found '{row['objection_raised']}')"
+        )
+    if problems:
+        return RowResult(skip_reason=_skip(problems))
+    return RowResult(record=Conversation(
+        call_id=call_id, steps=steps, objection_raised=objection, transcript=row["transcript"],
+    ))
+
+
+def validate_agent_row(row_number: int, row: dict[str, str]) -> RowResult[Agent]:
+    """Check one agents row (spec 3 data-model.md Agent, FR-203).
+
+    Args:
+        row_number: Spreadsheet line number of the row.
+        row: Values of the required columns.
+
+    Returns:
+        The Agent, or a skip reason listing every problem.
+    """
+    row = _stripped(row)
+    problems: list[str] = []
+    agent_id = _required_text(row, "agent_id", problems)
+    agent_type = _choice(row, "type", AgentType, problems)
+    if problems:
+        return RowResult(skip_reason=_skip(problems))
+    return RowResult(record=Agent(
+        agent_id=agent_id, name=_optional_text(row, "name"), type=agent_type,
+    ))
+
+
 def _is_iana_zone(name: str) -> bool:
     """Check that a name is a valid IANA time zone.
 
@@ -502,16 +586,28 @@ _ROW_CHECKS = {
     FileType.calls: validate_call_row,
     FileType.campaigns: validate_campaign_row,
     FileType.locations: validate_location_row,
+    FileType.conversations: validate_conversation_row,
+    FileType.agents: validate_agent_row,
 }
-_ID_FIELD = {FileType.campaigns: "campaign_id", FileType.locations: "location_id"}
-_ID_LABEL = {FileType.campaigns: "Campaign ID", FileType.locations: "Location ID"}
+_ID_FIELD = {
+    FileType.campaigns: "campaign_id",
+    FileType.locations: "location_id",
+    FileType.conversations: "call_id",
+    FileType.agents: "agent_id",
+}
+_ID_LABEL = {
+    FileType.campaigns: "Campaign ID",
+    FileType.locations: "Location ID",
+    FileType.conversations: "Call ID",
+    FileType.agents: "Agent ID",
+}
 
 
 def validate_file(content: bytes, file_type: FileType) -> ValidatedFile:
     """Run every file and row check for an upload.
 
-    For campaigns and locations, a repeated ID keeps every row in file order (so the last one
-    is stored) and warns on each later row (FR-007b).
+    For campaigns, locations, conversations and agents, a repeated ID keeps every row in file
+    order (so the last one is stored) and warns on each later row (FR-007b).
 
     Args:
         content: Raw file bytes.
@@ -525,7 +621,7 @@ def validate_file(content: bytes, file_type: FileType) -> ValidatedFile:
     """
     parsed = parse_csv(content, file_type)
     check = _ROW_CHECKS[file_type]
-    records: list[tuple[int, CallVersion | Campaign | Location]] = []
+    records: list[tuple[int, AnyRecord]] = []
     issues = list(parsed.file_issues)
     skipped = 0
     first_line_by_id: dict[str, int] = {}

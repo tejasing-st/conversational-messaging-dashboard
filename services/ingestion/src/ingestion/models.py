@@ -1,7 +1,8 @@
 """Pydantic models for the Ingestion service.
 
 Fields and allowed values follow specs/001-call-data-dashboard/data-model.md and the
-schemas in contracts/ingestion.openapi.yaml.
+schemas in contracts/ingestion.openapi.yaml; conversations and agents follow
+specs/003-agent-analysis-scoring/data-model.md.
 """
 
 from datetime import datetime
@@ -38,6 +39,28 @@ class FileType(str, Enum):
     calls = "calls"
     campaigns = "campaigns"
     locations = "locations"
+    conversations = "conversations"
+    agents = "agents"
+
+
+class Step(str, Enum):
+    """Allowed conversation steps, in display order (spec 3 FR-202; Conversation.steps)."""
+
+    greeting = "greeting"
+    identify_need = "identify_need"
+    qualify = "qualify"
+    quote_price = "quote_price"
+    handle_objection = "handle_objection"
+    confirm_details = "confirm_details"
+    offer_booking = "offer_booking"
+    wrap_up = "wrap_up"
+
+
+class AgentType(str, Enum):
+    """Allowed agent types (spec 3 FR-203; Agent.type)."""
+
+    human = "human"
+    ai = "ai"
 
 
 class UploadMode(str, Enum):
@@ -112,6 +135,23 @@ class Location(BaseModel):
     location_id: str
     name: str
     timezone: str
+
+
+class Conversation(BaseModel):
+    """One row of conversations.csv; identified by call_id (spec 3 data-model.md)."""
+
+    call_id: str
+    steps: list[Step] = Field(min_length=1, description="Conversation steps in order")
+    objection_raised: bool = Field(description="Whether the caller raised an objection")
+    transcript: str = Field(default="", description="Short transcript; may be empty")
+
+
+class Agent(BaseModel):
+    """One row of agents.csv; identified by agent_id (spec 3 data-model.md)."""
+
+    agent_id: str
+    name: str | None = Field(default=None, description="Display name; None shows the agent_id")
+    type: AgentType
 
 
 class UploadIssue(BaseModel):

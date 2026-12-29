@@ -16,7 +16,8 @@ SUMMARY_KEYS = {
     "total_revenue", "revenue_per_call", "average_booking_value", "calls_by_day",
     "average_duration_seconds", "calls_by_campaign",
 }
-NOTE_KEYS = {"value", "numerator", "denominator", "denominator_label", "note"}
+# Spec 3 adds the optional confidence badge to this shape (FR-225; data-model.md).
+NOTE_KEYS = {"value", "numerator", "denominator", "denominator_label", "note", "confidence"}
 
 
 def _client() -> TestClient:
@@ -52,7 +53,8 @@ def test_summary_shape() -> None:
                 "average_duration_seconds"):
         assert set(body[key]) == NOTE_KEYS
     assert body["answer_rate"]["value"] == 0.5
-    assert set(body["outcome_breakdown"][0]) == {"label", "count", "share", "denominator"}
+    assert set(body["outcome_breakdown"][0]) == {"label", "count", "share", "denominator",
+                                                    "confidence"}
     assert body["calls_by_day"] == [{"date": "2026-10-12", "count": 2}]
 
 

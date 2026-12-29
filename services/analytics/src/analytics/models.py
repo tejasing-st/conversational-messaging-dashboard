@@ -17,6 +17,26 @@ class VersionMode(str, Enum):
     all = "all"
 
 
+class ConfidenceLevel(str, Enum):
+    """How far a rate can be trusted (spec 3 FR-225)."""
+
+    high = "High"
+    medium = "Medium"
+    low = "Low"
+
+
+class Confidence(BaseModel):
+    """Confidence badge for a shown rate (spec 3 FR-225 to FR-227; research R6).
+
+    Absent (null) on a figure whose value is null.
+    """
+
+    level: ConfidenceLevel
+    reason: str = Field(description='Plain reason, e.g. "Low: based on 22 calls"')
+    calls: int = Field(description="Calls behind the rate")
+    missing_outcome: int = Field(description="How many of those calls have an empty outcome")
+
+
 class NullableNumberWithNote(BaseModel):
     """A rate or average with the parts needed for its caption (spec FR-022)."""
 
@@ -33,6 +53,7 @@ class NullableNumberWithNote(BaseModel):
     note: str | None = Field(
         default=None, description="Plain reason when value is null, e.g. no booked calls"
     )
+    confidence: Confidence | None = Field(default=None, description="Spec 3 badge; optional")
 
 
 class LabeledCount(BaseModel):
@@ -42,6 +63,7 @@ class LabeledCount(BaseModel):
     count: int
     share: float = Field(description="Fraction of total_calls, 0-1")
     denominator: int = Field(description="total_calls the share is computed from (FR-022)")
+    confidence: Confidence | None = Field(default=None, description="Spec 3 badge; optional")
 
 
 class DayCount(BaseModel):
@@ -113,6 +135,7 @@ class Figure(BaseModel):
         default=None, description='Plain name of the denominator, e.g. "leads"'
     )
     note: str | None = Field(default=None, description="Plain reason when value is null")
+    confidence: Confidence | None = Field(default=None, description="Spec 3 badge; optional")
 
 
 class RowKind(str, Enum):

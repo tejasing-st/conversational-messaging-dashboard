@@ -74,3 +74,19 @@ class IngestionClient:
             Locations as dictionaries.
         """
         return await self._get_list("/locations")
+
+    async def fetch_conversations(self) -> list[dict[str, Any]]:
+        """Return every stored conversation (spec 3).
+
+        Returns:
+            Conversations as dictionaries: call_id, steps (list), objection_raised, transcript.
+        """
+        return await self._get_list("/conversations")
+
+    async def fetch_agents(self) -> list[dict[str, Any]]:
+        """Return every stored agent (spec 3).
+
+        Returns:
+            Agents as dictionaries: agent_id, name (or None), type ("human" or "ai").
+        """
+        return await self._get_list("/agents")
