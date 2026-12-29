@@ -5,7 +5,7 @@ import { render, screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { afterEach, describe, expect, it, vi } from "vitest";
 
-import AiTakeaways from "../src/components/AiTakeaways";
+import AiTakeaways, { TAKEAWAYS_LOADING } from "../src/components/AiTakeaways";
 import { json } from "./SpendPage.test";
 
 const UNAVAILABLE = "The dashboard can't reach the data right now. Please try again in a minute.";
@@ -65,16 +65,17 @@ async function openPanel() {
 }
 
 describe("AI takeaways", () => {
-  it("shows 3 takeaways with next steps and figures under the AI label", async () => {
+  it("writes 3 takeaways as soon as the panel opens, with next steps and figures under the AI label", async () => {
     vi.stubGlobal("fetch", mockFetch(status(), [() => json(200, result())]));
     render(<AiTakeaways page="dashboard" versionMode="latest" />);
     await openPanel();
-    await userEvent.click(await screen.findByRole("button", { name: "Get AI takeaways" }));
     const list = await screen.findByRole("list", { name: "AI takeaways" });
     const items = within(list).getAllByRole("listitem");
     expect(items).toHaveLength(3);
     expect(within(items[0]).getByText("Statement 1")).toBeInTheDocument();
-    expect(within(items[0]).getByText("Next step: Next step 1")).toBeInTheDocument();
+    expect(within(items[0]).getByText("Next step 1")).toBeInTheDocument();
+    expect(within(items[0]).getByText("Next step:")).toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: "Get AI takeaways" })).toBeNull();
     expect(within(items[0]).getByText("Figure 1: 10.0%")).toBeInTheDocument();
     expect(screen.getByLabelText("This text was written by AI")).toBeInTheDocument();
   });
@@ -84,7 +85,6 @@ describe("AI takeaways", () => {
     vi.stubGlobal("fetch", mock);
     render(<AiTakeaways page="spend" versionMode="all" />);
     await openPanel();
-    await userEvent.click(await screen.findByRole("button", { name: "Get AI takeaways" }));
     await screen.findByRole("list", { name: "AI takeaways" });
     const call = mock.mock.calls.find(([url]) => url.endsWith("/api/ai/takeaways")) as unknown as [string, RequestInit];
     expect(JSON.parse(call[1].body as string)).toEqual({ page: "spend", version_mode: "all" });
@@ -94,7 +94,6 @@ describe("AI takeaways", () => {
     vi.stubGlobal("fetch", mockFetch(status(), [() => json(200, result({ cached: true, cost_usd: 0 }))]));
     render(<AiTakeaways page="dashboard" versionMode="latest" />);
     await openPanel();
-    await userEvent.click(await screen.findByRole("button", { name: "Get AI takeaways" }));
     expect(await screen.findByText(/Saved takeaways for this data/)).toBeInTheDocument();
   });
 
@@ -105,26 +104,27 @@ describe("AI takeaways", () => {
     ]));
     render(<AiTakeaways page="dashboard" versionMode="latest" />);
     await openPanel();
-    await userEvent.click(await screen.findByRole("button", { name: "Get AI takeaways" }));
     expect(await screen.findByText(UNCHECKED)).toBeInTheDocument();
     expect(screen.queryByRole("list", { name: "AI takeaways" })).toBeNull();
-    await userEvent.click(screen.getByRole("button", { name: "Get AI takeaways" }));
+    await userEvent.click(screen.getByRole("button", { name: "Try again" }));
     expect(await screen.findByRole("list", { name: "AI takeaways" })).toBeInTheDocument();
   });
 
-  it("shows the no-key text instead of the button", async () => {
-    vi.stubGlobal("fetch", mockFetch(status({ ai_enabled: false }), []));
+  it("shows the no-key text and sends nothing", async () => {
+    const mock = mockFetch(status({ ai_enabled: false }), []);
+    vi.stubGlobal("fetch", mock);
     render(<AiTakeaways page="dashboard" versionMode="latest" />);
     await openPanel();
     expect(await screen.findByText(OFF)).toBeInTheDocument();
-    expect(screen.queryByRole("button", { name: "Get AI takeaways" })).toBeNull();
+    expect(mock.mock.calls.some(([url]) => url.endsWith("/api/ai/takeaways"))).toBe(false);
   });
 
   it("uses cap_reached, not limit_reached, for the cap message", async () => {
     vi.stubGlobal("fetch", mockFetch(status({ limit_reached: true }), []));
     const { unmount } = render(<AiTakeaways page="dashboard" versionMode="latest" />);
     await openPanel();
-    expect(await screen.findByRole("button", { name: "Get AI takeaways" })).toBeEnabled();
+    expect(await screen.findByText(TAKEAWAYS_LOADING)).toBeInTheDocument();
+    expect(screen.queryByText(CAP)).toBeNull();
     unmount();
     vi.stubGlobal("fetch", mockFetch(status({ limit_reached: true, cap_reached: true }), []));
     render(<AiTakeaways page="dashboard" versionMode="latest" />);
@@ -139,7 +139,6 @@ describe("AI takeaways", () => {
     ]));
     render(<AiTakeaways page="dashboard" versionMode="latest" />);
     await openPanel();
-    await userEvent.click(await screen.findByRole("button", { name: "Get AI takeaways" }));
     expect(await screen.findByText(UNAVAILABLE)).toBeInTheDocument();
     await userEvent.click(screen.getByRole("button", { name: "Try again" }));
     expect(await screen.findByRole("list", { name: "AI takeaways" })).toBeInTheDocument();
@@ -149,8 +148,7 @@ describe("AI takeaways", () => {
     vi.stubGlobal("fetch", mockFetch(status(), []));
     render(<AiTakeaways page="dashboard" versionMode="latest" />);
     await openPanel();
-    await userEvent.click(await screen.findByRole("button", { name: "Get AI takeaways" }));
-    expect(screen.getByText("Writing takeaways…")).toBeInTheDocument();
+    expect(await screen.findByText("Writing takeaways…")).toBeInTheDocument();
   });
 
   it("is closed until the header button opens it, then opens on the right", async () => {
@@ -170,7 +168,6 @@ describe("AI takeaways", () => {
     vi.stubGlobal("fetch", mockFetch(status(), [() => json(200, result())]));
     render(<AiTakeaways page="dashboard" versionMode="latest" />);
     await openPanel();
-    await userEvent.click(await screen.findByRole("button", { name: "Get AI takeaways" }));
     await screen.findByRole("list", { name: "AI takeaways" });
     await userEvent.click(screen.getByRole("button", { name: "Close AI takeaways" }));
     expect(screen.queryByRole("complementary", { name: "AI takeaways panel" })).toBeNull();
@@ -186,7 +183,6 @@ describe("AI takeaways", () => {
     vi.stubGlobal("fetch", mock);
     render(<AiTakeaways page="paths" versionMode="latest" agentType="ai" />);
     await openPanel();
-    await userEvent.click(await screen.findByRole("button", { name: "Get AI takeaways" }));
     await screen.findByRole("list", { name: "AI takeaways" });
     const call = mock.mock.calls.find(([url]) => url.endsWith("/api/ai/takeaways")) as unknown as [string, RequestInit];
     expect(JSON.parse(call[1].body as string)).toEqual({ page: "paths", version_mode: "latest", agent_type: "ai" });
@@ -196,7 +192,6 @@ describe("AI takeaways", () => {
     vi.stubGlobal("fetch", mockFetch(status(), [() => json(200, result())]));
     const { rerender } = render(<AiTakeaways page="paths" versionMode="latest" agentType="all" />);
     await openPanel();
-    await userEvent.click(await screen.findByRole("button", { name: "Get AI takeaways" }));
     await screen.findByRole("list", { name: "AI takeaways" });
     rerender(<AiTakeaways page="paths" versionMode="latest" agentType="human" />);
     expect(screen.queryByRole("list", { name: "AI takeaways" })).toBeNull();
@@ -209,5 +204,53 @@ describe("AI takeaways", () => {
     expect(document.body).toHaveClass("side-panel-open");
     unmount();
     expect(document.body).not.toHaveClass("side-panel-open");
+  });
+
+  it("reopening keeps the takeaways and sends no new request", async () => {
+    const mock = mockFetch(status(), [() => json(200, result())]);
+    vi.stubGlobal("fetch", mock);
+    render(<AiTakeaways page="dashboard" versionMode="latest" />);
+    await openPanel();
+    await screen.findByRole("list", { name: "AI takeaways" });
+    await userEvent.click(screen.getByRole("button", { name: "Close AI takeaways" }));
+    await openPanel();
+    await screen.findByRole("list", { name: "AI takeaways" });
+    expect(mock.mock.calls.filter(([url]) => url.endsWith("/api/ai/takeaways"))).toHaveLength(1);
+  });
+
+  it("writes new takeaways when the version mode changes while open", async () => {
+    const mock = mockFetch(status(), [() => json(200, result()), () => json(200, result())]);
+    vi.stubGlobal("fetch", mock);
+    const { rerender } = render(<AiTakeaways page="dashboard" versionMode="latest" />);
+    await openPanel();
+    await screen.findByRole("list", { name: "AI takeaways" });
+    rerender(<AiTakeaways page="dashboard" versionMode="all" />);
+    await screen.findByRole("list", { name: "AI takeaways" });
+    const bodies = mock.mock.calls.filter(([url]) => url.endsWith("/api/ai/takeaways"))
+      .map((c) => JSON.parse((c as unknown as [string, RequestInit])[1].body as string).version_mode);
+    expect(bodies).toEqual(["latest", "all"]);
+  });
+
+  it("waits for the page's figures before writing takeaways", async () => {
+    const mock = mockFetch(status(), [() => json(200, result())]);
+    vi.stubGlobal("fetch", mock);
+    const { rerender } = render(<AiTakeaways page="dashboard" versionMode="latest" available={false} />);
+    await openPanel();
+    expect(await screen.findByText(/no figures on this page yet/)).toBeInTheDocument();
+    expect(mock.mock.calls.some(([url]) => url.endsWith("/api/ai/takeaways"))).toBe(false);
+    rerender(<AiTakeaways page="dashboard" versionMode="latest" available />);
+    expect(await screen.findByRole("list", { name: "AI takeaways" })).toBeInTheDocument();
+  });
+
+  it("does not retry a failed request on its own", async () => {
+    const mock = mockFetch(status(), [() => json(502, { message: UNAVAILABLE, details: { service: "AI" } })]);
+    vi.stubGlobal("fetch", mock);
+    render(<AiTakeaways page="dashboard" versionMode="latest" />);
+    await openPanel();
+    expect(await screen.findByText(UNAVAILABLE)).toBeInTheDocument();
+    await userEvent.click(screen.getByRole("button", { name: "Close AI takeaways" }));
+    await openPanel();
+    expect(await screen.findByText(UNAVAILABLE)).toBeInTheDocument();
+    expect(mock.mock.calls.filter(([url]) => url.endsWith("/api/ai/takeaways"))).toHaveLength(1);
   });
 });

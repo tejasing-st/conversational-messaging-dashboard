@@ -548,7 +548,7 @@ describe("Spend page confidence badges (spec 3 T058)", () => {
 });
 
 describe("Spend page AI takeaways (spec 4 T047)", () => {
-  it("offers Get AI takeaways for the spend page", async () => {
+  it("opening the panel writes takeaways for the spend page", async () => {
     const fetchMock = vi.fn((url: string) => {
       if (url.endsWith("/api/ai/status")) {
         return Promise.resolve(json(200, { ai_enabled: true, cap_reached: false, limit_reached: false }));
@@ -564,7 +564,6 @@ describe("Spend page AI takeaways (spec 4 T047)", () => {
     const toggle = await screen.findByRole("button", { name: "AI takeaways" });
     expect(toggle.closest(".page-header")).not.toBeNull();
     await userEvent.click(toggle);
-    await userEvent.click(await screen.findByRole("button", { name: "Get AI takeaways" }));
     expect(await screen.findByText(/could not be checked/)).toBeInTheDocument();
     const call = fetchMock.mock.calls.find(([url]) => url.endsWith("/api/ai/takeaways")) as unknown as [string, RequestInit];
     expect(JSON.parse(call[1].body as string)).toEqual({ page: "spend", version_mode: "latest" });

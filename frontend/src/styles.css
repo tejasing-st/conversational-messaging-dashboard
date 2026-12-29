@@ -134,13 +134,37 @@ button.ai-toggle[aria-expanded="true"] { background: var(--lead); color: #fff; }
   border-left: 1px solid var(--line); box-shadow: -8px 0 24px rgba(20, 32, 31, 0.12);
 }
 .side-panel-head { display: flex; align-items: center; justify-content: space-between; margin-bottom: 4px; }
-.side-panel-head h3 { margin: 0; }
+.side-panel-head h3 { margin: 0; display: flex; align-items: center; }
 button.side-panel-close { border: none; background: none; font-size: 22px; line-height: 1; padding: 2px 8px; }
-.side-panel-note { color: var(--soft); font-size: 13px; }
-.takeaway-list { list-style: none; padding: 0; margin: 12px 0 0; }
-.takeaway-list li { padding: 10px 0; border-top: 1px solid var(--line); }
-.takeaway-statement { font-weight: 600; margin-bottom: 4px; }
-.takeaway-figures { color: var(--soft); font-size: 12px; margin-top: 4px; display: flex; flex-wrap: wrap; gap: 4px 12px; }
+.side-panel-note { color: var(--soft); font-size: 13px; margin: 6px 0 12px; }
+.side-panel-body { display: flex; flex-direction: column; gap: 10px; }
+/* Every non-list state (off, cap, no figures, error, unchecked) uses the same box. */
+.side-panel-message {
+  margin: 0; padding: 12px 14px; border-radius: 8px;
+  background: var(--panel); border: 1px solid var(--line); font-size: 14px;
+}
+.side-panel-message p { margin: 0 0 10px; }
+.side-panel-message p:last-child { margin-bottom: 0; }
+.side-panel-error { border-color: #f1c4c4; background: #fdf3f3; color: #a40000; }
+.takeaway-list { list-style: none; padding: 0; margin: 0; display: flex; flex-direction: column; gap: 10px; }
+.takeaway-card {
+  padding: 12px 14px; border-radius: 8px;
+  background: #fff; border: 1px solid var(--line); border-left: 3px solid var(--lead);
+}
+.takeaway-statement { font-weight: 600; margin-bottom: 6px; }
+.takeaway-next { font-size: 14px; }
+.takeaway-next span { color: var(--lead); font-weight: 600; }
+.takeaway-figures { color: var(--soft); font-size: 12px; margin-top: 8px; display: flex; flex-wrap: wrap; gap: 4px; }
+.takeaway-figures span { background: var(--panel); border-radius: 4px; padding: 1px 6px; }
+.takeaway-loading { display: flex; flex-direction: column; gap: 10px; }
+.takeaway-loading .side-panel-note { margin: 0; }
+.takeaway-skeleton {
+  height: 84px; border-left-color: var(--line);
+  background: linear-gradient(90deg, var(--panel) 25%, #fff 50%, var(--panel) 75%);
+  background-size: 200% 100%; animation: takeaway-shimmer 1.4s ease-in-out infinite;
+}
+@keyframes takeaway-shimmer { from { background-position: 200% 0; } to { background-position: -200% 0; } }
+@media (prefers-reduced-motion: reduce) { .takeaway-skeleton { animation: none; } }
 /* On wide screens the page moves left so the panel does not cover it. */
 @media (min-width: 1100px) {
   body.side-panel-open .app-main { margin-right: 400px; }

@@ -12,6 +12,16 @@ they are not git tags.
 
 ## [Unreleased]
 
+### Changed
+
+- AI takeaways: the "AI takeaways" button in the page header now opens the panel and writes
+  the takeaways straight away; the "Get AI takeaways" button inside the panel is gone. The
+  panel looks the same on every page and in every state: placeholder cards while loading, one
+  message box for off, cap, no figures, errors and unchecked answers (with "Try again" where a
+  retry helps), and one card per takeaway. Reopening keeps the takeaways at no cost; changing
+  the version mode or agent filter while open writes new ones, and an answer for figures the
+  page no longer shows is ignored. A failed request is never repeated without "Try again".
+
 ### Fixed
 
 - Scoring: the "Scored … Run cost" line now stays on screen after an AI judge run. A refresh

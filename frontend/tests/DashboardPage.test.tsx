@@ -258,7 +258,7 @@ describe("DashboardPage confidence badges (spec 3 T058)", () => {
 });
 
 describe("DashboardPage AI takeaways (spec 4 T047)", () => {
-  it("offers Get AI takeaways and sends the page's version mode", async () => {
+  it("opening the panel writes takeaways for the page's version mode", async () => {
     const fetchMock = vi.fn((url: string) => {
       if (url.endsWith("/api/ai/status")) {
         return Promise.resolve(json(200, { ai_enabled: true, cap_reached: false, limit_reached: false }));
@@ -274,7 +274,6 @@ describe("DashboardPage AI takeaways (spec 4 T047)", () => {
     const toggle = await screen.findByRole("button", { name: "AI takeaways" });
     expect(toggle.closest(".page-header")).not.toBeNull();
     await userEvent.click(toggle);
-    await userEvent.click(await screen.findByRole("button", { name: "Get AI takeaways" }));
     expect(await screen.findByText("Answer rate is 80.0%.")).toBeInTheDocument();
     const call = fetchMock.mock.calls.find(([url]) => url.endsWith("/api/ai/takeaways")) as unknown as [string, RequestInit];
     expect(JSON.parse(call[1].body as string)).toEqual({ page: "dashboard", version_mode: "latest" });

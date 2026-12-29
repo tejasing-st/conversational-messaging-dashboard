@@ -2,12 +2,16 @@
  * "AI takeaways" side panel for the Dashboard, Spend, Agents, Paths and Scoring pages
  * (spec 4 F12, FR-314 to FR-317).
  *
- * A button in the page header opens a panel on the right of the screen. The UI sends only the
- * page name, version mode and (on Paths) the agent filter; the AI service fetches the page's
- * figures itself and checks every figure the AI cites. Shows 3 to 5 takeaways, each with its
- * next step and the figures it is based on, under the AI-written label. The panel keeps its
- * takeaways while closed, and asks for the AI status each time it opens, so the key and cap
- * messages are current.
+ * The "AI takeaways" button in the page header opens a panel on the right of the screen and
+ * writes the takeaways straight away; there is no second button inside the panel. The UI sends
+ * only the page name, version mode and (on Paths) the agent filter; the AI service fetches the
+ * page's figures itself and checks every figure the AI cites. Shows 3 to 5 takeaways, each with
+ * its next step and the figures it is based on, under the AI-written label.
+ *
+ * Every page gets the same panel: a header, one note, then one body that is always a loading
+ * placeholder, a message box or the takeaway cards. The panel keeps its takeaways while closed
+ * (reopening costs nothing), asks for the AI status each time it opens so the key and cap
+ * messages are current, and writes new takeaways when the page's figures change while it is open.
  */
 import { useCallback, useEffect, useRef, useState } from "react";
 
@@ -24,14 +28,19 @@ export type TakeawaysPage = "dashboard" | "spend" | "agents" | "paths" | "scorin
 /** The Paths page's agent filter. */
 export type TakeawaysAgentType = "all" | "human" | "ai";
 
-/** Shown in place of the button when no key is set. */
+/** Shown in the panel when no key is set. */
 export const TAKEAWAYS_OFF = "AI takeaways are off. Add a Claude key to turn them on.";
-/** Shown in place of the button when the $250 cap is reached. */
+/** Shown in the panel when the $250 cap is reached. */
 export const TAKEAWAYS_CAP = "AI spend has reached the $250 cap. Nothing else will be sent.";
 /** Shown while the page has no figures to read. */
 export const TAKEAWAYS_NO_FIGURES = "There are no figures on this page yet, so there is nothing to sum up.";
+/** Shown while the AI writes the takeaways. */
+export const TAKEAWAYS_LOADING = "Writing takeaways…";
 /** Class put on the body while the panel is open, so the page can make room for it. */
 export const PANEL_OPEN_CLASS = "side-panel-open";
+
+/** The AI status for the current opening: still loading, known, or not reachable. */
+type StatusState = "loading" | "failed" | AiStatus;
 
 /** Props for the panel. */
 interface AiTakeawaysProps {
@@ -52,23 +61,35 @@ interface AiTakeawaysProps {
  */
 export default function AiTakeaways({ page, versionMode, agentType = "all", available = true }: AiTakeawaysProps) {
   const [open, setOpen] = useState(false);
-  const [status, setStatus] = useState<AiStatus | null>(null);
+  const [status, setStatus] = useState<StatusState>("loading");
   const [result, setResult] = useState<TakeawaysResult | null>(null);
   const [error, setError] = useState<ApiError | null>(null);
   const [busy, setBusy] = useState(false);
   const toggleRef = useRef<HTMLButtonElement>(null);
   const closeRef = useRef<HTMLButtonElement>(null);
+  // Counts requests, so an answer for figures the page no longer shows is ignored.
+  const requestRef = useRef(0);
 
   // Ask for the AI status each time the panel opens, so key and cap messages are current.
   useEffect(() => {
-    if (!open) return;
-    getAiStatus().then(setStatus).catch(() => setStatus(null));
+    if (!open) return undefined;
+    let live = true;
+    setStatus("loading");
+    getAiStatus()
+      .then((s) => live && setStatus(s))
+      .catch(() => live && setStatus("failed"));
+    return () => {
+      live = false;
+    };
   }, [open]);
 
-  // Different figures (version mode, page or agent filter): clear the old takeaways.
+  // Different figures (version mode, page or agent filter): drop the old takeaways and any
+  // answer still on its way, so the panel writes new ones for what the page now shows.
   useEffect(() => {
+    requestRef.current += 1;
     setResult(null);
     setError(null);
+    setBusy(false);
   }, [versionMode, page, agentType]);
 
   // While open: make room for the panel, move focus into it, and close on Escape.
@@ -94,18 +115,77 @@ export default function AiTakeaways({ page, versionMode, agentType = "all", avai
   }
 
   const run = useCallback(() => {
+    const id = ++requestRef.current;
     setBusy(true);
     setError(null);
     setResult(null);
     const body: Record<string, string> = { page, version_mode: versionMode };
     if (page === "paths") body.agent_type = agentType;
     apiPost<TakeawaysResult>("/api/ai/takeaways", body)
-      .then(setResult)
-      .catch((err: ApiError) => setError(err))
-      .finally(() => setBusy(false));
+      .then((r) => id === requestRef.current && setResult(r))
+      .catch((err: ApiError) => id === requestRef.current && setError(err))
+      .finally(() => id === requestRef.current && setBusy(false));
   }, [page, versionMode, agentType]);
 
-  const blocked = status && !status.ai_enabled ? TAKEAWAYS_OFF : status?.cap_reached ? TAKEAWAYS_CAP : null;
+  const known = typeof status === "object" ? status : null;
+  const blocked = known && !known.ai_enabled ? TAKEAWAYS_OFF : known?.cap_reached ? TAKEAWAYS_CAP : null;
+  const ready = open && status !== "loading" && !blocked && available;
+
+  // Write takeaways as soon as the panel is open and allowed, unless it already has an answer.
+  // A failed request waits for "Try again", so it is not repeated on its own.
+  useEffect(() => {
+    if (ready && !result && !error && !busy) run();
+  }, [ready, result, error, busy, run]);
+
+  /**
+   * The panel body: always one of a message box, the loading placeholder, or the cards.
+   * @returns The body.
+   */
+  function body() {
+    if (blocked) return <p className="side-panel-message">{blocked}</p>;
+    if (!available) return <p className="side-panel-message">{TAKEAWAYS_NO_FIGURES}</p>;
+    if (error) {
+      return (
+        <div role="alert" className="side-panel-message side-panel-error">
+          <p>{error.message}</p>
+          <button type="button" onClick={run}>Try again</button>
+        </div>
+      );
+    }
+    if (result && result.status !== "ok") {
+      return (
+        <div className="side-panel-message">
+          <p>{result.message}</p>
+          <button type="button" onClick={run}>Try again</button>
+        </div>
+      );
+    }
+    if (result) {
+      return (
+        <>
+          <ul aria-label="AI takeaways" className="takeaway-list">
+            {result.takeaways?.map((t) => (
+              <li key={t.statement} className="takeaway-card">
+                <div className="takeaway-statement">{t.statement}</div>
+                <div className="takeaway-next"><span>Next step:</span> {t.next_step}</div>
+                <div className="takeaway-figures">
+                  {t.figures.map((f) => <span key={f.label}>{`${f.label}: ${f.shown_value}`}</span>)}
+                </div>
+              </li>
+            ))}
+          </ul>
+          {result.cached && <p className="side-panel-note">Saved takeaways for this data (no new AI cost).</p>}
+        </>
+      );
+    }
+    return (
+      <div className="takeaway-loading" aria-busy="true">
+        <p className="side-panel-note">{TAKEAWAYS_LOADING}</p>
+        {[0, 1, 2].map((i) => <div key={i} className="takeaway-card takeaway-skeleton" aria-hidden="true" />)}
+      </div>
+    );
+  }
+
   return (
     <>
       <button
@@ -121,7 +201,7 @@ export default function AiTakeaways({ page, versionMode, agentType = "all", avai
       {open && (
         <aside id="ai-takeaways-panel" className="side-panel" aria-label="AI takeaways panel">
           <div className="side-panel-head">
-            <h3>AI takeaways</h3>
+            <h3>AI takeaways<AiLabel /></h3>
             <button ref={closeRef} type="button" className="side-panel-close" aria-label="Close AI takeaways" onClick={close}>
               ×
             </button>
@@ -129,37 +209,7 @@ export default function AiTakeaways({ page, versionMode, agentType = "all", avai
           <p className="side-panel-note">
             Next steps written by AI from the figures on this page. Every figure the AI cites is checked against the page.
           </p>
-          {blocked ? <p>{blocked}</p> : !available ? <p>{TAKEAWAYS_NO_FIGURES}</p> : (
-            <button type="button" className="primary" onClick={run} disabled={busy || !status}>Get AI takeaways</button>
-          )}
-          {busy && <p>Writing takeaways…</p>}
-          {error && (
-            <div role="alert" style={{ color: "#a40000" }}>
-              <p>{error.message}</p>
-              {error.isUnavailable && <button type="button" onClick={run}>Try again</button>}
-            </div>
-          )}
-          {result && result.status !== "ok" && <p>{result.message}</p>}
-          {result && result.status === "ok" && (
-            <>
-              <p className="side-panel-note">
-                Written by AI from this page's figures; every figure was checked against the page.
-                <AiLabel />
-                {result.cached && " Saved takeaways for this data (no new AI cost)."}
-              </p>
-              <ul aria-label="AI takeaways" className="takeaway-list">
-                {result.takeaways?.map((t) => (
-                  <li key={t.statement}>
-                    <div className="takeaway-statement">{t.statement}</div>
-                    <div>{`Next step: ${t.next_step}`}</div>
-                    <div className="takeaway-figures">
-                      {t.figures.map((f) => <span key={f.label}>{`${f.label}: ${f.shown_value}`}</span>)}
-                    </div>
-                  </li>
-                ))}
-              </ul>
-            </>
-          )}
+          <div className="side-panel-body">{body()}</div>
         </aside>
       )}
     </>

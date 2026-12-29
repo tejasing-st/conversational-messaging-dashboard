@@ -187,7 +187,6 @@ describe("Paths page AI takeaways", () => {
     const toggle = screen.getByRole("button", { name: "AI takeaways" });
     expect(toggle.closest(".page-header")).not.toBeNull();
     await userEvent.click(toggle);
-    await userEvent.click(await screen.findByRole("button", { name: "Get AI takeaways" }));
     expect(await screen.findByText("Takeaway one.")).toBeInTheDocument();
     const call = fetchMock.mock.calls.find(([url]) => url.endsWith("/api/ai/takeaways")) as unknown as [string, RequestInit];
     expect(JSON.parse(call[1].body as string)).toEqual({ page: "paths", version_mode: "latest", agent_type: "ai" });
