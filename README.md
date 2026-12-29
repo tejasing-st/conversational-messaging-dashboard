@@ -23,7 +23,9 @@ This installs every dependency, starts all services and the UI, and prints the a
    data). Switch to *All versions* to count every update (5,411).
 3. **Call history:** type a call ID such as `c_000113` to see each version and what changed.
 
-Press `Ctrl+C` in the terminal to stop everything.
+Press `Ctrl+C` in the terminal to stop everything, or run `./stop.sh` (or `make stop`) from any
+terminal. It stops this app's processes and frees ports 8000, 8001, 8002 and 5173. If another
+program is using one of those ports, it is named and left alone; `./stop.sh --force` stops it too.
 
 ## Tests
 
@@ -77,6 +79,7 @@ Each part has its own README:
 | Command | What it does |
 |---------|--------------|
 | `make dev` | Same as `./run.sh` |
+| `make stop` | Same as `./stop.sh`: stop the app and free its ports (`./stop.sh --force` also stops other programs on those ports) |
 | `make test` | All backend and UI tests |
 | `make openapi` | Refresh `services/*/openapi.json` (the gateway spec copies the services' operations and schemas) |
 | `make typegen` | Regenerate `frontend/src/api/types.ts` from the gateway spec |

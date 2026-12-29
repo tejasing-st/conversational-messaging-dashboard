@@ -7,7 +7,7 @@
 #   gateway    GATEWAY_PORT=8000    the only API the UI calls
 #   UI         UI_PORT=5173         React dashboard
 #
-# Press Ctrl+C to stop everything.
+# Press Ctrl+C to stop everything, or run ./stop.sh from another terminal.
 set -euo pipefail
 
 ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
