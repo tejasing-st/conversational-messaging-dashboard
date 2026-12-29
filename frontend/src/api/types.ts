@@ -270,6 +270,46 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/ai/spend": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Spend
+         * @description What AI has cost so far against the $250 cap; works with no key (spec 4 F11).
+         */
+        get: operations["spend_ai_spend_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/ai/spend/report.md": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Spend Report Markdown
+         * @description The same spend report as a markdown file download (spec 4 F11).
+         */
+        get: operations["spend_report_markdown_ai_spend_report_md_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
 }
 export type webhooks = Record<string, never>;
 export interface components {
@@ -479,6 +519,27 @@ export interface components {
              * @description The CSV file
              */
             file: string;
+        };
+        /**
+         * BreakdownRow
+         * @description Spend for one purpose or one model.
+         */
+        BreakdownRow: {
+            /** Key */
+            key: string;
+            /** Label */
+            label: string;
+            /** Calls */
+            calls: number;
+            /** Input Tokens */
+            input_tokens: number;
+            /** Output Tokens */
+            output_tokens: number;
+            /**
+             * Cost Usd
+             * @description Rounded to the cent
+             */
+            cost_usd: number;
         };
         /**
          * CallHistory
@@ -1380,6 +1441,54 @@ export interface components {
          */
         SortOrder: "highest" | "lowest";
         /**
+         * SpendReport
+         * @description What AI has cost so far, against the $250 cap (spec 4 F11).
+         */
+        SpendReport: {
+            /**
+             * As Of
+             * @description When the report was built (UTC)
+             */
+            as_of: string;
+            /**
+             * Logged Usd
+             * @description Sum of the cost log, rounded to the cent
+             */
+            logged_usd: number;
+            /**
+             * Outside Usd
+             * @description AI_SPEND_OFFSET_USD: spend outside the app
+             */
+            outside_usd: number;
+            /**
+             * Total Usd
+             * @description Logged plus outside
+             */
+            total_usd: number;
+            /** Cap Usd */
+            cap_usd: number;
+            /**
+             * Left Usd
+             * @description Cap minus total, never below 0
+             */
+            left_usd: number;
+            /**
+             * By Purpose
+             * @description All five purposes in fixed order, zeros where unused
+             */
+            by_purpose: components["schemas"]["BreakdownRow"][];
+            /**
+             * By Model
+             * @description Cost descending
+             */
+            by_model: components["schemas"]["BreakdownRow"][];
+            /**
+             * Recent
+             * @description The 20 newest entries
+             */
+            recent: components["schemas"]["CostLogEntry"][];
+        };
+        /**
          * SpendRow
          * @description One row of the campaign, channel or location table (spec 2 FR-105, FR-110, FR-111).
          */
@@ -2143,6 +2252,46 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
+    spend_ai_spend_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SpendReport"];
+                };
+            };
+        };
+    };
+    spend_report_markdown_ai_spend_report_md_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description The spend report as a markdown download */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "text/markdown": unknown;
                 };
             };
         };

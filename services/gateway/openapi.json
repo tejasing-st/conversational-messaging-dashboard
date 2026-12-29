@@ -645,6 +645,46 @@
           }
         }
       }
+    },
+    "/api/ai/spend": {
+      "get": {
+        "tags": [
+          "ai"
+        ],
+        "summary": "Spend",
+        "description": "What AI has cost so far against the $250 cap; works with no key (spec 4 F11).",
+        "operationId": "spend_ai_spend_get",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SpendReport"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/ai/spend/report.md": {
+      "get": {
+        "tags": [
+          "ai"
+        ],
+        "summary": "Spend Report Markdown",
+        "description": "The same spend report as a markdown file download (spec 4 F11).",
+        "operationId": "spend_report_markdown_ai_spend_report_md_get",
+        "responses": {
+          "200": {
+            "description": "The spend report as a markdown download",
+            "content": {
+              "text/markdown": {}
+            }
+          }
+        }
+      }
     }
   },
   "components": {
@@ -1049,6 +1089,46 @@
           "file"
         ],
         "title": "Body_upload_file_uploads__file_type__post"
+      },
+      "BreakdownRow": {
+        "properties": {
+          "key": {
+            "type": "string",
+            "title": "Key"
+          },
+          "label": {
+            "type": "string",
+            "title": "Label"
+          },
+          "calls": {
+            "type": "integer",
+            "title": "Calls"
+          },
+          "input_tokens": {
+            "type": "integer",
+            "title": "Input Tokens"
+          },
+          "output_tokens": {
+            "type": "integer",
+            "title": "Output Tokens"
+          },
+          "cost_usd": {
+            "type": "number",
+            "title": "Cost Usd",
+            "description": "Rounded to the cent"
+          }
+        },
+        "type": "object",
+        "required": [
+          "key",
+          "label",
+          "calls",
+          "input_tokens",
+          "output_tokens",
+          "cost_usd"
+        ],
+        "title": "BreakdownRow",
+        "description": "Spend for one purpose or one model."
       },
       "CallHistory": {
         "properties": {
@@ -2989,6 +3069,77 @@
         ],
         "title": "SortOrder",
         "description": "Row order for groupings other than day and week (StructuredQuestion.sort)."
+      },
+      "SpendReport": {
+        "properties": {
+          "as_of": {
+            "type": "string",
+            "title": "As Of",
+            "description": "When the report was built (UTC)"
+          },
+          "logged_usd": {
+            "type": "number",
+            "title": "Logged Usd",
+            "description": "Sum of the cost log, rounded to the cent"
+          },
+          "outside_usd": {
+            "type": "number",
+            "title": "Outside Usd",
+            "description": "AI_SPEND_OFFSET_USD: spend outside the app"
+          },
+          "total_usd": {
+            "type": "number",
+            "title": "Total Usd",
+            "description": "Logged plus outside"
+          },
+          "cap_usd": {
+            "type": "number",
+            "title": "Cap Usd"
+          },
+          "left_usd": {
+            "type": "number",
+            "title": "Left Usd",
+            "description": "Cap minus total, never below 0"
+          },
+          "by_purpose": {
+            "items": {
+              "$ref": "#/components/schemas/BreakdownRow"
+            },
+            "type": "array",
+            "title": "By Purpose",
+            "description": "All five purposes in fixed order, zeros where unused"
+          },
+          "by_model": {
+            "items": {
+              "$ref": "#/components/schemas/BreakdownRow"
+            },
+            "type": "array",
+            "title": "By Model",
+            "description": "Cost descending"
+          },
+          "recent": {
+            "items": {
+              "$ref": "#/components/schemas/CostLogEntry"
+            },
+            "type": "array",
+            "title": "Recent",
+            "description": "The 20 newest entries"
+          }
+        },
+        "type": "object",
+        "required": [
+          "as_of",
+          "logged_usd",
+          "outside_usd",
+          "total_usd",
+          "cap_usd",
+          "left_usd",
+          "by_purpose",
+          "by_model",
+          "recent"
+        ],
+        "title": "SpendReport",
+        "description": "What AI has cost so far, against the $250 cap (spec 4 F11)."
       },
       "SpendRow": {
         "properties": {

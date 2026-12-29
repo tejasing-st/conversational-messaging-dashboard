@@ -123,3 +123,32 @@ class QuestionResult(BaseModel):
     examples: list[str] = Field(default_factory=list)
     cached: bool = False
     cost_usd: float = 0.0
+
+
+# --- spec 4: AI spend report (data-model.md SpendReport) -----------------------------------
+
+
+class BreakdownRow(BaseModel):
+    """Spend for one purpose or one model."""
+
+    key: str
+    label: str
+    calls: int
+    input_tokens: int
+    output_tokens: int
+    cost_usd: float = Field(description="Rounded to the cent")
+
+
+class SpendReport(BaseModel):
+    """What AI has cost so far, against the $250 cap (spec 4 F11)."""
+
+    as_of: str = Field(description="When the report was built (UTC)")
+    logged_usd: float = Field(description="Sum of the cost log, rounded to the cent")
+    outside_usd: float = Field(description="AI_SPEND_OFFSET_USD: spend outside the app")
+    total_usd: float = Field(description="Logged plus outside")
+    cap_usd: float
+    left_usd: float = Field(description="Cap minus total, never below 0")
+    by_purpose: list[BreakdownRow] = Field(
+        description="All five purposes in fixed order, zeros where unused")
+    by_model: list[BreakdownRow] = Field(description="Cost descending")
+    recent: list[CostLogEntry] = Field(description="The 20 newest entries")

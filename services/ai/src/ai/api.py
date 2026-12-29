@@ -5,6 +5,7 @@ route answers 502 with a Problem naming the service.
 """
 
 from fastapi import APIRouter, Request
+from fastapi.responses import Response
 
 from ai.clients import ServiceUnavailable
 from ai.errors import ProblemError
@@ -18,8 +19,10 @@ from ai.models import (
     Problem,
     QuestionRequest,
     QuestionResult,
+    SpendReport,
 )
 from ai.questions import answer_question
+from ai.spend_report import build_report, render_markdown
 from ai.rewrite import RewriteRequest, RewriteResult, run_rewrites
 
 router = APIRouter()
@@ -140,3 +143,25 @@ async def questions(body: QuestionRequest, request: Request) -> QuestionResult:
         raise ProblemError(error.status, error.message, details) from error
     except ServiceUnavailable as error:
         raise _unavailable(error, FEATURE_UNAVAILABLE) from error
+
+
+@router.get("/ai/spend", response_model=SpendReport, tags=["ai"])
+def spend(request: Request) -> SpendReport:
+    """What AI has cost so far against the $250 cap; works with no key (spec 4 F11)."""
+    state = request.app.state
+    return build_report(state.store, state.settings)
+
+
+@router.get(
+    "/ai/spend/report.md",
+    response_class=Response,
+    responses={200: {"content": {"text/markdown": {}},
+                     "description": "The spend report as a markdown download"}},
+    tags=["ai"],
+)
+def spend_report_markdown(request: Request) -> Response:
+    """The same spend report as a markdown file download (spec 4 F11)."""
+    state = request.app.state
+    text = render_markdown(build_report(state.store, state.settings))
+    return Response(content=text, media_type="text/markdown; charset=utf-8",
+                    headers={"Content-Disposition": 'attachment; filename="ai-spend.md"'})

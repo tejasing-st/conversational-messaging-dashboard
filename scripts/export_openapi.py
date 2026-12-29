@@ -37,6 +37,8 @@ ROUTE_MAP: dict[str, tuple[str, str]] = {
     "/api/query/options": ("analytics", "/query/options"),
     "/api/query": ("analytics", "/query"),
     "/api/ai/questions": ("ai", "/ai/questions"),
+    "/api/ai/spend": ("ai", "/ai/spend"),
+    "/api/ai/spend/report.md": ("ai", "/ai/spend/report.md"),
 }
 
 

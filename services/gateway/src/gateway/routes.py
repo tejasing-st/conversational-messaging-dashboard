@@ -218,3 +218,23 @@ async def ai_questions(request: Request) -> Response:
     """
     backends: Backends = request.app.state.backends
     return await forward(request, f"{backends.ai}/ai/questions", AI_FEATURE_TIMEOUT_SECONDS, "AI")
+
+
+@router.get("/api/ai/spend", tags=["ai"])
+async def ai_spend(request: Request) -> Response:
+    """Forward an AI spend report request to the AI service (10-second timeout), unchanged.
+
+    The documented contract for this route is copied from the AI service by `make openapi`.
+    """
+    backends: Backends = request.app.state.backends
+    return await forward(request, f"{backends.ai}/ai/spend", READ_TIMEOUT_SECONDS, "AI")
+
+
+@router.get("/api/ai/spend/report.md", tags=["ai"])
+async def ai_spend_report(request: Request) -> Response:
+    """Forward the markdown spend report download (10-second timeout), keeping its headers.
+
+    The documented contract for this route is copied from the AI service by `make openapi`.
+    """
+    backends: Backends = request.app.state.backends
+    return await forward(request, f"{backends.ai}/ai/spend/report.md", READ_TIMEOUT_SECONDS, "AI")

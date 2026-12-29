@@ -165,3 +165,27 @@ export function getAiStatus(): Promise<components["schemas"]["AiStatus"]> {
 export function runJudge(): Promise<components["schemas"]["JudgeRunResult"]> {
   return request<components["schemas"]["JudgeRunResult"]>("/api/ai/judge-runs", { method: "POST" });
 }
+
+/**
+ * Fetch the AI spend report (spec 4 F11). Works with no key.
+ * @returns The spend report.
+ */
+export function getAiSpend(): Promise<components["schemas"]["SpendReport"]> {
+  return apiGet<components["schemas"]["SpendReport"]>("/api/ai/spend");
+}
+
+/**
+ * Fetch the AI spend report as markdown text, for the "Download report" button (spec 4 F11).
+ * @returns The markdown.
+ * @throws ApiError when the gateway or the AI service can't be reached.
+ */
+export async function getAiSpendMarkdown(): Promise<string> {
+  let response: Response;
+  try {
+    response = await fetch(`${GATEWAY_URL}/api/ai/spend/report.md`);
+  } catch {
+    throw new ApiError(0, UNAVAILABLE_MESSAGE);
+  }
+  if (!response.ok) throw new ApiError(response.status, UNAVAILABLE_MESSAGE);
+  return response.text();
+}

@@ -173,19 +173,19 @@ log to the cent. The export and the button give the same markdown (quickstart 13
 
 ### Tests for User Story 2 ⚠️
 
-- [ ] T032 [P] [US2] Write failing unit tests in services/ai/tests/test_spend_report.py (research R11):
+- [X] T032 [P] [US2] Write failing unit tests in services/ai/tests/test_spend_report.py (research R11):
   - Totals: data-model.md SpendReport.logged_usd (summed at full precision, rounded once), SpendReport.outside_usd from the offset, SpendReport.total_usd, SpendReport.cap_usd, and SpendReport.left_usd (floored at 0).
   - Breakdowns: SpendReport.by_purpose always lists all five purposes with plain labels, in fixed order, with zeros where unused (FR-311). SpendReport.by_model is cost descending. Both use BreakdownRow fields. SpendReport.recent holds the 20 newest.
   - An empty log gives $0.00 and $250.00 left.
   - The markdown renders in the data-model.md order with every figure to the cent and matches the JSON. Neither the markdown nor the JSON contains the key.
-- [ ] T033 [P] [US2] Write failing contract tests in services/ai/tests/test_api_spend.py:
+- [X] T033 [P] [US2] Write failing contract tests in services/ai/tests/test_api_spend.py:
   - `GET /ai/spend` and `GET /ai/spend/report.md` work with no key.
   - The markdown route returns `text/markdown` with `Content-Disposition: attachment; filename="ai-spend.md"`.
-- [ ] T034 [P] [US2] Write failing gateway tests for `GET /api/ai/spend` and `GET /api/ai/spend/report.md` (10 s; `Content-Type` and `Content-Disposition` kept; 502 "AI") in services/gateway/tests/test_ai_spend_routes.py
-- [ ] T035 [P] [US2] Write a failing test in services/ai/tests/test_export_script.py. It imports scripts/export_ai_spend.py by file path and runs it against a local stub server:
+- [X] T034 [P] [US2] Write failing gateway tests for `GET /api/ai/spend` and `GET /api/ai/spend/report.md` (10 s; `Content-Type` and `Content-Disposition` kept; 502 "AI") in services/gateway/tests/test_ai_spend_routes.py
+- [X] T035 [P] [US2] Write a failing test in services/ai/tests/test_export_script.py. It imports scripts/export_ai_spend.py by file path and runs it against a local stub server:
   - It writes the markdown to a given output path.
   - It exits non-zero with a plain message when the AI service can't be reached.
-- [ ] T036 [P] [US2] Write failing Vitest tests in frontend/tests/AiSpendPage.test.tsx:
+- [X] T036 [P] [US2] Write failing Vitest tests in frontend/tests/AiSpendPage.test.tsx:
   - The totals block (total, "Spend outside the app" line, cap, amount left), the purpose and model tables, and the 20 recent calls.
   - "Download report" fetches `/api/ai/spend/report.md` and saves it.
   - Empty log; AI-service-down message with "Try again"; loading state.
@@ -193,11 +193,11 @@ log to the cent. The export and the button give the same markdown (quickstart 13
 
 ### Implementation for User Story 2
 
-- [ ] T037 [US2] Create services/ai/src/ai/spend_report.py (build and markdown render) and add the SpendReport and BreakdownRow models (data-model.md SpendReport.logged_usd, SpendReport.outside_usd, SpendReport.total_usd, SpendReport.cap_usd, SpendReport.left_usd, SpendReport.by_purpose, SpendReport.by_model, SpendReport.recent) plus the two routes to services/ai/src/ai/models.py and services/ai/src/ai/api.py; make T032 and T033 pass
-- [ ] T038 [US2] Add the two routes to services/gateway/src/gateway/routes.py; make T034 pass
-- [ ] T039 [US2] Write scripts/export_ai_spend.py (stdlib only; `AI_URL` default `http://localhost:8003`; `--out` default `docs/ai-spend.md`). Add an `ai-spend` target to Makefile. Make T035 pass
-- [ ] T040 [US2] Add the two routes to ROUTE_MAP in scripts/export_openapi.py; run `make openapi` and `make typegen`
-- [ ] T041 [US2] Create frontend/src/pages/AiSpendPage.tsx and add "AI spend" as the last nav item in frontend/src/App.tsx; make T036 pass
+- [X] T037 [US2] Create services/ai/src/ai/spend_report.py (build and markdown render) and add the SpendReport and BreakdownRow models (data-model.md SpendReport.logged_usd, SpendReport.outside_usd, SpendReport.total_usd, SpendReport.cap_usd, SpendReport.left_usd, SpendReport.by_purpose, SpendReport.by_model, SpendReport.recent) plus the two routes to services/ai/src/ai/models.py and services/ai/src/ai/api.py; make T032 and T033 pass
+- [X] T038 [US2] Add the two routes to services/gateway/src/gateway/routes.py; make T034 pass
+- [X] T039 [US2] Write scripts/export_ai_spend.py (stdlib only; `AI_URL` default `http://localhost:8003`; `--out` default `docs/ai-spend.md`). Add an `ai-spend` target to Makefile. Make T035 pass
+- [X] T040 [US2] Add the two routes to ROUTE_MAP in scripts/export_openapi.py; run `make openapi` and `make typegen`
+- [X] T041 [US2] Create frontend/src/pages/AiSpendPage.tsx and add "AI spend" as the last nav item in frontend/src/App.tsx; make T036 pass
 
 **Checkpoint**: AI spend is visible and exportable with or without a key.
 
