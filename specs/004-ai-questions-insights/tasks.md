@@ -104,13 +104,13 @@ pages. An unsupported question gets "can't answer that yet" with 3 examples.
 
 ### Tests for User Story 1 ⚠️
 
-- [ ] T015 [P] [US1] Write failing unit tests for filtering and shaping in services/analytics/tests/unit/test_query_filters.py:
+- [X] T015 [P] [US1] Write failing unit tests for filtering and shaping in services/analytics/tests/unit/test_query_filters.py:
   - Each filter in data-model.md Filters: Filters.date_from and Filters.date_to (inclusive, clipped to the data), Filters.campaigns (including `none`), Filters.channels, Filters.locations, Filters.agent_types, Filters.outcomes (including `unknown`) and Filters.answered. Lists OR within a field; fields AND together.
   - Version mode (StructuredQuestion.version_mode) and every StructuredQuestion.group_by value with its row labels. Day and week rows sort by date; StructuredQuestion.sort orders the other groupings.
   - StructuredQuestion.limit: 1–50, otherwise 422.
   - An unknown metric, grouping or filter key gives 422 naming the field.
   - No matching calls gives `has_rows: false` with the QueryAnswer.empty_message naming the data range.
-- [ ] T016 [P] [US1] Write failing unit tests for every metric in data-model.md's MetricKey table in services/analytics/tests/unit/test_query_metrics.py (research R3, R4):
+- [X] T016 [P] [US1] Write failing unit tests for every metric in data-model.md's MetricKey table in services/analytics/tests/unit/test_query_metrics.py (research R3, R4):
   - Value, numerator, denominator and `denominator_label`.
   - Non-lead share is out of answered calls when grouped by agent or agent type, and out of calls otherwise.
   - The confidence badge appears on rates only.
@@ -118,14 +118,14 @@ pages. An unsupported question gets "can't answer that yet" with 3 examples.
   - Spend-based metrics grouped by agent, agent type or outcome show `value: null` and the notes "Spend isn't tracked by agent", "… by agent type" and "… by outcome".
   - With an outcome, agent-type or answered filter, the "Spend counts whole campaigns…" note appears.
   - The QueryAnswer.reading sentence names the metric, grouping, dates, version mode and denominator.
-- [ ] T017 [P] [US1] Write services/analytics/tests/query_reference.py, with no analytics imports. Then write a failing check in services/analytics/tests/unit/test_sample_data_query.py on the sample data (SC-301, FR-303). It covers about 15 representative questions, compared against the reference and against the matching figures from `compute_summary`, `compute_spend_view` and `compute_agents_view`: answer rate overall, booking rate by agent type, cost per lead by campaign, non-lead share by channel, Good share by agent, revenue by week, and others
-- [ ] T018 [P] [US1] Write failing contract tests in services/analytics/tests/contract/test_query_endpoints.py (contracts/analytics.md):
+- [X] T017 [P] [US1] Write services/analytics/tests/query_reference.py, with no analytics imports. Then write a failing check in services/analytics/tests/unit/test_sample_data_query.py on the sample data (SC-301, FR-303). It covers about 15 representative questions, compared against the reference and against the matching figures from `compute_summary`, `compute_spend_view` and `compute_agents_view`: answer rate overall, booking rate by agent type, cost per lead by campaign, non-lead share by channel, Good share by agent, revenue by week, and others
+- [X] T018 [P] [US1] Write failing contract tests in services/analytics/tests/contract/test_query_endpoints.py (contracts/analytics.md):
   - `GET /query/options` returns every data-model.md QueryOptions field, including 3 examples. With no data it returns empty lists and `data_range` null.
   - `POST /query` returns the QueryAnswer shape, 422 with a `Problem`, and 502 when Ingestion is down.
-- [ ] T019 [P] [US1] Write failing tests for closest-name matching in services/ai/tests/test_names.py (research R8):
+- [X] T019 [P] [US1] Write failing tests for closest-name matching in services/ai/tests/test_names.py (research R8):
   - Matching ignores case and spaces. Channels match on display name or key, campaigns on name or ID, agents on name or ID.
   - It returns up to 3 suggestions at cutoff 0.6, and none when nothing is close.
-- [ ] T020 [P] [US1] Write failing tests for question reading in services/ai/tests/test_questions.py, using the fake client (research R6; data-model.md QuestionResult):
+- [X] T020 [P] [US1] Write failing tests for question reading in services/ai/tests/test_questions.py, using the fake client (research R6; data-model.md QuestionResult):
   - **Version mode**: QuestionRequest.version_mode is the reading's default; a question naming "every version" overrides it.
   - **Write-style question**: "delete the Social Ads campaign" gives `unsupported` (analysis C2).
   - **Answered**: names resolve to keys, `POST /query` is called with the resolved StructuredQuestion, and QuestionResult.notes pass through.
@@ -136,9 +136,9 @@ pages. An unsupported question gets "can't answer that yet" with 3 examples.
   - **Length**: QuestionRequest.question that is empty or over 500 characters gives 422 "Questions can be up to 500 characters." with no call.
   - **Prompt**: it holds the allowed list, the known names and the data range. It holds no caller hash and no key.
   - **Logging and guards**: cost is logged with purpose `question`; no key gives 409 "AI questions are off…"; reaching the cap gives 409.
-- [ ] T021 [P] [US1] Write a failing contract test for `POST /ai/questions` in services/ai/tests/test_api_questions.py (contracts/ai.md, including the error mapping table)
-- [ ] T022 [P] [US1] Write failing gateway tests for `GET /api/query/options` (10 s), `POST /api/query` (10 s) and `POST /api/ai/questions` (60 s) in services/gateway/tests/test_query_routes.py. Each passes the status and body through, and returns 502 naming the service when it is down
-- [ ] T023 [P] [US1] Write failing Vitest tests in frontend/tests/AskPage.test.tsx:
+- [X] T021 [P] [US1] Write a failing contract test for `POST /ai/questions` in services/ai/tests/test_api_questions.py (contracts/ai.md, including the error mapping table)
+- [X] T022 [P] [US1] Write failing gateway tests for `GET /api/query/options` (10 s), `POST /api/query` (10 s) and `POST /api/ai/questions` (60 s) in services/gateway/tests/test_query_routes.py. Each passes the status and body through, and returns 502 naming the service when it is down
+- [X] T023 [P] [US1] Write failing Vitest tests in frontend/tests/AskPage.test.tsx:
   - **Question box**: 1–500 characters with a counter, and submit is disabled when empty.
   - **Answer**: the reading sentence and notes; the answer table with value, "N of M <denominator>" and a confidence badge; a bar chart only when grouped.
   - **Other results**: unsupported (message plus examples, no numbers); unknown names (names plus suggestions); unreadable message; empty-match message.
@@ -149,14 +149,14 @@ pages. An unsupported question gets "can't answer that yet" with 3 examples.
 
 ### Implementation for User Story 1
 
-- [ ] T024 [US1] Create services/analytics/src/analytics/query_models.py with StructuredQuestion, Filters, MetricKey, GroupKey, QueryAnswer, AnswerRow and QueryOptions (data-model.md "Query shapes": StructuredQuestion.metric, StructuredQuestion.group_by, StructuredQuestion.version_mode, StructuredQuestion.sort, StructuredQuestion.limit, StructuredQuestion.notes; Filters.date_from, Filters.date_to, Filters.campaigns, Filters.channels, Filters.locations, Filters.agent_types, Filters.outcomes, Filters.answered; QueryAnswer.reading, QueryAnswer.empty_message; QueryOptions.examples)
-- [ ] T025 [US1] Implement services/analytics/src/analytics/query.py: the allowed-list metric table, filters, grouping, metric engine, spend rules, notes, reading sentence, sort and top N. Reuse `latest_versions`, `campaign_label`, `campaign_spend`, `compute_period`, `rule_band` and `confidence`. Make T015, T016 and T017 pass
-- [ ] T026 [US1] Add `GET /query/options` and `POST /query` to services/analytics/src/analytics/api.py; make T018 pass
-- [ ] T027 [P] [US1] Create services/ai/src/ai/names.py; make T019 pass
-- [ ] T028 [US1] Create services/ai/src/ai/questions.py. It holds the system prompt, the `ModelReading` output model (structured or unsupported), name resolution through names.py, the saved-reading cache keyed by data state, and the call through feature_call.py with `max_tokens` 1,000. Add `POST /ai/questions` and the QuestionRequest and QuestionResult models (data-model.md QuestionRequest.question, QuestionRequest.version_mode; QuestionResult.status, QuestionResult.notes, QuestionResult.unknown_names, QuestionResult.examples) in services/ai/src/ai/api.py and services/ai/src/ai/models.py. Make T020 and T021 pass
-- [ ] T029 [US1] Add the three routes to services/gateway/src/gateway/routes.py with an `AI_FEATURE_TIMEOUT_SECONDS = 60.0` constant; make T022 pass
-- [ ] T030 [US1] Add `/api/query/options`, `/api/query` and `/api/ai/questions` to ROUTE_MAP in scripts/export_openapi.py; run `make openapi` and `make typegen`
-- [ ] T031 [US1] Create frontend/src/pages/AskPage.tsx: question box, reading panel filled from `/api/query/options`, answer table, and Recharts bar chart. Add "Ask a question" to the nav after Dashboard in frontend/src/App.tsx. Make T023 pass
+- [X] T024 [US1] Create services/analytics/src/analytics/query_models.py with StructuredQuestion, Filters, MetricKey, GroupKey, QueryAnswer, AnswerRow and QueryOptions (data-model.md "Query shapes": StructuredQuestion.metric, StructuredQuestion.group_by, StructuredQuestion.version_mode, StructuredQuestion.sort, StructuredQuestion.limit, StructuredQuestion.notes; Filters.date_from, Filters.date_to, Filters.campaigns, Filters.channels, Filters.locations, Filters.agent_types, Filters.outcomes, Filters.answered; QueryAnswer.reading, QueryAnswer.empty_message; QueryOptions.examples)
+- [X] T025 [US1] Implement services/analytics/src/analytics/query.py: the allowed-list metric table, filters, grouping, metric engine, spend rules, notes, reading sentence, sort and top N. Reuse `latest_versions`, `campaign_label`, `campaign_spend`, `compute_period`, `rule_band` and `confidence`. Make T015, T016 and T017 pass
+- [X] T026 [US1] Add `GET /query/options` and `POST /query` to services/analytics/src/analytics/api.py; make T018 pass
+- [X] T027 [P] [US1] Create services/ai/src/ai/names.py; make T019 pass
+- [X] T028 [US1] Create services/ai/src/ai/questions.py. It holds the system prompt, the `ModelReading` output model (structured or unsupported), name resolution through names.py, the saved-reading cache keyed by data state, and the call through feature_call.py with `max_tokens` 1,000. Add `POST /ai/questions` and the QuestionRequest and QuestionResult models (data-model.md QuestionRequest.question, QuestionRequest.version_mode; QuestionResult.status, QuestionResult.notes, QuestionResult.unknown_names, QuestionResult.examples) in services/ai/src/ai/api.py and services/ai/src/ai/models.py. Make T020 and T021 pass
+- [X] T029 [US1] Add the three routes to services/gateway/src/gateway/routes.py with an `AI_FEATURE_TIMEOUT_SECONDS = 60.0` constant; make T022 pass
+- [X] T030 [US1] Add `/api/query/options`, `/api/query` and `/api/ai/questions` to ROUTE_MAP in scripts/export_openapi.py; run `make openapi` and `make typegen`
+- [X] T031 [US1] Create frontend/src/pages/AskPage.tsx: question box, reading panel filled from `/api/query/options`, answer table, and Recharts bar chart. Add "Ask a question" to the nav after Dashboard in frontend/src/App.tsx. Make T023 pass
 
 **Checkpoint**: Ask works with dropdowns and no key; with a key it reads questions and its
 numbers match the other pages.

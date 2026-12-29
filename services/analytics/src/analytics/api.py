@@ -14,6 +14,8 @@ from analytics.history import build_history
 from analytics.ingestion_client import IngestionClient, IngestionUnavailable
 from analytics.metrics import compute_summary
 from analytics.paths import compute_paths_view
+from analytics.query import QueryError, compute_query, query_options
+from analytics.query_models import QueryAnswer, QueryOptions, StructuredQuestion
 from analytics.scoring import compute_scoring_view, judge_sample
 from analytics.models import (
     AgentsView,
@@ -228,3 +230,47 @@ async def call_history(request: Request, call_id: str) -> CallHistory:
             {"call_id": call_id},
         )
     return history
+
+
+@router.get(
+    "/query/options",
+    response_model=QueryOptions,
+    responses={502: {"model": Problem, "description": "Ingestion service unreachable"}},
+    tags=["query"],
+)
+async def get_query_options(request: Request) -> QueryOptions:
+    """Return the allowed question list, known names and data range (spec 4 FR-302)."""
+    client = _ingestion(request)
+    try:
+        calls, campaigns, locations, agents = await asyncio.gather(
+            client.fetch_call_versions(), client.fetch_campaigns(), client.fetch_locations(),
+            client.fetch_agents(),
+        )
+    except IngestionUnavailable as error:
+        raise ProblemError(502, str(error), {"service": "Ingestion"}) from error
+    return query_options(calls, campaigns, locations, agents)
+
+
+@router.post(
+    "/query",
+    response_model=QueryAnswer,
+    responses={
+        422: {"model": Problem, "description": "Invalid question or unknown filter key"},
+        502: {"model": Problem, "description": "Ingestion service unreachable"},
+    },
+    tags=["query"],
+)
+async def post_query(request: Request, question: StructuredQuestion) -> QueryAnswer:
+    """Answer a structured question from the loaded data (spec 4 FR-303 to FR-308)."""
+    client = _ingestion(request)
+    try:
+        calls, campaigns, locations, conversations, agents = await asyncio.gather(
+            client.fetch_call_versions(), client.fetch_campaigns(), client.fetch_locations(),
+            client.fetch_conversations(), client.fetch_agents(),
+        )
+    except IngestionUnavailable as error:
+        raise ProblemError(502, str(error), {"service": "Ingestion"}) from error
+    try:
+        return compute_query(question, calls, campaigns, locations, conversations, agents)
+    except QueryError as error:
+        raise ProblemError(422, error.message, {"fields": [error.field]}) from error

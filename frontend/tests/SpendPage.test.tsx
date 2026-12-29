@@ -175,13 +175,13 @@ afterEach(() => {
 });
 
 describe("Spend page: navigation and states", () => {
-  it("has a Spend link right after Dashboard in the main navigation", () => {
+  it("has a Spend link right after Ask a question in the main navigation (spec 4 order)", () => {
     vi.stubGlobal("fetch", vi.fn(() => new Promise<Response>(() => {})));
     render(<App />);
     const labels = within(screen.getByRole("navigation", { name: "Main" }))
       .getAllByRole("button")
       .map((button) => button.textContent);
-    expect(labels.indexOf("Spend")).toBe(labels.indexOf("Dashboard") + 1);
+    expect(labels.indexOf("Spend")).toBe(labels.indexOf("Ask a question") + 1);
   });
 
   it("requests the latest-version spend view", async () => {

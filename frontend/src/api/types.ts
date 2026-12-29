@@ -210,6 +210,66 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/query/options": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Get Query Options
+         * @description Return the allowed question list, known names and data range (spec 4 FR-302).
+         */
+        get: operations["get_query_options_query_options_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/query": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Post Query
+         * @description Answer a structured question from the loaded data (spec 4 FR-303 to FR-308).
+         */
+        post: operations["post_query_query_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/ai/questions": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Questions
+         * @description Read a marketer's question and answer it through Analytics (spec 4 F10).
+         */
+        post: operations["questions_ai_questions_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
 }
 export type webhooks = Record<string, never>;
 export interface components {
@@ -363,8 +423,31 @@ export interface components {
              * @description Judge limit or project cap reached
              */
             limit_reached: boolean;
+            /**
+             * Cap Reached
+             * @description Logged spend plus outside spend has reached the $250 cap (spec 4). Spec 4 buttons use this, not limit_reached, which also covers the $15 judge limit
+             * @default false
+             */
+            cap_reached: boolean;
             /** Message */
             message?: string | null;
+        };
+        /**
+         * AnswerRow
+         * @description One row of an answer (data-model.md AnswerRow).
+         */
+        AnswerRow: {
+            /**
+             * Label
+             * @description Display name of the group
+             */
+            label: string;
+            /**
+             * Key
+             * @description Matching filter key, for drill-down
+             */
+            key: string;
+            value: components["schemas"]["Figure"];
         };
         /**
          * BandSummary
@@ -560,7 +643,7 @@ export interface components {
             model: string;
             /**
              * Purpose
-             * @description "judge" or "rewrite"
+             * @description "judge", "rewrite", "question", "insights" or "call_summary"
              */
             purpose: string;
             /** Input Tokens */
@@ -571,6 +654,40 @@ export interface components {
             cost_usd: number;
             /** Call Id */
             call_id?: string | null;
+        };
+        /**
+         * DataState
+         * @description The latest finished upload; changes on every upload (spec 4 data-model.md DataState).
+         *
+         *     The AI service keys saved readings and takeaways by upload_id (spec 4 research R5).
+         */
+        DataState: {
+            /**
+             * Upload Id
+             * @description Latest finished upload; null before any upload
+             */
+            upload_id: number | null;
+            /**
+             * Uploaded At
+             * @description When that upload finished
+             */
+            uploaded_at: string | null;
+        };
+        /**
+         * DateRange
+         * @description First and last call start date (UTC) of the loaded data.
+         */
+        DateRange: {
+            /**
+             * Start
+             * Format: date
+             */
+            start: string;
+            /**
+             * End
+             * Format: date
+             */
+            end: string;
         };
         /**
          * DayCount
@@ -641,6 +758,58 @@ export interface components {
          * @enum {string}
          */
         FileType: "calls" | "campaigns" | "locations" | "conversations" | "agents";
+        /**
+         * Filters
+         * @description Optional filters; lists OR within a field, fields AND together (data-model.md Filters).
+         */
+        Filters: {
+            /**
+             * Date From
+             * @description Call start date (UTC), included
+             */
+            date_from?: string | null;
+            /**
+             * Date To
+             * @description Call start date (UTC), included
+             */
+            date_to?: string | null;
+            /**
+             * Campaigns
+             * @description Campaign IDs; "none" = calls with no campaign
+             */
+            campaigns?: string[];
+            /**
+             * Channels
+             * @description Channel keys
+             */
+            channels?: string[];
+            /**
+             * Locations
+             * @description Location IDs
+             */
+            locations?: string[];
+            /**
+             * Agent Types
+             * @description "human", "ai" or "unknown" (not in agents file)
+             */
+            agent_types?: string[];
+            /**
+             * Outcomes
+             * @description Outcome codes; "unknown" = no outcome yet
+             */
+            outcomes?: string[];
+            /**
+             * Answered
+             * @description Null means both
+             */
+            answered?: boolean | null;
+        };
+        /**
+         * GroupKey
+         * @description How answer rows are grouped (StructuredQuestion.group_by).
+         * @enum {string}
+         */
+        GroupKey: "none" | "campaign" | "channel" | "location" | "agent" | "agent_type" | "outcome" | "day" | "week";
         /** HTTPValidationError */
         HTTPValidationError: {
             /** Detail */
@@ -797,6 +966,28 @@ export interface components {
             timezone: string;
         };
         /**
+         * MetricKey
+         * @description Metrics a question can ask for (spec 4 FR-302; data-model.md MetricKey table).
+         * @enum {string}
+         */
+        MetricKey: "calls" | "answered" | "answer_rate" | "booking_rate" | "lead_rate" | "non_lead_share" | "revenue" | "revenue_per_call" | "average_booking_value" | "average_duration" | "spend" | "cost_per_call" | "cost_per_lead" | "cost_per_booking" | "return_on_spend" | "good_share" | "ok_share" | "poor_share" | "no_conversation_share";
+        /**
+         * MetricOption
+         * @description One allowed metric with how it is shown and what it is divided by.
+         */
+        MetricOption: {
+            /** Key */
+            key: string;
+            /** Label */
+            label: string;
+            /** Kind */
+            kind: string;
+            /** Denominator Label */
+            denominator_label?: string | null;
+            /** Description */
+            description: string;
+        };
+        /**
          * MetricsSummary
          * @description Core dashboard metrics for one version mode (spec FR-012 to FR-017a).
          */
@@ -854,6 +1045,16 @@ export interface components {
             note?: string | null;
             /** @description Spec 3 badge; optional */
             confidence?: components["schemas"]["Confidence"] | null;
+        };
+        /**
+         * Option
+         * @description One choice in a reading-panel dropdown.
+         */
+        Option: {
+            /** Key */
+            key: string;
+            /** Label */
+            label: string;
         };
         /**
          * Outcome
@@ -955,6 +1156,127 @@ export interface components {
             } | null;
         };
         /**
+         * QueryAnswer
+         * @description The computed answer to a structured question (data-model.md QueryAnswer).
+         */
+        QueryAnswer: {
+            question: components["schemas"]["StructuredQuestion"];
+            /**
+             * Reading
+             * @description The question in plain words
+             */
+            reading: string;
+            /** Metric Label */
+            metric_label: string;
+            /**
+             * Metric Kind
+             * @description count, percent, money, seconds or ratio
+             */
+            metric_kind: string;
+            /** Denominator Label */
+            denominator_label?: string | null;
+            /** Rows */
+            rows: components["schemas"]["AnswerRow"][];
+            /** Has Rows */
+            has_rows: boolean;
+            /** Empty Message */
+            empty_message?: string | null;
+            data_range?: components["schemas"]["DateRange"] | null;
+            /** @description Period used for spend metrics */
+            period?: components["schemas"]["Period"] | null;
+            /** Notes */
+            notes?: string[];
+        };
+        /**
+         * QueryOptions
+         * @description Everything the reading panel and the AI reader need (data-model.md QueryOptions).
+         */
+        QueryOptions: {
+            /** Metrics */
+            metrics: components["schemas"]["MetricOption"][];
+            /** Groupings */
+            groupings: components["schemas"]["Option"][];
+            /** Campaigns */
+            campaigns: components["schemas"]["Option"][];
+            /** Channels */
+            channels: components["schemas"]["Option"][];
+            /** Locations */
+            locations: components["schemas"]["Option"][];
+            /** Agents */
+            agents: components["schemas"]["Option"][];
+            /** Agent Types */
+            agent_types: components["schemas"]["Option"][];
+            /** Outcomes */
+            outcomes: components["schemas"]["Option"][];
+            data_range?: components["schemas"]["DateRange"] | null;
+            /** Examples */
+            examples: string[];
+        };
+        /**
+         * QuestionRequest
+         * @description A marketer's question plus the version mode the page shows.
+         */
+        QuestionRequest: {
+            /**
+             * Question
+             * @description 1 to 500 characters after trimming
+             */
+            question: string;
+            /**
+             * Version Mode
+             * @description The reading's default unless the question names a version mode
+             * @default latest
+             * @enum {string}
+             */
+            version_mode: "latest" | "all";
+        };
+        /**
+         * QuestionResult
+         * @description What the AI read from a question and, when answered, the computed answer.
+         */
+        QuestionResult: {
+            /**
+             * Status
+             * @enum {string}
+             */
+            status: "answered" | "unsupported" | "unknown_names" | "unreadable";
+            /**
+             * Structured
+             * @description The StructuredQuestion sent to Analytics; set when answered
+             */
+            structured?: {
+                [key: string]: unknown;
+            } | null;
+            /**
+             * Answer
+             * @description Analytics' QueryAnswer; set when answered
+             */
+            answer?: {
+                [key: string]: unknown;
+            } | null;
+            /**
+             * Notes
+             * @description How vague words were read
+             */
+            notes?: string[];
+            /** Unknown Names */
+            unknown_names?: components["schemas"]["UnknownName"][];
+            /** Message */
+            message?: string | null;
+            /** Examples */
+            examples?: string[];
+            /**
+             * Cached
+             * @default false
+             */
+            cached: boolean;
+            /**
+             * Cost Usd
+             * @default 0
+             */
+            cost_usd: number;
+        };
+        /**
          * RewriteItem
          * @description One sample call to rewrite (data-model.md RewriteRequest).
          */
@@ -1051,6 +1373,12 @@ export interface components {
          * @enum {string}
          */
         Severity: "skipped" | "warning";
+        /**
+         * SortOrder
+         * @description Row order for groupings other than day and week (StructuredQuestion.sort).
+         * @enum {string}
+         */
+        SortOrder: "highest" | "lowest";
         /**
          * SpendRow
          * @description One row of the campaign, channel or location table (spec 2 FR-105, FR-110, FR-111).
@@ -1178,6 +1506,45 @@ export interface components {
             step: string;
             with_step: components["schemas"]["Figure"];
             without_step: components["schemas"]["Figure"];
+        };
+        /**
+         * StructuredQuestion
+         * @description A question in allowed-list form (data-model.md StructuredQuestion).
+         */
+        StructuredQuestion: {
+            metric: components["schemas"]["MetricKey"];
+            /** @default none */
+            group_by: components["schemas"]["GroupKey"];
+            filters?: components["schemas"]["Filters"];
+            /** @default latest */
+            version_mode: components["schemas"]["VersionMode"];
+            /** @default highest */
+            sort: components["schemas"]["SortOrder"];
+            /**
+             * Limit
+             * @description Top N rows; null = all
+             */
+            limit?: number | null;
+            /**
+             * Notes
+             * @description How vague words were read (FR-308); echoed back
+             */
+            notes?: string[];
+        };
+        /**
+         * UnknownName
+         * @description A name from the question that isn't in the data, with up to 3 close names.
+         */
+        UnknownName: {
+            /**
+             * Field
+             * @description Filter field, e.g. "channels"
+             */
+            field: string;
+            /** Name */
+            name: string;
+            /** Suggestions */
+            suggestions?: string[];
         };
         /**
          * UploadIssue
@@ -1648,6 +2015,128 @@ export interface operations {
                 };
             };
             /** @description Ingestion service unreachable */
+            502: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
+    get_query_options_query_options_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["QueryOptions"];
+                };
+            };
+            /** @description Ingestion service unreachable */
+            502: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
+    post_query_query_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["StructuredQuestion"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["QueryAnswer"];
+                };
+            };
+            /** @description Invalid question or unknown filter key */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Ingestion service unreachable */
+            502: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
+    questions_ai_questions_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["QuestionRequest"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["QuestionResult"];
+                };
+            };
+            /** @description AI is off (no key) or the $250 cap */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Empty question or over 500 characters */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Analytics, Ingestion or Claude down */
             502: {
                 headers: {
                     [name: string]: unknown;

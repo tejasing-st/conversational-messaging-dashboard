@@ -215,6 +215,68 @@
           }
         }
       }
+    },
+    "/ai/questions": {
+      "post": {
+        "tags": [
+          "ai"
+        ],
+        "summary": "Questions",
+        "description": "Read a marketer's question and answer it through Analytics (spec 4 F10).",
+        "operationId": "questions_ai_questions_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/QuestionRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/QuestionResult"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "AI is off (no key) or the $250 cap",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Empty question or over 500 characters",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "502": {
+            "description": "Analytics, Ingestion or Claude down",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          }
+        }
+      }
     }
   },
   "components": {
@@ -251,6 +313,12 @@
             "type": "boolean",
             "title": "Limit Reached",
             "description": "Judge limit or project cap reached"
+          },
+          "cap_reached": {
+            "type": "boolean",
+            "title": "Cap Reached",
+            "description": "Logged spend plus outside spend has reached the $250 cap (spec 4). Spec 4 buttons use this, not limit_reached, which also covers the $15 judge limit",
+            "default": false
           },
           "message": {
             "anyOf": [
@@ -294,7 +362,7 @@
           "purpose": {
             "type": "string",
             "title": "Purpose",
-            "description": "\"judge\" or \"rewrite\""
+            "description": "\"judge\", \"rewrite\", \"question\", \"insights\" or \"call_summary\""
           },
           "input_tokens": {
             "type": "integer",
@@ -481,6 +549,120 @@
         "title": "Problem",
         "description": "Shared error shape for all services."
       },
+      "QuestionRequest": {
+        "properties": {
+          "question": {
+            "type": "string",
+            "title": "Question",
+            "description": "1 to 500 characters after trimming"
+          },
+          "version_mode": {
+            "type": "string",
+            "enum": [
+              "latest",
+              "all"
+            ],
+            "title": "Version Mode",
+            "description": "The reading's default unless the question names a version mode",
+            "default": "latest"
+          }
+        },
+        "type": "object",
+        "required": [
+          "question"
+        ],
+        "title": "QuestionRequest",
+        "description": "A marketer's question plus the version mode the page shows."
+      },
+      "QuestionResult": {
+        "properties": {
+          "status": {
+            "type": "string",
+            "enum": [
+              "answered",
+              "unsupported",
+              "unknown_names",
+              "unreadable"
+            ],
+            "title": "Status"
+          },
+          "structured": {
+            "anyOf": [
+              {
+                "additionalProperties": true,
+                "type": "object"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Structured",
+            "description": "The StructuredQuestion sent to Analytics; set when answered"
+          },
+          "answer": {
+            "anyOf": [
+              {
+                "additionalProperties": true,
+                "type": "object"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Answer",
+            "description": "Analytics' QueryAnswer; set when answered"
+          },
+          "notes": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Notes",
+            "description": "How vague words were read"
+          },
+          "unknown_names": {
+            "items": {
+              "$ref": "#/components/schemas/UnknownName"
+            },
+            "type": "array",
+            "title": "Unknown Names"
+          },
+          "message": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Message"
+          },
+          "examples": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Examples"
+          },
+          "cached": {
+            "type": "boolean",
+            "title": "Cached",
+            "default": false
+          },
+          "cost_usd": {
+            "type": "number",
+            "title": "Cost Usd",
+            "default": 0.0
+          }
+        },
+        "type": "object",
+        "required": [
+          "status"
+        ],
+        "title": "QuestionResult",
+        "description": "What the AI read from a question and, when answered, the computed answer."
+      },
       "RewriteItem": {
         "properties": {
           "call_id": {
@@ -613,6 +795,34 @@
         ],
         "title": "RewriteResult",
         "description": "Every item's result in request order, plus the cost of this request."
+      },
+      "UnknownName": {
+        "properties": {
+          "field": {
+            "type": "string",
+            "title": "Field",
+            "description": "Filter field, e.g. \"channels\""
+          },
+          "name": {
+            "type": "string",
+            "title": "Name"
+          },
+          "suggestions": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "maxItems": 3,
+            "title": "Suggestions"
+          }
+        },
+        "type": "object",
+        "required": [
+          "field",
+          "name"
+        ],
+        "title": "UnknownName",
+        "description": "A name from the question that isn't in the data, with up to 3 close names."
       },
       "ValidationError": {
         "properties": {

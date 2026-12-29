@@ -38,19 +38,71 @@
           "data"
         ],
         "summary": "List Call Versions",
-        "description": "Return every stored call version (read by Analytics).",
+        "description": "Return every stored call version, or one call's versions oldest first.",
         "operationId": "list_call_versions_call_versions_get",
+        "parameters": [
+          {
+            "name": "call_id",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "Only this call's versions (spec 4)",
+              "title": "Call Id"
+            },
+            "description": "Only this call's versions (spec 4)"
+          }
+        ],
         "responses": {
           "200": {
             "description": "Successful Response",
             "content": {
               "application/json": {
                 "schema": {
+                  "type": "array",
                   "items": {
                     "$ref": "#/components/schemas/CallVersion"
                   },
-                  "type": "array",
                   "title": "Response List Call Versions Call Versions Get"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/data-state": {
+      "get": {
+        "tags": [
+          "data"
+        ],
+        "summary": "Data State",
+        "description": "Return the latest finished upload; read by the AI service to key saved answers.",
+        "operationId": "data_state_data_state_get",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DataState"
                 }
               }
             }
@@ -129,6 +181,59 @@
                   },
                   "type": "array",
                   "title": "Response List Conversations Conversations Get"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/conversations/{call_id}": {
+      "get": {
+        "tags": [
+          "data"
+        ],
+        "summary": "Get Conversation",
+        "description": "Return one call's conversation (read by the AI service for call summaries; spec 4).",
+        "operationId": "get_conversation_conversations__call_id__get",
+        "parameters": [
+          {
+            "name": "call_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Call Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Conversation"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "The call has no conversation",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
                 }
               }
             }
@@ -462,6 +567,42 @@
         "title": "Conversation",
         "description": "One row of conversations.csv; identified by call_id (spec 3 data-model.md)."
       },
+      "DataState": {
+        "properties": {
+          "upload_id": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Upload Id",
+            "description": "Latest finished upload; null before any upload"
+          },
+          "uploaded_at": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date-time"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Uploaded At",
+            "description": "When that upload finished"
+          }
+        },
+        "type": "object",
+        "required": [
+          "upload_id",
+          "uploaded_at"
+        ],
+        "title": "DataState",
+        "description": "The latest finished upload; changes on every upload (spec 4 data-model.md DataState).\n\nThe AI service keys saved readings and takeaways by upload_id (spec 4 research R5)."
+      },
       "FileType": {
         "type": "string",
         "enum": [
@@ -473,6 +614,19 @@
         ],
         "title": "FileType",
         "description": "Kinds of CSV file that can be uploaded (Upload.file_type)."
+      },
+      "HTTPValidationError": {
+        "properties": {
+          "detail": {
+            "items": {
+              "$ref": "#/components/schemas/ValidationError"
+            },
+            "type": "array",
+            "title": "Detail"
+          }
+        },
+        "type": "object",
+        "title": "HTTPValidationError"
       },
       "Location": {
         "properties": {
@@ -658,6 +812,46 @@
         ],
         "title": "UploadSummary",
         "description": "Response for an upload: counts plus the first 100 issues (FR-005)."
+      },
+      "ValidationError": {
+        "properties": {
+          "loc": {
+            "items": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "integer"
+                }
+              ]
+            },
+            "type": "array",
+            "title": "Location"
+          },
+          "msg": {
+            "type": "string",
+            "title": "Message"
+          },
+          "type": {
+            "type": "string",
+            "title": "Error Type"
+          },
+          "input": {
+            "title": "Input"
+          },
+          "ctx": {
+            "type": "object",
+            "title": "Context"
+          }
+        },
+        "type": "object",
+        "required": [
+          "loc",
+          "msg",
+          "type"
+        ],
+        "title": "ValidationError"
       }
     }
   }

@@ -1,0 +1,469 @@
+/**
+ * Ask a question page (spec 4 F10, FR-301 to FR-309, FR-325).
+ *
+ * The marketer types a question; the AI service reads it into a structured question and
+ * Analytics computes the answer. The reading panel shows what was asked as dropdowns, and
+ * changing a dropdown asks Analytics directly through `/api/query`, with no AI call. Every
+ * number comes from the gateway; the page only formats it.
+ */
+import { useCallback, useEffect, useRef, useState } from "react";
+import { Bar, BarChart, CartesianGrid, Tooltip, XAxis, YAxis } from "recharts";
+
+import { ApiError, apiGet, apiPost, getAiStatus } from "../api/client";
+import type { components } from "../api/types";
+import AiLabel from "../components/AiLabel";
+import ConfidenceBadge, { CONFIDENCE_EXPLANATION } from "../components/ConfidenceBadge";
+import PageStates from "../components/PageStates";
+import VersionToggle, { type VersionMode } from "../components/VersionToggle";
+import { formatByKind, formatCount, formatMoney } from "../format";
+
+type QueryOptions = components["schemas"]["QueryOptions"];
+type QueryAnswer = components["schemas"]["QueryAnswer"];
+type QuestionResult = components["schemas"]["QuestionResult"];
+type StructuredQuestion = components["schemas"]["StructuredQuestion"];
+type Filters = components["schemas"]["Filters"];
+type Figure = components["schemas"]["Figure"];
+type AiStatus = components["schemas"]["AiStatus"];
+
+/** Longest question the AI service accepts (FR-301). */
+export const MAX_QUESTION = 500;
+/** Shown in place of the question box when no key is set. */
+export const QUESTIONS_OFF = "AI questions are off. Add a Claude key to turn them on.";
+/** Shown in place of the question box when the $250 cap is reached. */
+export const CAP_MESSAGE = "AI spend has reached the $250 cap. Nothing else will be sent.";
+
+const CHART_WIDTH = 720;
+const BAR_HEIGHT = 32;
+const BAR_COLOR = "#2563eb";
+
+/** Filter fields shown as single-choice dropdowns in the reading panel. */
+const FILTER_FIELDS: { field: keyof Filters & keyof QueryOptions; label: string }[] = [
+  { field: "campaigns", label: "Campaign" },
+  { field: "channels", label: "Channel" },
+  { field: "locations", label: "Location" },
+  { field: "agent_types", label: "Agent type" },
+  { field: "outcomes", label: "Outcome" },
+];
+
+/** The reading panel's state: a structured question, or no metric picked yet. */
+interface Panel {
+  metric: string;
+  group_by: string;
+  sort: string;
+  filters: Filters;
+}
+
+const EMPTY_PANEL: Panel = { metric: "", group_by: "none", sort: "highest", filters: {} };
+
+/**
+ * Turn the panel into the StructuredQuestion Analytics expects.
+ * @param panel - The reading panel state.
+ * @param mode - The page's version mode.
+ * @returns The structured question.
+ */
+function toStructured(panel: Panel, mode: VersionMode): StructuredQuestion {
+  return {
+    metric: panel.metric as StructuredQuestion["metric"],
+    group_by: panel.group_by as StructuredQuestion["group_by"],
+    sort: panel.sort as StructuredQuestion["sort"],
+    filters: panel.filters,
+    version_mode: mode,
+    limit: null,
+    notes: [],
+  };
+}
+
+/**
+ * Ask page: question box, reading panel, answer table and chart.
+ * @returns The page.
+ */
+export default function AskPage() {
+  const [options, setOptions] = useState<QueryOptions | null>(null);
+  const [status, setStatus] = useState<AiStatus | null>(null);
+  const [loadError, setLoadError] = useState<ApiError | null>(null);
+  const [mode, setMode] = useState<VersionMode>("latest");
+  const [question, setQuestion] = useState("");
+  const [panel, setPanel] = useState<Panel>(EMPTY_PANEL);
+  const [aiResult, setAiResult] = useState<QuestionResult | null>(null);
+  const [shown, setShown] = useState<QueryAnswer | null>(null);
+  const [fromAi, setFromAi] = useState(false);
+  const [busy, setBusy] = useState<"" | "reading" | "computing">("");
+  const [error, setError] = useState<ApiError | null>(null);
+  const retry = useRef<() => void>(() => {});
+
+  const load = useCallback(() => {
+    setLoadError(null);
+    setOptions(null);
+    Promise.all([apiGet<QueryOptions>("/api/query/options"), getAiStatus()])
+      .then(([opts, st]) => { setOptions(opts); setStatus(st); })
+      .catch((err: ApiError) => setLoadError(err));
+  }, []);
+
+  useEffect(load, [load]);
+
+  /** Ask Analytics for an answer to the panel's question, with no AI call. */
+  const runQuery = useCallback((next: Panel, nextMode: VersionMode) => {
+    if (!next.metric) return;
+    retry.current = () => runQuery(next, nextMode);
+    setBusy("computing");
+    setError(null);
+    setAiResult(null);
+    setFromAi(false);
+    apiPost<QueryAnswer>("/api/query", toStructured(next, nextMode))
+      .then((answer) => setShown(answer))
+      .catch((err: ApiError) => { setShown(null); setError(err); })
+      .finally(() => setBusy(""));
+  }, []);
+
+  /** Send the typed question to the AI service with the page's version mode. */
+  const askAi = useCallback((text: string, askMode: VersionMode) => {
+    retry.current = () => askAi(text, askMode);
+    setBusy("reading");
+    setError(null);
+    setShown(null);
+    setAiResult(null);
+    apiPost<QuestionResult>("/api/ai/questions", { question: text, version_mode: askMode })
+      .then((res) => {
+        setAiResult(res);
+        setFromAi(true);
+        const answer = res.answer as QueryAnswer | null | undefined;
+        if (res.status === "answered" && answer) {
+          setShown(answer);
+          const s = answer.question;
+          setPanel({ metric: s.metric, group_by: s.group_by, sort: s.sort, filters: s.filters ?? {} });
+        }
+      })
+      .catch((err: ApiError) => setError(err))
+      .finally(() => setBusy(""));
+  }, []);
+
+  /** Change one panel field and re-ask Analytics. */
+  const change = (patch: Partial<Panel>) => {
+    const next = { ...panel, ...patch };
+    setPanel(next);
+    runQuery(next, mode);
+  };
+
+  /** Change the version mode; re-ask Analytics when a question is showing. */
+  const changeMode = (next: VersionMode) => {
+    setMode(next);
+    if (panel.metric) runQuery(panel, next);
+  };
+
+  if (!options || !status) {
+    return (
+      <div>
+        <h2>Ask a question</h2>
+        <PageStates loading={!loadError} error={loadError} onRetry={load} />
+      </div>
+    );
+  }
+
+  const blocked = !status.ai_enabled ? QUESTIONS_OFF : status.cap_reached ? CAP_MESSAGE : null;
+  const text = question.trim();
+  return (
+    <div>
+      <h2>Ask a question</h2>
+      <VersionToggle value={mode} onChange={changeMode} />
+      <QuestionBox
+        value={question}
+        onChange={setQuestion}
+        onAsk={() => askAi(text, mode)}
+        disabled={blocked !== null}
+        canAsk={blocked === null && text.length > 0 && busy === ""}
+        examples={options.examples}
+      />
+      {blocked && <p role="status" style={{ background: "#fef3c7", padding: 8, borderRadius: 4 }}>{blocked}</p>}
+      <ReadingPanel options={options} panel={panel} onChange={change} />
+      {busy === "reading" && <p>Reading your question…</p>}
+      {busy === "computing" && <p>Working out the answer…</p>}
+      <PageStates loading={false} error={error} onRetry={() => retry.current()} />
+      {aiResult && aiResult.status !== "answered" && <AiOutcome result={aiResult} />}
+      {shown && <Answer answer={shown} aiNotes={fromAi ? aiResult?.notes ?? [] : []} fromAi={fromAi} />}
+    </div>
+  );
+}
+
+/** Props for the question box. */
+interface QuestionBoxProps {
+  value: string;
+  onChange: (value: string) => void;
+  onAsk: () => void;
+  disabled: boolean;
+  canAsk: boolean;
+  examples: string[];
+}
+
+/**
+ * Text box (1–500 characters) with a counter, the Ask button, and example questions.
+ * @param props - Value, handlers and state.
+ * @returns The form.
+ */
+function QuestionBox({ value, onChange, onAsk, disabled, canAsk, examples }: QuestionBoxProps) {
+  return (
+    <form
+      onSubmit={(event) => { event.preventDefault(); if (canAsk) onAsk(); }}
+      style={{ marginBottom: 16 }}
+    >
+      <label htmlFor="ask-question" style={{ display: "block", fontWeight: 600 }}>Your question</label>
+      <textarea
+        id="ask-question"
+        value={value}
+        maxLength={MAX_QUESTION}
+        rows={3}
+        disabled={disabled}
+        onChange={(event) => onChange(event.target.value)}
+        style={{ width: "100%", boxSizing: "border-box" }}
+      />
+      <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center" }}>
+        <span style={{ color: "#555", fontSize: 12 }}>{`${value.length} / ${MAX_QUESTION}`}</span>
+        <button type="submit" disabled={!canAsk}>Ask</button>
+      </div>
+      {examples.length > 0 && (
+        <p style={{ color: "#555", fontSize: 13 }}>For example: {examples.join(" · ")}</p>
+      )}
+    </form>
+  );
+}
+
+/** Props for the reading panel. */
+interface ReadingPanelProps {
+  options: QueryOptions;
+  panel: Panel;
+  onChange: (patch: Partial<Panel>) => void;
+}
+
+/**
+ * Dropdowns showing the question being answered. Changing one re-asks Analytics directly.
+ * @param props - Options, current panel and change handler.
+ * @returns The panel.
+ */
+function ReadingPanel({ options, panel, onChange }: ReadingPanelProps) {
+  const setFilter = (field: keyof Filters, value: string) =>
+    onChange({ filters: { ...panel.filters, [field]: value ? [value] : [] } });
+  const setDate = (field: "date_from" | "date_to", value: string) =>
+    onChange({ filters: { ...panel.filters, [field]: value || null } });
+  return (
+    <fieldset style={{ border: "1px solid #ddd", borderRadius: 8, padding: 12, marginBottom: 16 }}>
+      <legend>What's being answered</legend>
+      <div style={{ display: "flex", gap: 12, flexWrap: "wrap" }}>
+        <Select id="ask-metric" label="Metric" value={panel.metric}
+          onChange={(v) => onChange({ metric: v })}
+          choices={[{ key: "", label: "Pick a metric" }, ...options.metrics]} />
+        <Select id="ask-group" label="Group by" value={panel.group_by}
+          onChange={(v) => onChange({ group_by: v })} choices={options.groupings} />
+        <Select id="ask-sort" label="Sort" value={panel.sort} onChange={(v) => onChange({ sort: v })}
+          choices={[{ key: "highest", label: "Highest first" }, { key: "lowest", label: "Lowest first" }]} />
+        {FILTER_FIELDS.map(({ field, label }) => (
+          <Select key={field} id={`ask-${field}`} label={label}
+            value={(panel.filters[field] as string[] | undefined)?.[0] ?? ""}
+            onChange={(v) => setFilter(field, v)}
+            choices={[{ key: "", label: "Any" }, ...(options[field] as { key: string; label: string }[])]} />
+        ))}
+        <DateInput id="ask-from" label="From" value={panel.filters.date_from ?? ""}
+          onChange={(v) => setDate("date_from", v)} range={options.data_range} />
+        <DateInput id="ask-to" label="To" value={panel.filters.date_to ?? ""}
+          onChange={(v) => setDate("date_to", v)} range={options.data_range} />
+      </div>
+    </fieldset>
+  );
+}
+
+/** Props for a labelled select. */
+interface SelectProps {
+  id: string;
+  label: string;
+  value: string;
+  onChange: (value: string) => void;
+  choices: { key: string; label: string }[];
+}
+
+/**
+ * A labelled dropdown.
+ * @param props - Id, label, value, handler and choices.
+ * @returns The control.
+ */
+function Select({ id, label, value, onChange, choices }: SelectProps) {
+  return (
+    <span>
+      <label htmlFor={id} style={{ display: "block", fontSize: 13 }}>{label}</label>
+      <select id={id} value={value} onChange={(event) => onChange(event.target.value)}>
+        {choices.map((c) => <option key={c.key} value={c.key}>{c.label}</option>)}
+      </select>
+    </span>
+  );
+}
+
+/** Props for a labelled date input. */
+interface DateInputProps {
+  id: string;
+  label: string;
+  value: string;
+  onChange: (value: string) => void;
+  range?: components["schemas"]["DateRange"] | null;
+}
+
+/**
+ * A labelled date picker limited to the data's date range.
+ * @param props - Id, label, value, handler and range.
+ * @returns The control.
+ */
+function DateInput({ id, label, value, onChange, range }: DateInputProps) {
+  return (
+    <span>
+      <label htmlFor={id} style={{ display: "block", fontSize: 13 }}>{label}</label>
+      <input id={id} type="date" value={value} min={range?.start} max={range?.end}
+        onChange={(event) => onChange(event.target.value)} />
+    </span>
+  );
+}
+
+/**
+ * What the AI said when it didn't produce an answer: unsupported, unknown names or unreadable.
+ * @param props - The AI result.
+ * @returns The message block.
+ */
+function AiOutcome({ result }: { result: QuestionResult }) {
+  return (
+    <section aria-label="AI reading" style={{ background: "#f8fafc", padding: 12, borderRadius: 8, marginBottom: 16 }}>
+      <p style={{ marginTop: 0 }}>{result.message}<AiLabel /></p>
+      {result.status === "unsupported" && (result.examples ?? []).length > 0 && (
+        <>
+          <p style={{ marginBottom: 4 }}>Questions I can answer:</p>
+          <ul style={{ marginTop: 0 }}>{result.examples?.map((e) => <li key={e}>{e}</li>)}</ul>
+        </>
+      )}
+      {result.status === "unknown_names" && (
+        <ul>
+          {(result.unknown_names ?? []).map((u) => (
+            <li key={`${u.field}-${u.name}`}>
+              {`"${u.name}" isn't in the data. `}
+              {u.suggestions && u.suggestions.length > 0
+                ? `Did you mean: ${u.suggestions.join(", ")}?`
+                : "No close match."}
+            </li>
+          ))}
+        </ul>
+      )}
+    </section>
+  );
+}
+
+/** Props for the answer. */
+interface AnswerProps {
+  answer: QueryAnswer;
+  aiNotes: string[];
+  fromAi: boolean;
+}
+
+/**
+ * Reading sentence, notes, answer table and (when grouped) a bar chart.
+ * @param props - The answer and the AI's notes.
+ * @returns The answer section.
+ */
+function Answer({ answer, aiNotes, fromAi }: AnswerProps) {
+  const grouped = answer.question.group_by !== "none";
+  const notes = [...aiNotes, ...(answer.notes ?? [])];
+  return (
+    <section aria-label="Answer section">
+      <p style={{ fontWeight: 600 }}>
+        <span>{answer.reading}</span>
+        {fromAi && <AiLabel />}
+      </p>
+      {notes.length > 0 && (
+        <ul style={{ color: "#555", fontSize: 13 }}>{notes.map((n) => <li key={n}>{n}</li>)}</ul>
+      )}
+      {!answer.has_rows && <p>{answer.empty_message}</p>}
+      {answer.has_rows && (
+        <>
+          <AnswerTable answer={answer} />
+          <p style={{ color: "#555", fontSize: 13 }}>{CONFIDENCE_EXPLANATION}</p>
+          {grouped && <AnswerChart answer={answer} />}
+        </>
+      )}
+    </section>
+  );
+}
+
+/**
+ * Caption under a value: "20 of 40 answered calls" for rates, "$500.00 ÷ 12 leads" otherwise.
+ * @param value - The figure.
+ * @param kind - The metric kind.
+ * @returns The caption, or null when the figure has no parts.
+ */
+function caption(value: Figure, kind: string): string | null {
+  if (value.numerator === null || value.numerator === undefined
+    || value.denominator === null || value.denominator === undefined) return null;
+  const label = value.denominator_label ?? "";
+  if (kind === "percent") return `${formatCount(value.numerator)} of ${formatCount(value.denominator)} ${label}`.trim();
+  const top = kind === "seconds" ? formatByKind(value.numerator, "seconds") : formatMoney(value.numerator);
+  const bottom = label === "spend" ? formatMoney(value.denominator) : `${formatCount(value.denominator)} ${label}`;
+  return `${top} ÷ ${bottom}`.trim();
+}
+
+/**
+ * The answer rows: group, value, caption and confidence badge, or a dash with its note.
+ * @param props - The answer.
+ * @returns The table.
+ */
+function AnswerTable({ answer }: { answer: QueryAnswer }) {
+  const groupLabel = answer.question.group_by === "none" ? "" : "Group";
+  return (
+    <table aria-label="Answer" style={{ borderCollapse: "collapse", width: "100%", marginBottom: 8 }}>
+      <thead>
+        <tr>
+          <th style={cellStyle}>{groupLabel}</th>
+          <th style={cellStyle}>{answer.metric_label}</th>
+        </tr>
+      </thead>
+      <tbody>
+        {answer.rows.map((row) => {
+          const empty = row.value.value === null || row.value.value === undefined;
+          const text = caption(row.value, answer.metric_kind);
+          return (
+            <tr key={row.key}>
+              <td style={cellStyle}>{row.label}</td>
+              <td style={cellStyle}>
+                <span>{formatByKind(row.value.value, answer.metric_kind)}</span>
+                {!empty && <ConfidenceBadge confidence={row.value.confidence} />}
+                {empty && row.value.note && <div style={captionStyle}>{row.value.note}</div>}
+                {!empty && text && <div style={captionStyle}>{text}</div>}
+                {!empty && row.value.note && <div style={captionStyle}>{row.value.note}</div>}
+              </td>
+            </tr>
+          );
+        })}
+      </tbody>
+    </table>
+  );
+}
+
+/**
+ * Horizontal bar chart of the rows that have a value, in table order.
+ * @param props - The answer.
+ * @returns The chart.
+ */
+function AnswerChart({ answer }: { answer: QueryAnswer }) {
+  const bars = answer.rows
+    .filter((r) => r.value.value !== null && r.value.value !== undefined)
+    .map((r) => ({ label: r.label, value: r.value.value as number }));
+  if (bars.length === 0) return null;
+  return (
+    <BarChart width={CHART_WIDTH} height={80 + bars.length * BAR_HEIGHT} data={bars}
+      layout="vertical" margin={{ left: 160, right: 24 }}>
+      <CartesianGrid strokeDasharray="3 3" />
+      <XAxis type="number" tickFormatter={(v: number) => formatByKind(v, answer.metric_kind)} />
+      <YAxis type="category" dataKey="label" width={200} />
+      <Tooltip formatter={(v) => formatByKind(Number(v), answer.metric_kind)} />
+      <Bar dataKey="value" name={answer.metric_label} fill={BAR_COLOR} />
+    </BarChart>
+  );
+}
+
+const cellStyle = {
+  borderBottom: "1px solid #eee",
+  padding: "4px 8px",
+  textAlign: "left",
+  verticalAlign: "top",
+} as const;
+const captionStyle = { color: "#555", fontSize: 12 } as const;

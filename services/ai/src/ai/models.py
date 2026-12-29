@@ -1,6 +1,6 @@
 """Response models for the AI service (spec 3 data-model.md "Response shapes (AI service)")."""
 
-from typing import Any
+from typing import Any, Literal
 
 from pydantic import BaseModel, Field
 
@@ -87,3 +87,39 @@ class CostLogEntry(BaseModel):
     output_tokens: int
     cost_usd: float
     call_id: str | None = None
+
+
+# --- spec 4: questions (data-model.md QuestionRequest / QuestionResult) ---------------------
+
+
+class QuestionRequest(BaseModel):
+    """A marketer's question plus the version mode the page shows."""
+
+    question: str = Field(description="1 to 500 characters after trimming")
+    version_mode: Literal["latest", "all"] = Field(
+        "latest", description="The reading's default unless the question names a version mode")
+
+
+class UnknownName(BaseModel):
+    """A name from the question that isn't in the data, with up to 3 close names."""
+
+    field: str = Field(description='Filter field, e.g. "channels"')
+    name: str
+    suggestions: list[str] = Field(default_factory=list, max_length=3)
+
+
+class QuestionResult(BaseModel):
+    """What the AI read from a question and, when answered, the computed answer."""
+
+    status: Literal["answered", "unsupported", "unknown_names", "unreadable"]
+    structured: dict[str, Any] | None = Field(
+        None, description="The StructuredQuestion sent to Analytics; set when answered")
+    answer: dict[str, Any] | None = Field(
+        None, description="Analytics' QueryAnswer; set when answered")
+    notes: list[str] = Field(default_factory=list,
+                             description="How vague words were read")
+    unknown_names: list[UnknownName] = Field(default_factory=list)
+    message: str | None = None
+    examples: list[str] = Field(default_factory=list)
+    cached: bool = False
+    cost_usd: float = 0.0

@@ -18,6 +18,8 @@ router = APIRouter()
 READ_TIMEOUT_SECONDS = 10.0
 UPLOAD_TIMEOUT_SECONDS = 60.0
 JUDGE_TIMEOUT_SECONDS = 240.0
+# Spec 4 AI features (questions, takeaways, summaries) make one model call each.
+AI_FEATURE_TIMEOUT_SECONDS = 60.0
 UNAVAILABLE_MESSAGE = "The dashboard can't reach the data right now. Please try again in a minute."
 
 # Headers that describe the original connection and must not be copied across.
@@ -183,3 +185,36 @@ async def call_history(request: Request, call_id: str) -> Response:
     backends: Backends = request.app.state.backends
     target = f"{backends.analytics}/calls/{quote(call_id, safe='')}/history"
     return await forward(request, target, READ_TIMEOUT_SECONDS, "Analytics")
+
+
+@router.get("/api/query/options", tags=["query"])
+async def query_options(request: Request) -> Response:
+    """Forward a question-options request to Analytics (10-second timeout), unchanged (spec 4).
+
+    The documented contract for this route is copied from Analytics by `make openapi`.
+    """
+    backends: Backends = request.app.state.backends
+    return await forward(
+        request, f"{backends.analytics}/query/options", READ_TIMEOUT_SECONDS, "Analytics"
+    )
+
+
+@router.post("/api/query", tags=["query"])
+async def query(request: Request) -> Response:
+    """Forward a structured question to Analytics (10-second timeout), unchanged (spec 4).
+
+    The Ask page's dropdowns use this route directly, with no AI call. The documented contract
+    for this route is copied from Analytics by `make openapi`.
+    """
+    backends: Backends = request.app.state.backends
+    return await forward(request, f"{backends.analytics}/query", READ_TIMEOUT_SECONDS, "Analytics")
+
+
+@router.post("/api/ai/questions", tags=["ai"])
+async def ai_questions(request: Request) -> Response:
+    """Forward a marketer's question to the AI service (60-second timeout), unchanged (spec 4).
+
+    The documented contract for this route is copied from the AI service by `make openapi`.
+    """
+    backends: Backends = request.app.state.backends
+    return await forward(request, f"{backends.ai}/ai/questions", AI_FEATURE_TIMEOUT_SECONDS, "AI")

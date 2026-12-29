@@ -499,6 +499,152 @@
           }
         }
       }
+    },
+    "/api/query/options": {
+      "get": {
+        "tags": [
+          "query"
+        ],
+        "summary": "Get Query Options",
+        "description": "Return the allowed question list, known names and data range (spec 4 FR-302).",
+        "operationId": "get_query_options_query_options_get",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/QueryOptions"
+                }
+              }
+            }
+          },
+          "502": {
+            "description": "Ingestion service unreachable",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/query": {
+      "post": {
+        "tags": [
+          "query"
+        ],
+        "summary": "Post Query",
+        "description": "Answer a structured question from the loaded data (spec 4 FR-303 to FR-308).",
+        "operationId": "post_query_query_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/StructuredQuestion"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/QueryAnswer"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Invalid question or unknown filter key",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "502": {
+            "description": "Ingestion service unreachable",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/ai/questions": {
+      "post": {
+        "tags": [
+          "ai"
+        ],
+        "summary": "Questions",
+        "description": "Read a marketer's question and answer it through Analytics (spec 4 F10).",
+        "operationId": "questions_ai_questions_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/QuestionRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/QuestionResult"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "AI is off (no key) or the $250 cap",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Empty question or over 500 characters",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "502": {
+            "description": "Analytics, Ingestion or Claude down",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          }
+        }
+      }
     }
   },
   "components": {
@@ -784,6 +930,12 @@
             "title": "Limit Reached",
             "description": "Judge limit or project cap reached"
           },
+          "cap_reached": {
+            "type": "boolean",
+            "title": "Cap Reached",
+            "description": "Logged spend plus outside spend has reached the $250 cap (spec 4). Spec 4 buttons use this, not limit_reached, which also covers the $15 judge limit",
+            "default": false
+          },
           "message": {
             "anyOf": [
               {
@@ -808,6 +960,31 @@
         ],
         "title": "AiStatus",
         "description": "Whether AI is on and how much has been spent. Never includes the key."
+      },
+      "AnswerRow": {
+        "properties": {
+          "label": {
+            "type": "string",
+            "title": "Label",
+            "description": "Display name of the group"
+          },
+          "key": {
+            "type": "string",
+            "title": "Key",
+            "description": "Matching filter key, for drill-down"
+          },
+          "value": {
+            "$ref": "#/components/schemas/Figure"
+          }
+        },
+        "type": "object",
+        "required": [
+          "label",
+          "key",
+          "value"
+        ],
+        "title": "AnswerRow",
+        "description": "One row of an answer (data-model.md AnswerRow)."
       },
       "BandSummary": {
         "properties": {
@@ -1190,7 +1367,7 @@
           "purpose": {
             "type": "string",
             "title": "Purpose",
-            "description": "\"judge\" or \"rewrite\""
+            "description": "\"judge\", \"rewrite\", \"question\", \"insights\" or \"call_summary\""
           },
           "input_tokens": {
             "type": "integer",
@@ -1228,6 +1405,63 @@
         ],
         "title": "CostLogEntry",
         "description": "One logged AI call."
+      },
+      "DataState": {
+        "properties": {
+          "upload_id": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Upload Id",
+            "description": "Latest finished upload; null before any upload"
+          },
+          "uploaded_at": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date-time"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Uploaded At",
+            "description": "When that upload finished"
+          }
+        },
+        "type": "object",
+        "required": [
+          "upload_id",
+          "uploaded_at"
+        ],
+        "title": "DataState",
+        "description": "The latest finished upload; changes on every upload (spec 4 data-model.md DataState).\n\nThe AI service keys saved readings and takeaways by upload_id (spec 4 research R5)."
+      },
+      "DateRange": {
+        "properties": {
+          "start": {
+            "type": "string",
+            "format": "date",
+            "title": "Start"
+          },
+          "end": {
+            "type": "string",
+            "format": "date",
+            "title": "End"
+          }
+        },
+        "type": "object",
+        "required": [
+          "start",
+          "end"
+        ],
+        "title": "DateRange",
+        "description": "First and last call start date (UTC) of the loaded data."
       },
       "DayCount": {
         "properties": {
@@ -1371,6 +1605,107 @@
         ],
         "title": "FileType",
         "description": "Kinds of CSV file that can be uploaded (Upload.file_type)."
+      },
+      "Filters": {
+        "properties": {
+          "date_from": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Date From",
+            "description": "Call start date (UTC), included"
+          },
+          "date_to": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Date To",
+            "description": "Call start date (UTC), included"
+          },
+          "campaigns": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Campaigns",
+            "description": "Campaign IDs; \"none\" = calls with no campaign"
+          },
+          "channels": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Channels",
+            "description": "Channel keys"
+          },
+          "locations": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Locations",
+            "description": "Location IDs"
+          },
+          "agent_types": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Agent Types",
+            "description": "\"human\", \"ai\" or \"unknown\" (not in agents file)"
+          },
+          "outcomes": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Outcomes",
+            "description": "Outcome codes; \"unknown\" = no outcome yet"
+          },
+          "answered": {
+            "anyOf": [
+              {
+                "type": "boolean"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Answered",
+            "description": "Null means both"
+          }
+        },
+        "type": "object",
+        "title": "Filters",
+        "description": "Optional filters; lists OR within a field, fields AND together (data-model.md Filters)."
+      },
+      "GroupKey": {
+        "type": "string",
+        "enum": [
+          "none",
+          "campaign",
+          "channel",
+          "location",
+          "agent",
+          "agent_type",
+          "outcome",
+          "day",
+          "week"
+        ],
+        "title": "GroupKey",
+        "description": "How answer rows are grouped (StructuredQuestion.group_by)."
       },
       "HTTPValidationError": {
         "properties": {
@@ -1693,6 +2028,72 @@
         "title": "Location",
         "description": "One row of locations.csv; identified by location_id."
       },
+      "MetricKey": {
+        "type": "string",
+        "enum": [
+          "calls",
+          "answered",
+          "answer_rate",
+          "booking_rate",
+          "lead_rate",
+          "non_lead_share",
+          "revenue",
+          "revenue_per_call",
+          "average_booking_value",
+          "average_duration",
+          "spend",
+          "cost_per_call",
+          "cost_per_lead",
+          "cost_per_booking",
+          "return_on_spend",
+          "good_share",
+          "ok_share",
+          "poor_share",
+          "no_conversation_share"
+        ],
+        "title": "MetricKey",
+        "description": "Metrics a question can ask for (spec 4 FR-302; data-model.md MetricKey table)."
+      },
+      "MetricOption": {
+        "properties": {
+          "key": {
+            "type": "string",
+            "title": "Key"
+          },
+          "label": {
+            "type": "string",
+            "title": "Label"
+          },
+          "kind": {
+            "type": "string",
+            "title": "Kind"
+          },
+          "denominator_label": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Denominator Label"
+          },
+          "description": {
+            "type": "string",
+            "title": "Description"
+          }
+        },
+        "type": "object",
+        "required": [
+          "key",
+          "label",
+          "kind",
+          "description"
+        ],
+        "title": "MetricOption",
+        "description": "One allowed metric with how it is shown and what it is divided by."
+      },
       "MetricsSummary": {
         "properties": {
           "version_mode": {
@@ -1842,6 +2243,25 @@
         ],
         "title": "NullableNumberWithNote",
         "description": "A rate or average with the parts needed for its caption (spec FR-022)."
+      },
+      "Option": {
+        "properties": {
+          "key": {
+            "type": "string",
+            "title": "Key"
+          },
+          "label": {
+            "type": "string",
+            "title": "Label"
+          }
+        },
+        "type": "object",
+        "required": [
+          "key",
+          "label"
+        ],
+        "title": "Option",
+        "description": "One choice in a reading-panel dropdown."
       },
       "Outcome": {
         "type": "string",
@@ -2049,6 +2469,304 @@
         ],
         "title": "Problem",
         "description": "Shared error shape for all services."
+      },
+      "QueryAnswer": {
+        "properties": {
+          "question": {
+            "$ref": "#/components/schemas/StructuredQuestion"
+          },
+          "reading": {
+            "type": "string",
+            "title": "Reading",
+            "description": "The question in plain words"
+          },
+          "metric_label": {
+            "type": "string",
+            "title": "Metric Label"
+          },
+          "metric_kind": {
+            "type": "string",
+            "title": "Metric Kind",
+            "description": "count, percent, money, seconds or ratio"
+          },
+          "denominator_label": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Denominator Label"
+          },
+          "rows": {
+            "items": {
+              "$ref": "#/components/schemas/AnswerRow"
+            },
+            "type": "array",
+            "title": "Rows"
+          },
+          "has_rows": {
+            "type": "boolean",
+            "title": "Has Rows"
+          },
+          "empty_message": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Empty Message"
+          },
+          "data_range": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/DateRange"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "period": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/Period"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Period used for spend metrics"
+          },
+          "notes": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Notes"
+          }
+        },
+        "type": "object",
+        "required": [
+          "question",
+          "reading",
+          "metric_label",
+          "metric_kind",
+          "rows",
+          "has_rows"
+        ],
+        "title": "QueryAnswer",
+        "description": "The computed answer to a structured question (data-model.md QueryAnswer)."
+      },
+      "QueryOptions": {
+        "properties": {
+          "metrics": {
+            "items": {
+              "$ref": "#/components/schemas/MetricOption"
+            },
+            "type": "array",
+            "title": "Metrics"
+          },
+          "groupings": {
+            "items": {
+              "$ref": "#/components/schemas/Option"
+            },
+            "type": "array",
+            "title": "Groupings"
+          },
+          "campaigns": {
+            "items": {
+              "$ref": "#/components/schemas/Option"
+            },
+            "type": "array",
+            "title": "Campaigns"
+          },
+          "channels": {
+            "items": {
+              "$ref": "#/components/schemas/Option"
+            },
+            "type": "array",
+            "title": "Channels"
+          },
+          "locations": {
+            "items": {
+              "$ref": "#/components/schemas/Option"
+            },
+            "type": "array",
+            "title": "Locations"
+          },
+          "agents": {
+            "items": {
+              "$ref": "#/components/schemas/Option"
+            },
+            "type": "array",
+            "title": "Agents"
+          },
+          "agent_types": {
+            "items": {
+              "$ref": "#/components/schemas/Option"
+            },
+            "type": "array",
+            "title": "Agent Types"
+          },
+          "outcomes": {
+            "items": {
+              "$ref": "#/components/schemas/Option"
+            },
+            "type": "array",
+            "title": "Outcomes"
+          },
+          "data_range": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/DateRange"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "examples": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Examples"
+          }
+        },
+        "type": "object",
+        "required": [
+          "metrics",
+          "groupings",
+          "campaigns",
+          "channels",
+          "locations",
+          "agents",
+          "agent_types",
+          "outcomes",
+          "examples"
+        ],
+        "title": "QueryOptions",
+        "description": "Everything the reading panel and the AI reader need (data-model.md QueryOptions)."
+      },
+      "QuestionRequest": {
+        "properties": {
+          "question": {
+            "type": "string",
+            "title": "Question",
+            "description": "1 to 500 characters after trimming"
+          },
+          "version_mode": {
+            "type": "string",
+            "enum": [
+              "latest",
+              "all"
+            ],
+            "title": "Version Mode",
+            "description": "The reading's default unless the question names a version mode",
+            "default": "latest"
+          }
+        },
+        "type": "object",
+        "required": [
+          "question"
+        ],
+        "title": "QuestionRequest",
+        "description": "A marketer's question plus the version mode the page shows."
+      },
+      "QuestionResult": {
+        "properties": {
+          "status": {
+            "type": "string",
+            "enum": [
+              "answered",
+              "unsupported",
+              "unknown_names",
+              "unreadable"
+            ],
+            "title": "Status"
+          },
+          "structured": {
+            "anyOf": [
+              {
+                "additionalProperties": true,
+                "type": "object"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Structured",
+            "description": "The StructuredQuestion sent to Analytics; set when answered"
+          },
+          "answer": {
+            "anyOf": [
+              {
+                "additionalProperties": true,
+                "type": "object"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Answer",
+            "description": "Analytics' QueryAnswer; set when answered"
+          },
+          "notes": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Notes",
+            "description": "How vague words were read"
+          },
+          "unknown_names": {
+            "items": {
+              "$ref": "#/components/schemas/UnknownName"
+            },
+            "type": "array",
+            "title": "Unknown Names"
+          },
+          "message": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Message"
+          },
+          "examples": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Examples"
+          },
+          "cached": {
+            "type": "boolean",
+            "title": "Cached",
+            "default": false
+          },
+          "cost_usd": {
+            "type": "number",
+            "title": "Cost Usd",
+            "default": 0.0
+          }
+        },
+        "type": "object",
+        "required": [
+          "status"
+        ],
+        "title": "QuestionResult",
+        "description": "What the AI read from a question and, when answered, the computed answer."
       },
       "RewriteItem": {
         "properties": {
@@ -2262,6 +2980,15 @@
         ],
         "title": "Severity",
         "description": "Kind of upload issue (UploadIssue.severity)."
+      },
+      "SortOrder": {
+        "type": "string",
+        "enum": [
+          "highest",
+          "lowest"
+        ],
+        "title": "SortOrder",
+        "description": "Row order for groupings other than day and week (StructuredQuestion.sort)."
       },
       "SpendRow": {
         "properties": {
@@ -2581,6 +3308,85 @@
         ],
         "title": "StepRow",
         "description": "Booking rate with and without one step (FR-213)."
+      },
+      "StructuredQuestion": {
+        "properties": {
+          "metric": {
+            "$ref": "#/components/schemas/MetricKey"
+          },
+          "group_by": {
+            "$ref": "#/components/schemas/GroupKey",
+            "default": "none"
+          },
+          "filters": {
+            "$ref": "#/components/schemas/Filters"
+          },
+          "version_mode": {
+            "$ref": "#/components/schemas/VersionMode",
+            "default": "latest"
+          },
+          "sort": {
+            "$ref": "#/components/schemas/SortOrder",
+            "default": "highest"
+          },
+          "limit": {
+            "anyOf": [
+              {
+                "type": "integer",
+                "maximum": 50.0,
+                "minimum": 1.0
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Limit",
+            "description": "Top N rows; null = all"
+          },
+          "notes": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "maxItems": 5,
+            "title": "Notes",
+            "description": "How vague words were read (FR-308); echoed back"
+          }
+        },
+        "type": "object",
+        "required": [
+          "metric"
+        ],
+        "title": "StructuredQuestion",
+        "description": "A question in allowed-list form (data-model.md StructuredQuestion)."
+      },
+      "UnknownName": {
+        "properties": {
+          "field": {
+            "type": "string",
+            "title": "Field",
+            "description": "Filter field, e.g. \"channels\""
+          },
+          "name": {
+            "type": "string",
+            "title": "Name"
+          },
+          "suggestions": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "maxItems": 3,
+            "title": "Suggestions"
+          }
+        },
+        "type": "object",
+        "required": [
+          "field",
+          "name"
+        ],
+        "title": "UnknownName",
+        "description": "A name from the question that isn't in the data, with up to 3 close names."
       },
       "UploadIssue": {
         "properties": {

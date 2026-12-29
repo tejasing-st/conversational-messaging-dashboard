@@ -8,20 +8,31 @@ from fastapi import APIRouter, Request
 
 from ai.clients import ServiceUnavailable
 from ai.errors import ProblemError
+from ai.feature_call import FeatureError
 from ai.judge import AI_OFF_MESSAGE, CAP_MESSAGE, JUDGE_LIMIT_MESSAGE, AiOff, judge_summary, run_judge
-from ai.models import AiStatus, CostLogEntry, JudgeRunResult, JudgeSummary, Problem
+from ai.models import (
+    AiStatus,
+    CostLogEntry,
+    JudgeRunResult,
+    JudgeSummary,
+    Problem,
+    QuestionRequest,
+    QuestionResult,
+)
+from ai.questions import answer_question
 from ai.rewrite import RewriteRequest, RewriteResult, run_rewrites
 
 router = APIRouter()
 UNAVAILABLE = "The AI judge can't reach the {service} right now. Please try again in a minute."
+FEATURE_UNAVAILABLE = "Can't reach the {service} right now. Please try again in a minute."
 SERVICE_WORDS = {"Analytics": "analytics service", "Ingestion": "call data",
                  "Claude": "Claude AI model"}
 
 
-def _unavailable(error: ServiceUnavailable) -> ProblemError:
+def _unavailable(error: ServiceUnavailable, template: str = UNAVAILABLE) -> ProblemError:
     """Turn a backend failure into a 502 Problem naming the service."""
     words = SERVICE_WORDS.get(error.service, error.service)
-    return ProblemError(502, UNAVAILABLE.format(service=words), {"service": error.service})
+    return ProblemError(502, template.format(service=words), {"service": error.service})
 
 
 @router.get("/ai/status", response_model=AiStatus, tags=["ai"])
@@ -106,3 +117,26 @@ async def rewrites(body: RewriteRequest, request: Request) -> RewriteResult:
 def cost_log(request: Request) -> list[CostLogEntry]:
     """Every logged AI call, newest first."""
     return [CostLogEntry(**row.__dict__) for row in request.app.state.store.list_costs()]
+
+
+@router.post(
+    "/ai/questions",
+    response_model=QuestionResult,
+    responses={409: {"model": Problem, "description": "AI is off (no key) or the $250 cap"},
+               422: {"model": Problem, "description": "Empty question or over 500 characters"},
+               502: {"model": Problem, "description": "Analytics, Ingestion or Claude down"}},
+    tags=["ai"],
+)
+async def questions(body: QuestionRequest, request: Request) -> QuestionResult:
+    """Read a marketer's question and answer it through Analytics (spec 4 F10)."""
+    state = request.app.state
+    try:
+        return await answer_question(settings=state.settings, store=state.store,
+                                     budget=state.budget, model=state.model_client,
+                                     analytics=state.analytics, ingestion=state.ingestion,
+                                     request=body)
+    except FeatureError as error:
+        details = {"fields": ["question"]} if error.status == 422 else None
+        raise ProblemError(error.status, error.message, details) from error
+    except ServiceUnavailable as error:
+        raise _unavailable(error, FEATURE_UNAVAILABLE) from error

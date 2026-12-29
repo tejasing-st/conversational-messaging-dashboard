@@ -82,7 +82,7 @@ Each list field is an OR within itself. Filters combine with AND.
 | channels | list of text | Channel keys |
 | locations | list of text | Location IDs |
 | agent_types | list of text | `human`, `ai`, `unknown` |
-| outcomes | list of text | `booked`, `qualified_lead`, `not_qualified`, `unknown` (no outcome) |
+| outcomes | list of text | `booked`, `qualified_lead`, `not_qualified`, `missed`, `voicemail`, `unknown` (no outcome) |
 | answered | bool \| null | null means both |
 
 Unknown keys or IDs are rejected with 422 naming the field. The AI service resolves names to
