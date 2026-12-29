@@ -14,6 +14,9 @@ they are not git tags.
 
 ### Added
 
+- README: one screenshot per feature in Quick start (`docs/screenshots/`), taken on the sample
+  data with results showing. README wording updated for the takeaways panel on all five pages
+  and the Ask page's sample questions.
 - Ask a question: one-click sample-question buttons under the question box (the service's
   examples first, then a few more, up to 6) and a "Browse questions" dropdown with 42
   ready-made questions grouped by topic (calls and answering, bookings and leads, revenue,

@@ -10,8 +10,8 @@ call to see how it changed over time.
 AI is optional. Everything works without a key. With a Claude key in `.env`, the app can also:
 
 - read questions typed in plain English on the **Ask a question** page;
-- write 3 to 5 plain-English takeaways on the Dashboard and Spend pages, each checked against
-  the page's figures;
+- write 3 to 5 plain-English takeaways on the Dashboard, Spend, Agents, Paths and Scoring
+  pages, in a panel that opens on the right, each checked against the page's figures;
 - summarise a call in Call history (what happened, what went well, what could be better);
 - score a sample of calls with an AI judge on the Scoring page.
 
@@ -31,26 +31,52 @@ This installs every dependency, starts all services and the UI, and prints the a
 
 1. **Upload data:** upload `sample-data/locations.csv`, `campaigns.csv` and `calls.csv`, then
    `conversations.csv` and `agents.csv` for the Agents, Paths and Scoring pages. Choose *Merge*
-   or *Replace* for each.
+   or *Replace* for each. Each upload reports rows loaded, repeats ignored, rows skipped and
+   rows loaded with a warning.
+
+   ![Upload data: locations.csv merged, 8 rows loaded, none skipped](docs/screenshots/upload.jpg)
 2. **Dashboard:** the numbers for the latest version of each call (5,000 calls for the sample
-   data). Switch to *All versions* to count every update (5,411). With a key, *Get AI
-   takeaways* writes 3 to 5 next steps from the page's figures.
-3. **Ask a question:** type a question such as "Which channel had the highest booking rate?".
-   The AI reads it, the app computes the answer, and the page shows how it read the question
-   as dropdowns. Change any dropdown to re-ask without AI (the dropdowns work with no key).
+   data). Switch to *All versions* to count every update (5,411).
+
+   ![Dashboard: total calls, answer rate, revenue and calls by outcome for 5,000 calls](docs/screenshots/dashboard.jpg)
+
+   With a key, the *AI takeaways* button opens a panel on the right and writes 3 to 5 next
+   steps from the page's figures, each tagged with the figures it uses. The same button is on
+   the Spend, Agents, Paths and Scoring pages.
+
+   ![AI takeaways panel on the Dashboard with checked next steps](docs/screenshots/ai-takeaways.jpg)
+3. **Ask a question:** type a question such as "What was the cost per lead for each
+   campaign?", click one of the sample questions, or pick from *Browse questions* (42 ready-made
+   questions in 7 topics). The AI reads it, the app computes the answer, and the page shows how
+   it read the question as dropdowns. Change any dropdown to re-ask without AI (the dropdowns
+   work with no key).
+
+   ![Ask a question: cost per lead grouped by campaign, with the AI reading and the computed table](docs/screenshots/ask-a-question.jpg)
 4. **Spend:** estimated spend (daily budget × days in the data: $85,800.00 over 60 days for the
    sample) by campaign, channel and location, with cost per call, lead and booking, return on
    spend, and the share and dollars that went to "Not qualified" callers. Rows above the average
-   non-lead share are tagged. *Get AI takeaways* works here too.
+   non-lead share are tagged.
+
+   ![Spend: spend on non-leads by campaign over 60 days](docs/screenshots/spend.jpg)
 5. **Agents:** human agents compared with AI agents, then each agent's booking and lead rates.
+
+   ![Agents: human and AI agents compared on booking and lead rates](docs/screenshots/agents.jpg)
 6. **Paths:** the most common step sequences and how often each one ends in a booking, plus
    how each step changes the booking rate. Filter by all, human or AI agents.
+
+   ![Paths: most common conversation step sequences and their booking rates](docs/screenshots/paths.jpg)
 7. **Scoring:** every answered call banded Good, OK or Poor by plain rules. With a key, *Score
    a sample with AI* runs the AI judge on 100 calls (judge spend is capped at $15).
+
+   ![Scoring: Good, OK and Poor bands with AI judge agreement](docs/screenshots/scoring.jpg)
 8. **Call history:** type a call ID such as `c_000113` to see each version and what changed.
    With a key, *Summarise this call* gives a short AI summary for calls with a conversation.
+
+   ![Call history for c_000113: versions, what changed, and the AI summary](docs/screenshots/call-history-summary.jpg)
 9. **AI spend:** total AI spend against the $250 cap (including any spend outside the app),
    broken down by purpose and model, the 20 newest AI calls, and *Download report*.
+
+   ![AI spend: total against the $250 cap and spend by purpose](docs/screenshots/ai-spend.jpg)
 
 Every rate carries a High / Medium / Low confidence badge based on how many calls are behind it
 and how many have no outcome yet.
