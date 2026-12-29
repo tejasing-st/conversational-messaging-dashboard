@@ -181,15 +181,16 @@ generated types and the page shell that every story builds on.
 
 **Purpose**: Docs, contract sync, performance and end-to-end validation
 
-- [ ] T041 [P] Write a timing test asserting compute_spend_view over the sample data runs in under 0.5 s (headroom for the 2 s page target, SC-107) in services/analytics/tests/unit/test_spend_performance.py
-- [ ] T042 Re-run `make openapi` and `make typegen` and confirm services/*/openapi.json and frontend/src/api/types.ts have no uncommitted changes
-- [ ] T043 [P] Update services/analytics/README.md: GET /metrics/spend, link to specs/002-spend-nonlead-view/data-model.md for spend definitions
-- [ ] T044 [P] Update services/gateway/README.md route map with /api/metrics/spend
-- [ ] T045 [P] Update frontend/README.md pages list with the Spend page
-- [ ] T046 [P] Update root README.md (features list and quick tour) to mention the Spend page
-- [ ] T047 Audit all new and changed Python and TypeScript code for docstrings / TSDoc (Constitution IV) in services/analytics/src/analytics/spend.py, models.py, api.py, services/gateway/src/gateway/routes.py, frontend/src/pages/SpendPage.tsx, frontend/src/api/client.ts, frontend/src/format.ts
-- [ ] T048 Review every new label, note, caption and message for plain language and display names only (FR-121) in services/analytics/src/analytics/spend.py and frontend/src/pages/SpendPage.tsx
+- [X] T041 [P] Write a timing test asserting compute_spend_view over the sample data runs in under 0.5 s (headroom for the 2 s page target, SC-107) in services/analytics/tests/unit/test_spend_performance.py
+- [X] T042 Re-run `make openapi` and `make typegen` and confirm services/*/openapi.json and frontend/src/api/types.ts have no uncommitted changes
+- [X] T043 [P] Update services/analytics/README.md: GET /metrics/spend, link to specs/002-spend-nonlead-view/data-model.md for spend definitions
+- [X] T044 [P] Update services/gateway/README.md route map with /api/metrics/spend
+- [X] T045 [P] Update frontend/README.md pages list with the Spend page
+- [X] T046 [P] Update root README.md (features list and quick tour) to mention the Spend page
+- [X] T047 Audit all new and changed Python and TypeScript code for docstrings / TSDoc (Constitution IV) in services/analytics/src/analytics/spend.py, models.py, api.py, services/gateway/src/gateway/routes.py, frontend/src/pages/SpendPage.tsx, frontend/src/api/client.ts, frontend/src/format.ts
+- [X] T048 Review every new label, note, caption and message for plain language and display names only (FR-121) in services/analytics/src/analytics/spend.py and frontend/src/pages/SpendPage.tsx
 - [ ] T049 Run every scenario in specs/002-spend-nonlead-view/quickstart.md (scenario 14 needs a person: leave open and note it) and record results in specs/002-spend-nonlead-view/quickstart.md
+  - Note (2026-12-29): scenarios 1–12 pass (results table in quickstart.md); scenario 13 browser timing and scenario 14 need a person, so this task stays open.
 
 ---
 

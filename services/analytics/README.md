@@ -2,7 +2,7 @@
 
 ## Purpose
 
-Calculates dashboard metrics and call histories. It stores nothing: on every request it fetches
+Calculates dashboard metrics, the Spend page and call histories. It stores nothing: on every request it fetches
 the data it needs from the Ingestion service over REST (`/call-versions`, `/campaigns`,
 `/locations`) and computes the answer.
 
@@ -37,6 +37,7 @@ None. Analytics is stateless.
 |--------|-----------|----------------|
 | GET    | `/health` | Liveness check |
 | GET    | `/metrics/summary?version_mode=latest\|all` | Core dashboard metrics (`MetricsSummary`) |
+| GET    | `/metrics/spend?version_mode=latest\|all` | Spend and non-lead view (`SpendView`) |
 | GET    | `/calls/{call_id}/history` | Every version of one call (`CallHistory`); `404` if the ID is unknown |
 
 ### Metric definitions
@@ -73,6 +74,27 @@ so the UI can caption it (e.g. "4,000 of 5,000 calls"). When the denominator is 
 
 Campaign names are looked up on every request, so uploading campaigns later replaces
 "Unknown campaign" without re-uploading calls.
+
+### Spend view
+
+`GET /metrics/spend` returns everything the Spend page shows. Full definitions:
+[specs/002-spend-nonlead-view/data-model.md](../../specs/002-spend-nonlead-view/data-model.md).
+
+- **Period:** first to last call start date (UTC), both days counted.
+- **Spend:** each campaign's daily budget × days in the period. It is an estimate; no actual ad
+  spend is loaded.
+- **Tables:** campaigns, channels (calls by their own channel, spend from campaigns with that
+  channel) and locations (each paid campaign's spend split by its share of calls there).
+- **Columns:** each row has spend, calls, leads (booked + qualified lead), bookings, booked
+  revenue, cost per call / lead / booking, return on spend (booked revenue ÷ spend), non-lead
+  share (not qualified ÷ all calls) and spend on non-leads.
+- **Row kinds and notes:** every row has a `kind` that decides when a value is `null` and which
+  note goes with it ("No budget", "No campaign", "Campaign not in the campaigns file",
+  "No paid campaigns", "No calls yet", "Upload a campaigns file to see spend.").
+- **Tag:** `above_average_non_leads` marks rows whose non-lead share is above the all-calls share.
+- **Totals:** cover paid campaigns only.
+- **Chart:** `chart` holds one bar per campaign with spend.
+- **Precision:** values are full precision; the UI rounds when it shows them.
 
 ### Call history
 

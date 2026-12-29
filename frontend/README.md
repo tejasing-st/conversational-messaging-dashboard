@@ -33,10 +33,11 @@ Usually you start everything at once with `./run.sh` (or `make dev`) from the re
 | `src/App.tsx` | App shell and navigation |
 | `src/pages/UploadPage.tsx` | Upload calls, campaigns and locations files (Merge or Replace) |
 | `src/pages/DashboardPage.tsx` | Headline numbers, charts and denominator captions |
+| `src/pages/SpendPage.tsx` | Spend, cost per result and non-lead numbers by campaign, channel and location, with a chart |
 | `src/components/VersionToggle.tsx` | Latest version / all versions switch |
 | `src/pages/CallHistoryPage.tsx` | Every version of one call, with changed fields highlighted |
 | `src/api/client.ts` | Plain `fetch` client for the gateway and its error type |
-| `src/format.ts` | Display formats: $1,234.56, 80.0%, 5m 14s, dates in UTC |
+| `src/format.ts` | Display formats: $1,234.56, 80.0%, 5m 14s, dates in UTC, "$3.41 per $1", the spend period |
 | `tests/` | One Vitest file per page or component |
 
 ## API types

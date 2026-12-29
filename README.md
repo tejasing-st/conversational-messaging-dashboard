@@ -1,8 +1,9 @@
 # Inbound Call Performance Dashboard
 
 A local web app for marketers. Upload call, campaign and location CSV files, see how inbound
-calls perform (answer rate, outcomes, revenue, calls per day, calls per campaign), and open any
-call to see how it changed over time.
+calls perform (answer rate, outcomes, revenue, calls per day, calls per campaign), see what the
+marketing spend bought (cost per lead, return on spend, and how much spend drew callers who were
+not real prospects), and open any call to see how it changed over time.
 
 No AI and no API keys are needed.
 
@@ -21,7 +22,11 @@ This installs every dependency, starts all services and the UI, and prints the a
    Choose *Merge* or *Replace* for each.
 2. **Dashboard:** the numbers for the latest version of each call (5,000 calls for the sample
    data). Switch to *All versions* to count every update (5,411).
-3. **Call history:** type a call ID such as `c_000113` to see each version and what changed.
+3. **Spend:** estimated spend (daily budget × days in the data: $85,800.00 over 60 days for the
+   sample) by campaign, channel and location, with cost per call, lead and booking, return on
+   spend, and the share and dollars that went to "Not qualified" callers. Rows above the average
+   non-lead share are tagged.
+4. **Call history:** type a call ID such as `c_000113` to see each version and what changed.
 
 Press `Ctrl+C` in the terminal to stop everything, or run `./stop.sh` (or `make stop`) from any
 terminal. It stops this app's processes and frees ports 8000, 8001, 8002 and 5173. If another
@@ -71,7 +76,8 @@ Each part has its own README:
 | `frontend/` | React + TypeScript UI (Vite, Recharts) |
 | `sample-data/` | Sample calls (5,411 rows, 5,000 calls), campaigns (12) and locations (8) |
 | `scripts/export_openapi.py` | Exports each service's OpenAPI spec and builds the gateway's |
-| `specs/001-call-data-dashboard/` | Spec, plan, data model, contracts, tasks and quickstart |
+| `specs/001-call-data-dashboard/` | Spec 1: upload, cleaning, dashboard, call history |
+| `specs/002-spend-nonlead-view/` | Spec 2: Spend page (spend, cost per result, non-leads) |
 | `run.sh`, `Makefile` | Run and developer commands |
 
 ## Developer commands
@@ -110,7 +116,14 @@ To start again with no data, stop the app and delete `services/ingestion/data/in
 - **Uploads are all-or-nothing per file.** A file that is empty, not a CSV, or missing columns
   is rejected whole.
 - **Denominators.** Every rate, share and average on the dashboard shows what it was divided by.
+- **Spend is an estimate.** Daily budget × days from the first to the last call. Totals cover paid
+  campaigns only; location spend splits each campaign's budget by its share of calls.
+- **Non-leads are never dropped.** "Not qualified" calls stay in every count; their share is
+  divided by all calls.
 
 Full details: [spec](specs/001-call-data-dashboard/spec.md) ·
 [data model](specs/001-call-data-dashboard/data-model.md) ·
-[quickstart](specs/001-call-data-dashboard/quickstart.md).
+[quickstart](specs/001-call-data-dashboard/quickstart.md). Spend page:
+[spec](specs/002-spend-nonlead-view/spec.md) ·
+[data model](specs/002-spend-nonlead-view/data-model.md) ·
+[quickstart](specs/002-spend-nonlead-view/quickstart.md).
