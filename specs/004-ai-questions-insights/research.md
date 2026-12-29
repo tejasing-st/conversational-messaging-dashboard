@@ -6,8 +6,9 @@ CLARIFICATION.
 
 ## R1. How a question flows between services **(owner)**
 
-- **Decision**: The UI posts the question text to the AI service (`POST /ai/questions`) through
-  the gateway. The AI service:
+- **Decision**: The UI posts the question text and the page's version mode to the AI service
+  (`POST /ai/questions`) through the gateway. The version mode is the default reading unless the
+  question names one (owner, analysis U1). The AI service:
   1. fetches `GET /query/options` from Analytics;
   2. asks Claude for a structured question;
   3. checks every name against the known names;
@@ -157,12 +158,12 @@ call in the filter, unanswered and not qualified included (Principle VI).
   | seconds | the UI's m:ss form or whole seconds |
   | ratio (return on spend) | 2 decimals or 1 decimal |
 
-  Every number written in `statement` must also be one of its cited figures' display forms. A
-  takeaway with any failure is dropped. If fewer than 3 remain, the result is `unchecked`, shows
+  Every number written in `statement` must also be one of its cited figures' display forms
+  (now in FR-316, owner, analysis I3). A takeaway with any failure is dropped. If fewer than 3 remain, the result is `unchecked`, shows
   no takeaways and says the answer could not be checked.
-- **Cache (FR-317)**: keyed by page, version mode and data state. A repeat returns the saved set
-  with `cached: true` and `cost_usd: 0`. An `unchecked` result is also saved, so a repeat on
-  unchanged data does not pay again.
+- **Cache (FR-317)**: keyed by page, version mode and data state. Only `ok` results are saved.
+  A repeat returns the saved set with `cached: true` and `cost_usd: 0`. An `unchecked` result is
+  not saved, so the next press retries (owner, analysis A1).
 - **Rationale**: Fetching in the service means the UI cannot change what the AI sees. Checking
   the statement's numbers too means 100% of figures shown come from the page (SC-304).
 - **Alternatives**: The UI sends the figures it shows. Then the check would rely on figures the
@@ -187,6 +188,7 @@ call in the filter, unanswered and not qualified included (Principle VI).
 
 - **Page data**: `GET /ai/spend` returns the following, computed from `cost_log` plus
   `AI_SPEND_OFFSET_USD`:
+  - all five purposes, always listed, with zeros where unused (FR-311, analysis I2);
   - the total, the app-logged amount, the outside-spend line, the cap and the amount left;
   - a breakdown by purpose and by model (calls, input tokens, output tokens, cost);
   - the 20 most recent entries.
@@ -216,6 +218,9 @@ call in the filter, unanswered and not qualified included (Principle VI).
   Add a Claude key to turn them on." / "AI takeaways are off. …" / "AI summaries are off. …".
   The UI reads `/ai/status` (`ai_enabled`) to show the message in place of the button before
   any press. The spend route works with no key.
+- **Cap flag**: `AiStatus` gains `cap_reached` (true when logged spend + offset ≥ $250). Spec 4
+  buttons use it. They never use `limit_reached`, which is also true when spec 3's $15 judge
+  limit is hit (analysis I1).
 - **Cap reached**: 409 with "AI spend has reached the $250 cap. Nothing else will be sent."
   Saved results are still returned with no call.
 - **AI service down**: the gateway returns 502 naming "AI". The UI shows "can't reach" with "Try

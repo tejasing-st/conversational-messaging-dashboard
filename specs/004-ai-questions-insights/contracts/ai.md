@@ -6,12 +6,13 @@ call is logged in `cost_log` and guarded by the $250 cap (logged spend + `AI_SPE
 
 | Method | Path | Returns / behaviour |
 |--------|------|---------------------|
-| POST | `/ai/questions` | Body `QuestionRequest`; returns `QuestionResult`. Saved reading on the same question text and data state → no model call, `cached: true`, `cost_usd: 0`. 422 for empty text or text over 500 characters ("Questions can be up to 500 characters.") |
-| POST | `/ai/takeaways` | Body `TakeawaysRequest`; returns `TakeawaysResult`. Fetches the page's figures from Analytics itself; saved per page, version mode and data state |
+| POST | `/ai/questions` | Body `QuestionRequest` (question plus the page's version mode); returns `QuestionResult`. Saved reading on the same question text, version mode and data state → no model call, `cached: true`, `cost_usd: 0`. 422 for empty text or text over 500 characters ("Questions can be up to 500 characters.") |
+| POST | `/ai/takeaways` | Body `TakeawaysRequest`; returns `TakeawaysResult`. Fetches the page's figures from Analytics itself; `ok` results saved per page, version mode and data state; `unchecked` not saved, so a repeat retries |
 | POST | `/ai/call-summaries` | Body `CallSummaryRequest`; returns `CallSummary`. Saved per call version. 404 "No conversation data for this call." when the call has no conversation; 404 "No call with this ID." when unknown |
 | GET | `/ai/spend` | `SpendReport`. No model call; works with no key |
 | GET | `/ai/spend/report.md` | The same report as `text/markdown`, with `Content-Disposition: attachment; filename="ai-spend.md"` |
-| GET | `/ai/status`, `/ai/judge-summary`, `/ai/cost-log`; POST `/ai/judge-runs`, `/ai/rewrites` | Unchanged from spec 3 (`cost-log` entries may carry the new purposes) |
+| GET | `/ai/status` | Spec 3 `AiStatus` plus `cap_reached` (logged + offset ≥ $250). Spec 4 screens use `cap_reached`, not `limit_reached` |
+| GET | `/ai/judge-summary`, `/ai/cost-log`; POST `/ai/judge-runs`, `/ai/rewrites` | Unchanged from spec 3 (`cost-log` entries may carry the new purposes) |
 
 Error mapping for the three POST routes. A saved result is checked first and returned without
 any of these:

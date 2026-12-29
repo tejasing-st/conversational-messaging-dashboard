@@ -38,6 +38,16 @@ features in the product. Owner decisions (2026-12-29):
 - Q: How is the AI spend export run and where does it go? → A: Both a one-line command that
   writes `docs/ai-spend.md` and a "Download report" button on the AI spend page giving the same
   document.
+- Q: Must numbers written in a takeaway's sentence also match the page? → A: Yes. Every
+  number in the statement must be one of its cited figures' shown forms (analysis I3).
+- Q: When takeaways fail the check, can the marketer retry on unchanged data? → A: Yes. Only
+  checked takeaways are saved; a failed result is not saved, so the next press retries
+  (analysis A1).
+- Q: Does a question use the Ask page's version mode? → A: Yes. The page's version mode is
+  sent with the question and is the default reading unless the question says otherwise
+  (analysis U1).
+- Q: Does the AI spend breakdown list unused purposes? → A: Yes. All five purposes are always
+  listed, with zeros where unused (analysis I2).
 
 ## User Scenarios & Testing *(mandatory)*
 
@@ -199,7 +209,8 @@ the saved summary at no cost.
 - **AI service down or Claude unreachable**: a plain "can't reach" message with "Try again".
   The rest of the page works.
 - **Version mode**: questions, takeaways and figures respect the page's version mode (latest by
-  default). The reading panel shows which mode is used.
+  default). A question that names a mode ("every version") overrides it. The reading panel
+  shows which mode is used.
 - **Non-leads**: questions about rates keep "Not qualified" calls in denominators, as everywhere
   else.
 - **Personal data**: no call transcript leaves the app except in a call summary request.
@@ -239,8 +250,8 @@ the saved summary at no cost.
   closest known names offered. It MUST NOT be silently dropped or guessed.
 - **FR-308**: When the AI reads a vague word (such as "best" or "worst"), the reading MUST say
   how it read it.
-- **FR-309**: The same question text with the same loaded data MUST reuse the saved reading at
-  no cost.
+- **FR-309**: The same question text with the same version mode and loaded data MUST reuse the
+  saved reading at no cost.
 
 **AI spend report (F11)**
 
@@ -251,6 +262,7 @@ the saved summary at no cost.
   - a breakdown by purpose and by model, each with calls, input tokens, output tokens and cost;
   - the 20 most recent AI calls.
 - **FR-311**: The purposes MUST include judge, rewrite, question, insights and call summary.
+  All five MUST always be listed in the breakdown, with zeros where unused.
 - **FR-312**: A one-line command MUST write the same breakdown, dated, to `docs/ai-spend.md` for
   the decision summary. The AI spend page MUST offer a "Download report" button that gives the
   same document. Figures in both MUST match the page to the cent.
@@ -265,11 +277,13 @@ the saved summary at no cost.
 - **FR-316**: The app MUST check every cited figure against the figures it sent. A cited figure
   matches when it equals that figure's displayed value at the page's rounding: a percentage at
   1 decimal place or as a whole number (41.2% or 41%), money to the cent or the whole dollar
-  ($1,234.56 or $1,235), and counts exactly. A takeaway with any figure that doesn't match is
-  dropped. If fewer than 3 remain, no takeaways are shown and the
-  app says the answer could not be checked.
-- **FR-317**: Takeaways MUST be saved per page, version mode and data state. A repeat request on
-  unchanged data MUST return the saved takeaways with no AI call.
+  ($1,234.56 or $1,235), and counts exactly. Every number written in a takeaway's statement
+  MUST also equal one of its cited figures' shown values. A takeaway with any figure or number
+  that doesn't match is dropped. If fewer than 3 remain, no takeaways are shown and the app
+  says the answer could not be checked.
+- **FR-317**: Checked takeaways MUST be saved per page, version mode and data state. A repeat
+  request on unchanged data MUST return the saved takeaways with no AI call. A result that
+  failed the check MUST NOT be saved, so pressing the button again retries.
 
 **Call summaries (F12)**
 

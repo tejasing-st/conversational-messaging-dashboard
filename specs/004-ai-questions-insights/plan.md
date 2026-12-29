@@ -119,12 +119,12 @@ services/
 │   ├── src/ai/takeaways.py           + figure flattening, prompt, citation check, cache
 │   ├── src/ai/summaries.py           + call input, prompt, cache
 │   ├── src/ai/spend_report.py        + totals by purpose/model, markdown render
-│   ├── src/ai/models.py              ~ new request/response models; purposes
+│   ├── src/ai/models.py              ~ new request/response models; purposes; AiStatus.cap_reached
 │   ├── src/ai/api.py                 ~ 5 routes
 │   ├── tests/                        + incl. question_set.json (20-question reading set)
 │   └── README.md, openapi.json       ~
 └── gateway/
-    ├── src/gateway/routes.py         ~ 7 routes
+    ├── src/gateway/routes.py         ~ 7 routes; keep Content-Disposition
     ├── tests/                        ~
     └── README.md, openapi.json       ~
 

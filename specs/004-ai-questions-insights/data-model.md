@@ -19,11 +19,12 @@ Every finished upload changes it, whether Merge or Replace and even with 0 new r
 Unchanged columns. `purpose` is one of `judge`, `rewrite`, `question`, `insights` or
 `call_summary` (FR-311). Rows are never deleted.
 
-### AI service: SavedReading (table `saved_readings`, key `question_key` + `data_state`)
+### AI service: SavedReading (table `saved_readings`, key `question_key` + `version_mode` + `data_state`)
 
 | Field | Type | Rule |
 |-------|------|------|
 | question_key | text | Question lower-cased, whitespace collapsed, trimmed |
+| version_mode | text | `latest` or `all`: the page's version mode sent with the question |
 | data_state | int | DataState.upload_id at reading time; 0 when null |
 | result | JSON | The `QuestionResult` minus `answer`, `cached` and `cost_usd` (status, structured question, reading, notes, unknown names, message) |
 | created_at | datetime | |
@@ -39,10 +40,11 @@ retrying can succeed.
 | page | text | `dashboard` or `spend` |
 | version_mode | text | `latest` or `all` |
 | data_state | int | As above |
-| result | JSON | The `TakeawaysResult` minus `cached` and `cost_usd` |
+| result | JSON | The `TakeawaysResult` minus `cached` and `cost_usd`; `status` is always `ok` |
 | created_at | datetime | |
 
-Both `ok` and `unchecked` results are saved (R9).
+Only `ok` results are saved. An `unchecked` result is returned but not saved, so the next press
+retries (R9).
 
 ### AI service: SavedSummary (table `call_summaries`, key `call_id` + `updated_at`)
 
@@ -145,7 +147,9 @@ keys before calling.
 
 ### QuestionRequest / QuestionResult (`POST /ai/questions`)
 
-Request: `question` (text, 1 to 500 characters after trimming).
+Request: `question` (text, 1 to 500 characters after trimming) and `version_mode` (`latest` \|
+`all`, default `latest`). The version mode is the reading's default unless the question names
+one.
 
 | Field | Type | Rule |
 |-------|------|------|
@@ -189,7 +193,7 @@ Request: `call_id`. Response: `call_id`, `updated_at`, `summary`, `went_well` (l
 | total_usd | float | logged + outside |
 | cap_usd | float | 250 |
 | left_usd | float | max(0, cap − total) |
-| by_purpose | list of BreakdownRow | Every purpose with at least one call, cost descending |
+| by_purpose | list of BreakdownRow | Always all five purposes, in the order judge, rewrite, question, insights, call summary; zeros where unused |
 | by_model | list of BreakdownRow | Cost descending |
 | recent | list of CostLogEntry | 20 newest |
 
@@ -199,21 +203,26 @@ BreakdownRow: `key`, `label`, `calls`, `input_tokens`, `output_tokens`, `cost_us
 the totals table (logged, outside, total, cap, left), the by-purpose table and the by-model
 table. Every figure is formatted to the cent.
 
-### AiStatus (from spec 3)
+### AiStatus (from spec 3, one field added)
 
-Unchanged. The UI uses `ai_enabled` and `limit_reached` to show the off and cap messages before
-any press.
+| Field | Type | Rule |
+|-------|------|------|
+| cap_reached | bool | True when logged spend + `AI_SPEND_OFFSET_USD` ≥ the $250 cap. Additive |
+
+The spec 4 screens use `ai_enabled` and `cap_reached` to show the off and cap messages before
+any press. They never use `limit_reached`, which also covers spec 3's $15 judge limit.
 
 ## Changed shapes
 
 - **Analytics `CallHistory`**: gains `has_conversation: bool` (additive).
 - **AI `CostLogEntry.purpose`**: the description lists all five purposes.
+- **AI `AiStatus`**: gains `cap_reached: bool` (additive).
 
 ## States
 
 - **Question**: `answered`, `unsupported`, `unknown_names` or `unreadable`. Only `answered`
   carries numbers. `unreadable` is not saved.
-- **Takeaways**: `ok` or `unchecked`. Both are saved per page, version mode and data state.
+- **Takeaways**: `ok` or `unchecked`. Only `ok` is saved per page, version mode and data state.
 - **Any AI request**:
   1. Look in the cache. On a hit, return the saved result with no call and no reservation.
   2. On a miss: key off → 409 "off". Cap reached → 409 "cap".
