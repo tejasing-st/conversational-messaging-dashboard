@@ -129,25 +129,25 @@ generated types and the page shell that every story builds on.
 
 ### Tests for User Story 3 ⚠️
 
-- [ ] T029 [P] [US3] Write failing unit tests for channel rows in services/analytics/tests/unit/test_spend_channels.py:
+- [X] T029 [P] [US3] Write failing unit tests for channel rows in services/analytics/tests/unit/test_spend_channels.py:
   - Grouping per data-model.md "Tables" Channel rows: calls by each call's own channel, including no-campaign and unknown-campaign calls.
   - Spend: sum of campaigns whose channel matches; a call whose channel differs from its campaign's.
   - Labels: channel display names (spec 1 FR-020a).
   - Same columns, "—" rules and tag as campaign rows (FR-117).
   - $0 channel (e.g. Organic) is `no_paid_campaigns` with note "No paid campaigns"; with no campaigns loaded every row is `no_campaigns_loaded` with note "Upload a campaigns file to see spend." (data-model.md "Row kinds", FR-117).
-- [ ] T030 [P] [US3] Write failing unit tests for location rows in services/analytics/tests/unit/test_spend_locations.py:
+- [X] T030 [P] [US3] Write failing unit tests for location rows in services/analytics/tests/unit/test_spend_locations.py:
   - Spend split per data-model.md "Tables" Location rows: 40%/60% of $9,000 gives $3,600/$5,400; no-campaign and $0 calls add calls but no spend.
   - Special rows: "Unknown location"; "Not linked to a location" for paid_no_calls campaigns.
   - Invariants per data-model.md "Invariants": calls sum to total calls; spend sums to total spend within $0.01 (SC-103).
   - A location whose calls all have no campaign is `no_paid_campaigns` ("No paid campaigns"); with no campaigns loaded every row is `no_campaigns_loaded` (data-model.md "Row kinds", FR-117).
-- [ ] T031 [P] [US3] Extend services/analytics/tests/spend_reference.py and test_sample_data_spend.py with channel and location rows (Paid search $58,800.00; location spend sums to $85,800.00), failing first
-- [ ] T032 [P] [US3] Extend frontend/tests/SpendPage.test.tsx with failing tests: channel table and location table below the campaign table, same columns, the location caption text from the response
+- [X] T031 [P] [US3] Extend services/analytics/tests/spend_reference.py and test_sample_data_spend.py with channel and location rows (Paid search $58,800.00; location spend sums to $85,800.00), failing first
+- [X] T032 [P] [US3] Extend frontend/tests/SpendPage.test.tsx with failing tests: channel table and location table below the campaign table, same columns, the location caption text from the response
 
 ### Implementation for User Story 3
 
-- [ ] T033 [US3] Implement channel rows in services/analytics/src/analytics/spend.py; make T029 pass
-- [ ] T034 [US3] Implement location rows with the spend split in services/analytics/src/analytics/spend.py; make T030 and T031 pass
-- [ ] T035 [US3] Render the channel and location tables and the location caption in frontend/src/pages/SpendPage.tsx, reusing the campaign table component; make T032 pass
+- [X] T033 [US3] Implement channel rows in services/analytics/src/analytics/spend.py; make T029 pass
+- [X] T034 [US3] Implement location rows with the spend split in services/analytics/src/analytics/spend.py; make T030 and T031 pass
+- [X] T035 [US3] Render the channel and location tables and the location caption in frontend/src/pages/SpendPage.tsx, reusing the campaign table component; make T032 pass
 
 **Checkpoint**: All three tables match the reference (quickstart #8, #9).
 

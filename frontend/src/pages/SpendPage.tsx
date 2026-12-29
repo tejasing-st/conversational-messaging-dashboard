@@ -96,6 +96,9 @@ function SpendBody({ view }: { view: SpendView }) {
       {view.chart.length > 0 && <SpendChart bars={view.chart} />}
       <SpendTable title="Spend by campaign" nameHeader="Campaign" rows={view.campaigns}
         totals={view.totals ?? undefined} />
+      <SpendTable title="Spend by channel" nameHeader="Channel" rows={view.channels} />
+      <SpendTable title="Spend by location" nameHeader="Location" rows={view.locations}
+        caption={view.location_caption} />
     </>
   );
 }

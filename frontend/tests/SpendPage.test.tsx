@@ -416,3 +416,44 @@ describe("Spend page: non-leads, tag and chart (US2)", () => {
     );
   });
 });
+
+describe("Spend page: channel and location tables (US3)", () => {
+  it("shows channel and location tables after the campaign table, same columns", async () => {
+    vi.stubGlobal("fetch", vi.fn().mockResolvedValue(json(200, spendView())));
+    render(<SpendPage />);
+    const regions = (await screen.findAllByRole("region")).map((r) => r.getAttribute("aria-labelledby"));
+    const titles = regions.map((id) => document.getElementById(id ?? "")?.textContent);
+    expect(titles.slice(-3)).toEqual(["Spend by campaign", "Spend by channel", "Spend by location"]);
+    const channel = within(screen.getByRole("region", { name: "Spend by channel" })).getByRole("table");
+    const location = within(screen.getByRole("region", { name: "Spend by location" })).getByRole("table");
+    const headers = (t: HTMLElement) => within(t).getAllByRole("columnheader").map((h) => h.textContent);
+    expect(headers(channel)[0]).toBe("Channel");
+    expect(headers(location)[0]).toBe("Location");
+    expect(headers(channel).slice(1)).toEqual(headers(location).slice(1));
+    expect(headers(channel)).toHaveLength(12);
+  });
+
+  it("shows channel and location rows with their notes", async () => {
+    vi.stubGlobal("fetch", vi.fn().mockResolvedValue(json(200, spendView())));
+    render(<SpendPage />);
+    const channel = within(await screen.findByRole("region", { name: "Spend by channel" })).getByRole("table");
+    expect(cell(channel, "Organic", "Cost per call")).toHaveTextContent("—No paid campaigns");
+    const location = within(screen.getByRole("region", { name: "Spend by location" })).getByRole("table");
+    expect(cell(location, "Austin", "Spend")).toHaveTextContent("$5,400.00");
+    expect(cell(location, "Unknown location", "Spend on non-leads")).toHaveTextContent("—No paid campaigns");
+  });
+
+  it("shows the location caption from the response (FR-116)", async () => {
+    vi.stubGlobal("fetch", vi.fn().mockResolvedValue(json(200, spendView())));
+    render(<SpendPage />);
+    const location = await screen.findByRole("region", { name: "Spend by location" });
+    expect(within(location).getByText(LOCATION_CAPTION)).toBeInTheDocument();
+  });
+
+  it("has no totals line in channel and location tables", async () => {
+    vi.stubGlobal("fetch", vi.fn().mockResolvedValue(json(200, spendView())));
+    render(<SpendPage />);
+    const channel = within(await screen.findByRole("region", { name: "Spend by channel" })).getByRole("table");
+    expect(within(channel).queryByText("Total")).not.toBeInTheDocument();
+  });
+});

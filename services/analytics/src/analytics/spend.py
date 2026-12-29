@@ -7,10 +7,12 @@ Spend is an estimate: each campaign's daily budget times the days in the period.
 keep full precision; the UI rounds only when showing them (FR-120a).
 """
 
+from collections import Counter, defaultdict
 from dataclasses import dataclass
 from datetime import date
 from typing import Any, Iterable, Protocol, TypeVar
 
+from analytics.history import CHANNEL_LABELS, UNKNOWN_LOCATION
 from analytics.metrics import NO_CAMPAIGN, UNKNOWN_CAMPAIGN, _when, latest_versions
 from analytics.models import (
     ChartBar,
@@ -23,6 +25,7 @@ from analytics.models import (
     VersionMode,
 )
 
+NOT_LINKED_LOCATION = "Not linked to a location"
 TOTALS_CAPTION = "Totals include paid campaigns only."
 NO_CALLS_NOTE = "No calls yet"
 NO_LEADS_NOTE = "No leads yet"
@@ -369,6 +372,111 @@ def _totals(campaign_rows: list[SpendRow], campaigns_loaded: bool,
     )
 
 
+def _area_kind(spend: float, campaigns_loaded: bool) -> RowKind:
+    """Row kind of a channel or location row (data-model.md "Row kinds"; FR-117).
+
+    Args:
+        spend: The row's spend.
+        campaigns_loaded: False when no campaigns file has been loaded.
+
+    Returns:
+        no_campaigns_loaded, paid (spend above zero) or no_paid_campaigns.
+    """
+    if not campaigns_loaded:
+        return RowKind.no_campaigns_loaded
+    return RowKind.paid if spend > 0 else RowKind.no_paid_campaigns
+
+
+def _channel_rows(rows: list[Call], campaigns: list[dict[str, Any]], days: int,
+                  all_share: float) -> list[SpendRow]:
+    """Build the channel table (data-model.md "Tables" Channel rows; FR-114, FR-117).
+
+    Calls count under their own marketing channel; a channel's spend is the spend of the
+    loaded campaigns with that channel.
+
+    Args:
+        rows: The call set.
+        campaigns: Loaded campaigns.
+        days: Days in the period.
+        all_share: Non-lead share across all calls, for the tag.
+
+    Returns:
+        Channel rows in display order (FR-118).
+    """
+    calls_by_channel: dict[str, list[Call]] = defaultdict(list)
+    for call in rows:
+        calls_by_channel[call["marketing_channel"]].append(call)
+    spend_by_channel: dict[str, float] = defaultdict(float)
+    for campaign in campaigns:
+        spend_by_channel[campaign["channel"]] += campaign_spend(
+            float(campaign["daily_budget_usd"]), days)
+    channels = set(calls_by_channel) | {c for c, amount in spend_by_channel.items() if amount > 0}
+    table = [
+        build_row(CHANNEL_LABELS.get(channel, channel),
+                  _area_kind(spend_by_channel[channel], bool(campaigns)),
+                  spend_by_channel[channel], _tally(calls_by_channel[channel]), all_share)
+        for channel in channels
+    ]
+    return sort_rows(table)
+
+
+def _location_rows(rows: list[Call], campaigns: list[dict[str, Any]],
+                   locations: list[dict[str, Any]], days: int,
+                   all_share: float) -> list[SpendRow]:
+    """Build the location table with the estimated spend split (data-model.md "Tables"
+    Location rows; FR-115, FR-116, FR-117).
+
+    Each paid campaign's spend is split across locations by its share of calls at each
+    location. Budgeted campaigns without calls go to a "Not linked to a location" row.
+
+    Args:
+        rows: The call set.
+        campaigns: Loaded campaigns.
+        locations: Loaded locations.
+        days: Days in the period.
+        all_share: Non-lead share across all calls, for the tag.
+
+    Returns:
+        Location rows in display order (FR-118).
+    """
+    names = {loc["location_id"]: loc["name"] for loc in locations}
+
+    def label_of(call: Call) -> str:
+        """Location name of a call, or "Unknown location"."""
+        return names.get(call["location_id"], UNKNOWN_LOCATION)
+
+    calls_by_label: dict[str, list[Call]] = defaultdict(list)
+    calls_by_campaign: dict[str, list[Call]] = defaultdict(list)
+    for call in rows:
+        calls_by_label[label_of(call)].append(call)
+        if call.get("campaign_id"):
+            calls_by_campaign[call["campaign_id"]].append(call)
+
+    spend_by_label: dict[str, float] = defaultdict(float)
+    not_linked = 0.0
+    for campaign in campaigns:
+        amount = campaign_spend(float(campaign["daily_budget_usd"]), days)
+        if amount <= 0:
+            continue
+        campaign_calls = calls_by_campaign.get(campaign["campaign_id"], [])
+        if not campaign_calls:
+            not_linked += amount
+            continue
+        per_label = Counter(label_of(call) for call in campaign_calls)
+        for label, count in per_label.items():
+            spend_by_label[label] += amount * count / len(campaign_calls)
+
+    table = [
+        build_row(label, _area_kind(spend_by_label[label], bool(campaigns)),
+                  spend_by_label[label], _tally(calls), all_share)
+        for label, calls in calls_by_label.items()
+    ]
+    if not_linked:
+        table.append(build_row(NOT_LINKED_LOCATION, RowKind.paid_no_calls, not_linked,
+                               _Tally(), all_share))
+    return sort_rows(table)
+
+
 def _chart(campaign_rows: list[SpendRow]) -> list[ChartBar]:
     """One bar per campaign with spend, in table order (data-model.md "Chart bars"; FR-117a).
 
@@ -420,8 +528,8 @@ def compute_spend_view(
         period=period,
         totals=_totals(campaign_rows, bool(campaigns), all_share),
         campaigns=campaign_rows,
-        channels=[],
-        locations=[],
+        channels=_channel_rows(rows, campaigns, period.days, share_value),
+        locations=_location_rows(rows, campaigns, locations, period.days, share_value),
         chart=_chart(campaign_rows),
         location_caption=LOCATION_CAPTION,
     )

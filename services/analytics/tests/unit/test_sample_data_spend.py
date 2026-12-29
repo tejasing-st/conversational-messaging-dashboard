@@ -106,3 +106,30 @@ def test_latest_sample_non_lead_figures(view, mode) -> None:
     assert totals.spend_on_non_leads.value == pytest.approx(29938.22, abs=CENT)
     share = totals.all_calls_non_lead_share
     assert (share.numerator, share.denominator) == (1620, 5000)
+
+
+@pytest.mark.parametrize("table", ["channels", "locations"])
+def test_channel_and_location_rows_match(view, ref, table) -> None:
+    """Channel and location rows match the reference (US3)."""
+    got = {row.label: row for row in getattr(view, table)}
+    assert set(got) == set(ref[table])
+    for label, want in ref[table].items():
+        row = got[label]
+        assert (row.calls, row.leads, row.bookings, row.non_leads) == (
+            want["calls"], want["leads"], want["bookings"], want["non_leads"]), label
+        assert (row.spend or 0.0) == pytest.approx(want["spend"], abs=CENT), label
+
+
+def test_table_invariants(view, ref) -> None:
+    """Calls add up in every table; location spend adds up to total spend (SC-103)."""
+    for table in (view.campaigns, view.channels, view.locations):
+        assert sum(r.calls for r in table) == ref["all_calls"]
+        assert sum(r.non_leads for r in table) == ref["all_non_leads"]
+    assert sum(r.spend or 0 for r in view.locations) == pytest.approx(ref["total_spend"], abs=CENT)
+    assert sum(r.spend or 0 for r in view.channels) == pytest.approx(ref["total_spend"], abs=CENT)
+
+
+def test_paid_search_spend(view) -> None:
+    """Paid search channel spend is $58,800.00 (quickstart #8)."""
+    paid = next(r for r in view.channels if r.label == "Paid search")
+    assert paid.spend == pytest.approx(58800.0)
