@@ -13,7 +13,8 @@ import { CONFIDENCE_EXPLANATION } from "../components/ConfidenceBadge";
 import PageStates from "../components/PageStates";
 import RateCell from "../components/RateCell";
 import { useVersionedView } from "../components/useVersionedView";
-import VersionToggle, { VERSION_MODE_LABELS, type VersionMode } from "../components/VersionToggle";
+import VersionToggle, { type VersionMode } from "../components/VersionToggle";
+import PageHeader from "../components/PageHeader";
 import { formatCount, formatPercent, formatPoints } from "../format";
 
 type PathsView = components["schemas"]["PathsView"];
@@ -39,10 +40,12 @@ export default function PathsPage() {
   const { mode, setMode, view, error, loading, reload } = useVersionedView(fetcher);
   return (
     <div>
-      <h2>Paths</h2>
-      <VersionToggle value={mode} onChange={setMode} />
-      <AgentFilter value={agentType} onChange={setAgentType} />
-      <p style={{ fontWeight: 600 }}>Showing: {VERSION_MODE_LABELS[mode].toLowerCase()}</p>
+      <PageHeader title="Paths">
+        <div className="header-controls">
+          <AgentFilter value={agentType} onChange={setAgentType} />
+          <VersionToggle value={mode} onChange={setMode} />
+        </div>
+      </PageHeader>
       <PageStates loading={loading} error={error} onRetry={reload} />
       {!loading && !error && view && !view.has_data && <p>{view.empty_message}</p>}
       {!loading && !error && view?.has_data && <PathsBody view={view} />}
@@ -51,25 +54,25 @@ export default function PathsPage() {
 }
 
 /**
- * Radio buttons for All / Human / AI agents.
+ * Pill switch for All / Human / AI agents, styled like the version switch (real radios inside).
  * @param props - Active filter and change handler.
  * @returns The filter.
  */
 function AgentFilter({ value, onChange }: { value: AgentTypeFilter; onChange: (v: AgentTypeFilter) => void }) {
   const id = useId();
   return (
-    <fieldset style={{ border: "1px solid #ddd", borderRadius: 8, padding: 12, marginBottom: 16 }}>
-      <legend>Agents</legend>
-      <div style={{ display: "flex", gap: 16, flexWrap: "wrap" }}>
+    <div role="radiogroup" aria-labelledby={`${id}-label`} className="seg">
+      <span id={`${id}-label`} className="seg-label">Agents</span>
+      <span className="seg-track">
         {AGENT_FILTERS.map((option) => (
-          <span key={option.value}>
-            <input id={`${id}-${option.value}`} type="radio" name={`${id}-agents`} value={option.value}
-              checked={value === option.value} onChange={() => onChange(option.value)} />{" "}
-            <label htmlFor={`${id}-${option.value}`}>{option.label}</label>
-          </span>
+          <label key={option.value} className={value === option.value ? "on" : undefined}>
+            <input className="sr-only" type="radio" name={`${id}-agents`} value={option.value}
+              checked={value === option.value} onChange={() => onChange(option.value)} />
+            {option.label}
+          </label>
         ))}
-      </div>
-    </fieldset>
+      </span>
+    </div>
   );
 }
 

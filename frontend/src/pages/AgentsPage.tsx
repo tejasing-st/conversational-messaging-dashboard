@@ -11,7 +11,8 @@ import { CONFIDENCE_EXPLANATION } from "../components/ConfidenceBadge";
 import PageStates from "../components/PageStates";
 import RateCell from "../components/RateCell";
 import { useVersionedView } from "../components/useVersionedView";
-import VersionToggle, { VERSION_MODE_LABELS } from "../components/VersionToggle";
+import VersionToggle from "../components/VersionToggle";
+import PageHeader from "../components/PageHeader";
 import { formatCount } from "../format";
 
 type AgentsView = components["schemas"]["AgentsView"];
@@ -38,9 +39,9 @@ export default function AgentsPage() {
   const { mode, setMode, view, error, loading, reload } = useVersionedView(getAgents);
   return (
     <div>
-      <h2>Agents</h2>
-      <VersionToggle value={mode} onChange={setMode} />
-      <p style={{ fontWeight: 600 }}>Showing: {VERSION_MODE_LABELS[mode].toLowerCase()}</p>
+      <PageHeader title="Agents">
+        <VersionToggle value={mode} onChange={setMode} />
+      </PageHeader>
       <PageStates loading={loading} error={error} onRetry={reload} />
       {!loading && !error && view && !view.has_data && <p>{view.empty_message}</p>}
       {!loading && !error && view?.has_data && <AgentsBody view={view} />}
@@ -75,7 +76,7 @@ function AgentsBody({ view }: { view: AgentsView }) {
 function GroupCard({ group }: { group: AgentGroupSummary }) {
   const id = `group-${group.label.replace(/\W+/g, "-")}`;
   return (
-    <section aria-labelledby={id} style={{ border: "1px solid #ddd", borderRadius: 8, padding: 12, flex: "1 1 300px" }}>
+    <section aria-labelledby={id} style={{ border: "1px solid var(--line)", borderRadius: 8, padding: 12, flex: "1 1 300px" }}>
       <h3 id={id} style={{ marginTop: 0 }}>{group.label}</h3>
       <p style={{ marginTop: 0 }}>
         {`${formatCount(group.agents)} agent${group.agents === 1 ? "" : "s"} · ${formatCount(group.answered)} answered calls`}

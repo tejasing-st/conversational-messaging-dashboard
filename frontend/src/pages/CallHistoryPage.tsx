@@ -70,7 +70,7 @@ export default function CallHistoryPage() {
           onChange={(event) => setInput(event.target.value)}
           placeholder="e.g. c_000113"
         />
-        <button type="submit" disabled={!input.trim() || loading}>
+        <button type="submit" className="primary" disabled={!input.trim() || loading}>
           Show history
         </button>
       </form>
@@ -139,7 +139,7 @@ function VersionCard({ version, number, total }: VersionCardProps) {
   return (
     <section
       aria-labelledby={headingId}
-      style={{ border: "1px solid #ddd", borderRadius: 8, padding: 12, marginBottom: 12 }}
+      style={{ border: "1px solid var(--line)", borderRadius: 8, padding: 12, marginBottom: 12 }}
     >
       <h3 id={headingId} style={{ marginTop: 0 }}>
         Version {number} of {total}: updated {formatDateTime(version.updated_at)}

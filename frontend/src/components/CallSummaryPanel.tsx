@@ -45,10 +45,10 @@ export default function CallSummaryPanel({ callId }: { callId: string }) {
 
   const blocked = status && !status.ai_enabled ? SUMMARIES_OFF : status?.cap_reached ? SUMMARIES_CAP : null;
   return (
-    <section aria-label="AI summary" style={{ border: "1px solid #ddd", borderRadius: 8, padding: 12, marginTop: 16 }}>
+    <section aria-label="AI summary" style={{ border: "1px solid var(--line)", borderRadius: 8, padding: 12, marginTop: 16 }}>
       <h3 style={{ marginTop: 0 }}>AI summary</h3>
       {blocked ? <p>{blocked}</p> : (
-        <button type="button" onClick={run} disabled={busy || !status}>Summarise this call</button>
+        <button type="button" className="primary" onClick={run} disabled={busy || !status}>Summarise this call</button>
       )}
       {busy && <p>Summarising…</p>}
       {error && (

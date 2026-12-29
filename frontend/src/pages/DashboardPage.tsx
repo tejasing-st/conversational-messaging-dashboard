@@ -13,7 +13,8 @@ import { ApiError, apiGet } from "../api/client";
 import type { components } from "../api/types";
 import ConfidenceBadge, { CONFIDENCE_EXPLANATION, type Confidence } from "../components/ConfidenceBadge";
 import AiTakeaways from "../components/AiTakeaways";
-import VersionToggle, { VERSION_MODE_LABELS, type VersionMode } from "../components/VersionToggle";
+import VersionToggle, { type VersionMode } from "../components/VersionToggle";
+import PageHeader from "../components/PageHeader";
 import { formatCount, formatDate, formatDuration, formatMoney, formatPercent } from "../format";
 
 type MetricsSummary = components["schemas"]["MetricsSummary"];
@@ -62,9 +63,9 @@ export default function DashboardPage() {
 
   return (
     <div>
-      <h2>Dashboard</h2>
-      <VersionToggle value={mode} onChange={setMode} />
-      <p style={{ fontWeight: 600 }}>Showing: {VERSION_MODE_LABELS[mode].toLowerCase()}</p>
+      <PageHeader title="Dashboard">
+        <VersionToggle value={mode} onChange={setMode} />
+      </PageHeader>
       <p style={{ color: "#555", fontSize: 13 }}>{CONFIDENCE_EXPLANATION}</p>
       {loading && <p>Loading…</p>}
       {error && (
@@ -136,7 +137,7 @@ function DashboardBody({ summary }: { summary: MetricsSummary }) {
 }
 
 /** Shared tile style. */
-const tileStyle = { border: "1px solid #ddd", borderRadius: 8, padding: 12 } as const;
+const tileStyle = { border: "1px solid var(--line)", borderRadius: 8, padding: 12 } as const;
 
 /** Props for a headline tile. */
 interface TileProps {

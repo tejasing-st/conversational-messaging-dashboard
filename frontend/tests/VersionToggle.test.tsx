@@ -1,9 +1,9 @@
 /**
- * Tests for the version toggle (task T057, spec FR-018): opens in "latest version" mode, shows
- * the caption next to the toggle, refetches with the chosen mode, and always shows the active
- * choice.
+ * Tests for the version toggle (task T057, spec FR-018): a compact two-option switch in the page
+ * header. It opens in "latest version" mode, carries the caption as its description (shown on
+ * hover of the info mark), refetches with the chosen mode, and marks the active choice.
  */
-import { render, screen } from "@testing-library/react";
+import { render, screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { afterEach, describe, expect, it, vi } from "vitest";
 
@@ -54,11 +54,13 @@ afterEach(() => {
 });
 
 describe("VersionToggle component", () => {
-  it("shows both choices, marks the active one and shows the caption", () => {
+  it("shows both choices, marks the active one and carries the caption", () => {
     render(<VersionToggle value="latest" onChange={() => {}} />);
     expect(screen.getByRole("radio", { name: "Latest version of each call" })).toBeChecked();
     expect(screen.getByRole("radio", { name: "All versions" })).not.toBeChecked();
-    expect(screen.getByText(CAPTION)).toBeInTheDocument();
+    const group = screen.getByRole("radiogroup", { name: "Count calls by" });
+    expect(group).toHaveAccessibleDescription(CAPTION);
+    expect(screen.getByTitle(CAPTION)).toBeInTheDocument();
   });
 
   it("reports the chosen mode", async () => {
@@ -77,8 +79,17 @@ describe("Dashboard with version toggle", () => {
     expect(await screen.findByRole("group", { name: "Total calls" })).toHaveTextContent("5,000");
     expect(fetchMock.mock.calls[0][0]).toMatch(/version_mode=latest$/);
     expect(screen.getByRole("radio", { name: "Latest version of each call" })).toBeChecked();
-    expect(screen.getByText("Showing: latest version of each call")).toBeInTheDocument();
     expect(screen.getByText(CAPTION)).toBeInTheDocument();
+    expect(screen.queryByText(/^Showing:/)).not.toBeInTheDocument();
+  });
+
+  it("puts the toggle in the page header, beside the title", async () => {
+    vi.stubGlobal("fetch", withAiStatus(vi.fn().mockResolvedValue(json(summary("latest", 5000)))));
+    render(<DashboardPage />);
+    const header = screen.getByRole("heading", { name: "Dashboard", level: 2 }).parentElement!;
+    expect(header).toHaveClass("page-header");
+    expect(within(header).getByRole("radiogroup", { name: "Count calls by" })).toBeInTheDocument();
+    await screen.findByRole("group", { name: "Total calls" });
   });
 
   it("refetches with the chosen mode and updates the active label", async () => {
@@ -96,7 +107,6 @@ describe("Dashboard with version toggle", () => {
     expect(fetchMock.mock.calls[1][0]).toMatch(/version_mode=all$/);
     const total = await screen.findByRole("group", { name: "Total calls" });
     expect(total).toHaveTextContent("5,411");
-    expect(screen.getByText("Showing: all versions")).toBeInTheDocument();
     expect(screen.getByRole("radio", { name: "All versions" })).toBeChecked();
   });
 

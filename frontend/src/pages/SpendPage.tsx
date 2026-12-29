@@ -13,7 +13,8 @@ import { ApiError, getSpend } from "../api/client";
 import type { components } from "../api/types";
 import ConfidenceBadge, { CONFIDENCE_EXPLANATION } from "../components/ConfidenceBadge";
 import AiTakeaways from "../components/AiTakeaways";
-import VersionToggle, { VERSION_MODE_LABELS, type VersionMode } from "../components/VersionToggle";
+import VersionToggle, { type VersionMode } from "../components/VersionToggle";
+import PageHeader from "../components/PageHeader";
 import { formatCount, formatMoney, formatPercent, formatPeriod, formatReturnOnSpend } from "../format";
 
 type SpendView = components["schemas"]["SpendView"];
@@ -65,9 +66,9 @@ export default function SpendPage() {
 
   return (
     <div>
-      <h2>Spend</h2>
-      <VersionToggle value={mode} onChange={setMode} />
-      <p style={{ fontWeight: 600 }}>Showing: {VERSION_MODE_LABELS[mode].toLowerCase()}</p>
+      <PageHeader title="Spend">
+        <VersionToggle value={mode} onChange={setMode} />
+      </PageHeader>
       <p style={{ color: "#555", fontSize: 13 }}>{CONFIDENCE_EXPLANATION}</p>
       {loading && <p>Loading…</p>}
       {error && (

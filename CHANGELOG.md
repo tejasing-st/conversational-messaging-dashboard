@@ -23,6 +23,12 @@ they are not git tags.
 
 ### Changed
 
+- UI refresh: a shared stylesheet (type, colours, buttons, fields, tables), a top bar with the
+  page tabs (active tab underlined), and teal primary buttons for each page's main action.
+- The "Count calls by" choice is now a small Latest / All versions switch at the right of each
+  page title. Its caption moved to an info mark (hover) and the switch's screen-reader
+  description. The separate "Showing: …" line is gone; the switch shows the active choice.
+- Paths: the Agents filter uses the same switch style, next to the version switch.
 - The navigation bar puts **Upload data** at the right end, after AI spend. The app still opens
   on the Upload page.
 

@@ -14,7 +14,8 @@ import { CONFIDENCE_EXPLANATION } from "../components/ConfidenceBadge";
 import PageStates from "../components/PageStates";
 import RateCell from "../components/RateCell";
 import { useVersionedView } from "../components/useVersionedView";
-import VersionToggle, { VERSION_MODE_LABELS } from "../components/VersionToggle";
+import VersionToggle from "../components/VersionToggle";
+import PageHeader from "../components/PageHeader";
 import { formatCount, formatMoney } from "../format";
 
 type ScoringView = components["schemas"]["ScoringView"];
@@ -60,9 +61,9 @@ export default function ScoringPage() {
 
   return (
     <div>
-      <h2>Scoring</h2>
-      <VersionToggle value={mode} onChange={setMode} />
-      <p style={{ fontWeight: 600 }}>Showing: {VERSION_MODE_LABELS[mode].toLowerCase()}</p>
+      <PageHeader title="Scoring">
+        <VersionToggle value={mode} onChange={setMode} />
+      </PageHeader>
       <PageStates loading={loading} error={error} onRetry={reload} />
       {!loading && !error && view && !view.has_data && <p>{view.empty_message}</p>}
       {!loading && !error && view?.has_data && <BandsSection view={view} />}
@@ -158,7 +159,7 @@ function JudgePanel({ judge, status, statusError, onChanged }: JudgePanelProps) 
 
   const aiOn = status?.ai_enabled === true;
   return (
-    <section aria-labelledby="judge-heading" style={{ borderTop: "1px solid #ddd", marginTop: 24, paddingTop: 8 }}>
+    <section aria-labelledby="judge-heading" style={{ borderTop: "1px solid var(--line)", marginTop: 24, paddingTop: 8 }}>
       <h3 id="judge-heading">AI judge</h3>
       <p style={{ color: "#555" }}>{judge.note}</p>
       {statusError && (
@@ -176,7 +177,7 @@ function JudgePanel({ judge, status, statusError, onChanged }: JudgePanelProps) 
       {!statusError && !aiOn && !status?.message && judge.message && <p>{judge.message}</p>}
       {aiOn && !judge.available && judge.message && <p>{judge.message}</p>}
       {aiOn && (
-        <button type="button" onClick={() => void run()} disabled={running || status.limit_reached}>
+        <button type="button" className="primary" onClick={() => void run()} disabled={running || status.limit_reached}>
           Score a sample with AI
         </button>
       )}

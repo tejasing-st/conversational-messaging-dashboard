@@ -61,10 +61,10 @@ export default function AiTakeaways({ page, versionMode }: AiTakeawaysProps) {
 
   const blocked = status && !status.ai_enabled ? TAKEAWAYS_OFF : status?.cap_reached ? TAKEAWAYS_CAP : null;
   return (
-    <section aria-label="AI takeaways panel" style={{ border: "1px solid #ddd", borderRadius: 8, padding: 12, marginBottom: 16 }}>
+    <section aria-label="AI takeaways panel" style={{ border: "1px solid var(--line)", borderRadius: 8, padding: 12, marginBottom: 16 }}>
       <h3 style={{ marginTop: 0 }}>AI takeaways</h3>
       {blocked ? <p>{blocked}</p> : (
-        <button type="button" onClick={run} disabled={busy || !status}>Get AI takeaways</button>
+        <button type="button" className="primary" onClick={run} disabled={busy || !status}>Get AI takeaways</button>
       )}
       {busy && <p>Writing takeaways…</p>}
       {error && (

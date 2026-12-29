@@ -15,6 +15,7 @@ import AiLabel from "../components/AiLabel";
 import ConfidenceBadge, { CONFIDENCE_EXPLANATION } from "../components/ConfidenceBadge";
 import PageStates from "../components/PageStates";
 import VersionToggle, { type VersionMode } from "../components/VersionToggle";
+import PageHeader from "../components/PageHeader";
 import { formatByKind, formatCount, formatMoney } from "../format";
 
 type QueryOptions = components["schemas"]["QueryOptions"];
@@ -163,8 +164,9 @@ export default function AskPage() {
   const text = question.trim();
   return (
     <div>
-      <h2>Ask a question</h2>
-      <VersionToggle value={mode} onChange={changeMode} />
+      <PageHeader title="Ask a question">
+        <VersionToggle value={mode} onChange={changeMode} />
+      </PageHeader>
       <QuestionBox
         value={question}
         onChange={setQuestion}
@@ -217,7 +219,7 @@ function QuestionBox({ value, onChange, onAsk, disabled, canAsk, examples }: Que
       />
       <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center" }}>
         <span style={{ color: "#555", fontSize: 12 }}>{`${value.length} / ${MAX_QUESTION}`}</span>
-        <button type="submit" disabled={!canAsk}>Ask</button>
+        <button type="submit" className="primary" disabled={!canAsk}>Ask</button>
       </div>
       {examples.length > 0 && (
         <p style={{ color: "#555", fontSize: 13 }}>For example: {examples.join(" · ")}</p>
@@ -244,7 +246,7 @@ function ReadingPanel({ options, panel, onChange }: ReadingPanelProps) {
   const setDate = (field: "date_from" | "date_to", value: string) =>
     onChange({ filters: { ...panel.filters, [field]: value || null } });
   return (
-    <fieldset style={{ border: "1px solid #ddd", borderRadius: 8, padding: 12, marginBottom: 16 }}>
+    <fieldset style={{ border: "1px solid var(--line)", borderRadius: 8, padding: 12, marginBottom: 16 }}>
       <legend>What's being answered</legend>
       <div style={{ display: "flex", gap: 12, flexWrap: "wrap" }}>
         <Select id="ask-metric" label="Metric" value={panel.metric}

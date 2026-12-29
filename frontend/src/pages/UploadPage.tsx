@@ -96,7 +96,7 @@ function UploadSection({ type, title, hint }: UploadSectionProps) {
   return (
     <section
       aria-labelledby={`${id}-title`}
-      style={{ border: "1px solid #ddd", borderRadius: 8, padding: 16, marginBottom: 16 }}
+      style={{ border: "1px solid var(--line)", borderRadius: 8, padding: 16, marginBottom: 16 }}
     >
       <h3 id={`${id}-title`} style={{ marginTop: 0 }}>
         {title}
@@ -128,7 +128,7 @@ function UploadSection({ type, title, hint }: UploadSectionProps) {
         ))}
       </fieldset>
 
-      <button type="button" disabled={!file || !mode || processing} onClick={upload}>
+      <button type="button" className="primary" disabled={!file || !mode || processing} onClick={upload}>
         Upload
       </button>
 

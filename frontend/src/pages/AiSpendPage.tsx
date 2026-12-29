@@ -71,7 +71,7 @@ export default function AiSpendPage() {
         <>
           <p style={{ color: "#555" }}>As of {formatDateTime(report.as_of)}</p>
           <Totals report={report} />
-          <button type="button" onClick={download} style={{ marginBottom: 16 }}>Download report</button>
+          <button type="button" className="primary" onClick={download} style={{ marginBottom: 16 }}>Download report</button>
           {downloadError && <p role="alert" style={{ color: "#a40000" }}>{downloadError.message}</p>}
           <Breakdown title="By purpose" first="Purpose" rows={report.by_purpose} />
           <Breakdown title="By model" first="Model" rows={report.by_model} />
@@ -96,7 +96,7 @@ function Totals({ report }: { report: SpendReport }) {
     ["Left", report.left_usd],
   ];
   return (
-    <section aria-label="Totals" style={{ border: "1px solid #ddd", borderRadius: 8, padding: 12, marginBottom: 16 }}>
+    <section aria-label="Totals" style={{ border: "1px solid var(--line)", borderRadius: 8, padding: 12, marginBottom: 16 }}>
       <dl style={{ margin: 0, display: "grid", gridTemplateColumns: "max-content max-content", gap: "4px 24px" }}>
         {lines.map(([label, value]) => (
           <div key={label} style={{ display: "contents" }}>

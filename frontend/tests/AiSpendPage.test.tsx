@@ -46,7 +46,7 @@ describe("AI spend page", () => {
     const labels = buttons.map((button) => button.textContent);
     expect(labels.at(-2)).toBe("AI spend");
     expect(labels.at(-1)).toBe("Upload data");
-    expect(buttons.at(-1)?.style.marginLeft).toBe("auto");
+    expect(buttons.at(-1)).toHaveClass("tab-end");
   });
 
   it("shows Loading… while fetching", () => {

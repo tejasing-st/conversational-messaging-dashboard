@@ -35,25 +35,28 @@ const PAGES: { key: PageKey; label: string }[] = [
 export default function App() {
   const [page, setPage] = useState<PageKey>("upload");
   return (
-    <div style={{ fontFamily: "system-ui, sans-serif", maxWidth: 1100, margin: "0 auto", padding: 16 }}>
-      <h1>Inbound Call Performance</h1>
-      <nav aria-label="Main" style={{ display: "flex", gap: 8, marginBottom: 16 }}>
-        {PAGES.map((p) => (
-          <button
-            key={p.key}
-            type="button"
-            aria-current={page === p.key ? "page" : undefined}
-            onClick={() => setPage(p.key)}
-            style={{
-              fontWeight: page === p.key ? "bold" : "normal",
-              marginLeft: p.key === "upload" ? "auto" : undefined,
-            }}
-          >
-            {p.label}
-          </button>
-        ))}
-      </nav>
-      <main>
+    <>
+      <header className="app-bar">
+        <div className="app-bar-inner">
+          <h1 className="app-title">
+            Inbound Call <span>Performance</span>
+          </h1>
+          <nav aria-label="Main" className="tabs">
+            {PAGES.map((p) => (
+              <button
+                key={p.key}
+                type="button"
+                aria-current={page === p.key ? "page" : undefined}
+                onClick={() => setPage(p.key)}
+                className={p.key === "upload" ? "tab-end" : undefined}
+              >
+                {p.label}
+              </button>
+            ))}
+          </nav>
+        </div>
+      </header>
+      <main className="app-main">
         {page === "upload" && <UploadPage />}
         {page === "dashboard" && <DashboardPage />}
         {page === "ask" && <AskPage />}
@@ -64,6 +67,6 @@ export default function App() {
         {page === "history" && <CallHistoryPage />}
         {page === "ai-spend" && <AiSpendPage />}
       </main>
-    </div>
+    </>
   );
 }
