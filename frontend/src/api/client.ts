@@ -3,6 +3,7 @@
  * (Constitution Principle II). The UI holds no business logic: it sends requests and
  * renders whatever the gateway returns.
  */
+import type { components } from "./types";
 
 /** Base URL of the gateway, from the Vite env (default http://localhost:8000). */
 export const GATEWAY_URL: string =
@@ -85,4 +86,15 @@ export function apiPostFile<T>(path: string, file: File): Promise<T> {
   const form = new FormData();
   form.append("file", file);
   return request<T>(path, { method: "POST", body: form });
+}
+
+/**
+ * Fetch the Spend page data for one version mode (spec 2).
+ * @param versionMode - "latest" for one version per call, "all" for every version.
+ * @returns The spend view as the gateway returns it.
+ */
+export function getSpend(
+  versionMode: components["schemas"]["VersionMode"],
+): Promise<components["schemas"]["SpendView"]> {
+  return apiGet<components["schemas"]["SpendView"]>(`/api/metrics/spend?version_mode=${versionMode}`);
 }

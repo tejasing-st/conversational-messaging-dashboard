@@ -27,6 +27,7 @@ SERVICES = ROOT / "services"
 ROUTE_MAP: dict[str, tuple[str, str]] = {
     "/api/uploads/{file_type}": ("ingestion", "/uploads/{file_type}"),
     "/api/metrics/summary": ("analytics", "/metrics/summary"),
+    "/api/metrics/spend": ("analytics", "/metrics/spend"),
     "/api/calls/{call_id}/history": ("analytics", "/calls/{call_id}/history"),
 }
 

@@ -77,3 +77,14 @@ export function formatDateTime(isoDateTime: string): string {
   const time = when.toLocaleTimeString("en-GB", { hour12: false, timeZone: "UTC" });
   return `${day} ${time} UTC`;
 }
+
+/**
+ * Format the spend period, e.g. "Sep 1, 2026 – Oct 30, 2026, 60 days" (spec 2 FR-102).
+ * @param start - First UTC date, YYYY-MM-DD.
+ * @param end - Last UTC date, YYYY-MM-DD.
+ * @param days - Days in the period, both ends counted.
+ * @returns The formatted period.
+ */
+export function formatPeriod(start: string, end: string, days: number): string {
+  return `${formatDate(start)} – ${formatDate(end)}, ${formatCount(days)} ${days === 1 ? "day" : "days"}`;
+}

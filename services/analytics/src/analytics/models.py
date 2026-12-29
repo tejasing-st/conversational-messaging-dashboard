@@ -93,3 +93,107 @@ class CallHistory(BaseModel):
 
     call_id: str
     versions: list[CallVersionView]
+
+
+# Spend view models (spec 2; specs/002-spend-nonlead-view/contracts/analytics-spend.openapi.yaml).
+
+
+class Figure(BaseModel):
+    """A computed value with what it was divided by (spec 2 FR-120).
+
+    value is null when the UI shows "—"; note then says why in plain language.
+    """
+
+    value: float | None = Field(description="The value, or null when shown as a dash")
+    numerator: float | None = Field(default=None, description="e.g. spend or non-lead calls")
+    denominator: float | None = Field(
+        default=None, description="e.g. calls, leads, bookings, or spend for return on spend"
+    )
+    denominator_label: str | None = Field(
+        default=None, description='Plain name of the denominator, e.g. "leads"'
+    )
+    note: str | None = Field(default=None, description="Plain reason when value is null")
+
+
+class RowKind(str, Enum):
+    """What a spend table row stands for; drives its dash rules (data-model.md "Row kinds")."""
+
+    paid = "paid"
+    paid_no_calls = "paid_no_calls"
+    no_budget = "no_budget"
+    no_campaign = "no_campaign"
+    unknown_campaign = "unknown_campaign"
+    no_paid_campaigns = "no_paid_campaigns"
+    no_campaigns_loaded = "no_campaigns_loaded"
+
+
+class SpendRow(BaseModel):
+    """One row of the campaign, channel or location table (spec 2 FR-105, FR-110, FR-111)."""
+
+    label: str = Field(description="Campaign name, channel display name or location name")
+    kind: RowKind
+    spend: float | None = Field(description="US dollars, full precision; null when unknown")
+    spend_note: str | None = Field(default=None, description="Shown with a dash when spend is null")
+    calls: int
+    leads: int = Field(description="Booked plus qualified lead calls")
+    bookings: int
+    booked_revenue: float
+    non_leads: int = Field(description="Not qualified calls")
+    cost_per_call: Figure
+    cost_per_lead: Figure
+    cost_per_booking: Figure
+    return_on_spend: Figure = Field(description="Booked revenue per $1 of spend")
+    non_lead_share: Figure = Field(description="Fraction 0-1 of all calls in the row")
+    spend_on_non_leads: Figure
+    above_average_non_leads: bool = Field(description="Spec 2 FR-112a tag")
+
+
+class SpendTotals(BaseModel):
+    """Totals line: paid campaigns only, plus the all-calls non-lead share (FR-108, FR-112)."""
+
+    spend: float | None = Field(description="Null when no campaigns file is loaded")
+    spend_note: str | None = None
+    calls: int
+    leads: int
+    bookings: int
+    booked_revenue: float
+    non_leads: int
+    cost_per_call: Figure
+    cost_per_lead: Figure
+    cost_per_booking: Figure
+    return_on_spend: Figure
+    non_lead_share: Figure
+    spend_on_non_leads: Figure
+    all_calls_non_lead_share: Figure
+    caption: str
+
+
+class ChartBar(BaseModel):
+    """One campaign bar: spend split into spend on non-leads and the rest (FR-117a)."""
+
+    label: str
+    non_lead_spend: float
+    other_spend: float
+
+
+class Period(BaseModel):
+    """Days from the first to the last call start date, UTC, both counted (FR-102)."""
+
+    start: dt.date
+    end: dt.date
+    days: int = Field(ge=1)
+
+
+class SpendView(BaseModel):
+    """Everything the Spend page shows (spec 2)."""
+
+    version_mode: VersionMode
+    has_data: bool = Field(description="False when no calls are loaded")
+    empty_message: str | None = None
+    period: Period | None = None
+    totals: SpendTotals | None = None
+    campaigns: list[SpendRow]
+    channels: list[SpendRow]
+    locations: list[SpendRow]
+    chart: list[ChartBar]
+    location_caption: str

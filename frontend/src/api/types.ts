@@ -68,6 +68,26 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/metrics/spend": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Metrics Spend
+         * @description Return the spend and non-lead view (spec 2 FR-101 to FR-123).
+         */
+        get: operations["metrics_spend_metrics_spend_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/calls/{call_id}/history": {
         parameters: {
             query?: never;
@@ -186,6 +206,18 @@ export interface components {
          */
         Channel: "paid_search" | "social" | "display" | "organic" | "direct" | "referral";
         /**
+         * ChartBar
+         * @description One campaign bar: spend split into spend on non-leads and the rest (FR-117a).
+         */
+        ChartBar: {
+            /** Label */
+            label: string;
+            /** Non Lead Spend */
+            non_lead_spend: number;
+            /** Other Spend */
+            other_spend: number;
+        };
+        /**
          * DayCount
          * @description Calls started on one UTC date.
          */
@@ -198,6 +230,39 @@ export interface components {
             date: string;
             /** Count */
             count: number;
+        };
+        /**
+         * Figure
+         * @description A computed value with what it was divided by (spec 2 FR-120).
+         *
+         *     value is null when the UI shows "—"; note then says why in plain language.
+         */
+        Figure: {
+            /**
+             * Value
+             * @description The value, or null when shown as a dash
+             */
+            value: number | null;
+            /**
+             * Numerator
+             * @description e.g. spend or non-lead calls
+             */
+            numerator?: number | null;
+            /**
+             * Denominator
+             * @description e.g. calls, leads, bookings, or spend for return on spend
+             */
+            denominator?: number | null;
+            /**
+             * Denominator Label
+             * @description Plain name of the denominator, e.g. "leads"
+             */
+            denominator_label?: string | null;
+            /**
+             * Note
+             * @description Plain reason when value is null
+             */
+            note?: string | null;
         };
         /**
          * FileType
@@ -306,6 +371,24 @@ export interface components {
          */
         Outcome: "booked" | "qualified_lead" | "not_qualified" | "missed" | "voicemail";
         /**
+         * Period
+         * @description Days from the first to the last call start date, UTC, both counted (FR-102).
+         */
+        Period: {
+            /**
+             * Start
+             * Format: date
+             */
+            start: string;
+            /**
+             * End
+             * Format: date
+             */
+            end: string;
+            /** Days */
+            days: number;
+        };
+        /**
          * Problem
          * @description Shared error shape for all services.
          */
@@ -318,11 +401,126 @@ export interface components {
             } | null;
         };
         /**
+         * RowKind
+         * @description What a spend table row stands for; drives its dash rules (data-model.md "Row kinds").
+         * @enum {string}
+         */
+        RowKind: "paid" | "paid_no_calls" | "no_budget" | "no_campaign" | "unknown_campaign" | "no_paid_campaigns" | "no_campaigns_loaded";
+        /**
          * Severity
          * @description Kind of upload issue (UploadIssue.severity).
          * @enum {string}
          */
         Severity: "skipped" | "warning";
+        /**
+         * SpendRow
+         * @description One row of the campaign, channel or location table (spec 2 FR-105, FR-110, FR-111).
+         */
+        SpendRow: {
+            /**
+             * Label
+             * @description Campaign name, channel display name or location name
+             */
+            label: string;
+            kind: components["schemas"]["RowKind"];
+            /**
+             * Spend
+             * @description US dollars, full precision; null when unknown
+             */
+            spend: number | null;
+            /**
+             * Spend Note
+             * @description Shown with a dash when spend is null
+             */
+            spend_note?: string | null;
+            /** Calls */
+            calls: number;
+            /**
+             * Leads
+             * @description Booked plus qualified lead calls
+             */
+            leads: number;
+            /** Bookings */
+            bookings: number;
+            /** Booked Revenue */
+            booked_revenue: number;
+            /**
+             * Non Leads
+             * @description Not qualified calls
+             */
+            non_leads: number;
+            cost_per_call: components["schemas"]["Figure"];
+            cost_per_lead: components["schemas"]["Figure"];
+            cost_per_booking: components["schemas"]["Figure"];
+            /** @description Booked revenue per $1 of spend */
+            return_on_spend: components["schemas"]["Figure"];
+            /** @description Fraction 0-1 of all calls in the row */
+            non_lead_share: components["schemas"]["Figure"];
+            spend_on_non_leads: components["schemas"]["Figure"];
+            /**
+             * Above Average Non Leads
+             * @description Spec 2 FR-112a tag
+             */
+            above_average_non_leads: boolean;
+        };
+        /**
+         * SpendTotals
+         * @description Totals line: paid campaigns only, plus the all-calls non-lead share (FR-108, FR-112).
+         */
+        SpendTotals: {
+            /**
+             * Spend
+             * @description Null when no campaigns file is loaded
+             */
+            spend: number | null;
+            /** Spend Note */
+            spend_note?: string | null;
+            /** Calls */
+            calls: number;
+            /** Leads */
+            leads: number;
+            /** Bookings */
+            bookings: number;
+            /** Booked Revenue */
+            booked_revenue: number;
+            /** Non Leads */
+            non_leads: number;
+            cost_per_call: components["schemas"]["Figure"];
+            cost_per_lead: components["schemas"]["Figure"];
+            cost_per_booking: components["schemas"]["Figure"];
+            return_on_spend: components["schemas"]["Figure"];
+            non_lead_share: components["schemas"]["Figure"];
+            spend_on_non_leads: components["schemas"]["Figure"];
+            all_calls_non_lead_share: components["schemas"]["Figure"];
+            /** Caption */
+            caption: string;
+        };
+        /**
+         * SpendView
+         * @description Everything the Spend page shows (spec 2).
+         */
+        SpendView: {
+            version_mode: components["schemas"]["VersionMode"];
+            /**
+             * Has Data
+             * @description False when no calls are loaded
+             */
+            has_data: boolean;
+            /** Empty Message */
+            empty_message?: string | null;
+            period?: components["schemas"]["Period"] | null;
+            totals?: components["schemas"]["SpendTotals"] | null;
+            /** Campaigns */
+            campaigns: components["schemas"]["SpendRow"][];
+            /** Channels */
+            channels: components["schemas"]["SpendRow"][];
+            /** Locations */
+            locations: components["schemas"]["SpendRow"][];
+            /** Chart */
+            chart: components["schemas"]["ChartBar"][];
+            /** Location Caption */
+            location_caption: string;
+        };
         /**
          * UploadIssue
          * @description A skipped row or a warning attached to an upload.
@@ -486,6 +684,47 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["MetricsSummary"];
+                };
+            };
+            /** @description Invalid version_mode */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Ingestion service unreachable */
+            502: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
+    metrics_spend_metrics_spend_get: {
+        parameters: {
+            query: {
+                /** @description latest = one version per call; all = every version */
+                version_mode: components["schemas"]["VersionMode"];
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SpendView"];
                 };
             };
             /** @description Invalid version_mode */
