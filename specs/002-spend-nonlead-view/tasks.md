@@ -73,21 +73,21 @@ generated types and the page shell that every story builds on.
 
 ### Tests for User Story 1 ⚠️
 
-- [ ] T014 [P] [US1] Write failing unit tests for campaign rows in services/analytics/tests/unit/test_spend_campaigns.py:
+- [X] T014 [P] [US1] Write failing unit tests for campaign rows in services/analytics/tests/unit/test_spend_campaigns.py:
   - FR-104/FR-104a rows: one per campaign with calls; budgeted no-call campaigns; one "No campaign" and one "Unknown campaign" row; $0 campaigns without calls left out.
   - Counts and money: calls, leads, bookings and booked revenue per data-model.md "Derived values"; cost per call, lead and booking; return on spend.
   - "—" rules: null values with notes per data-model.md "Row kinds" and FR-107, including "No leads yet" / "No bookings yet".
   - Return on spend on zero revenue: value 0 (FR edge case "$0.00 per $1").
-- [ ] T015 [P] [US1] Write failing unit tests for totals (data-model.md "Tables" Totals: total spend includes paid_no_calls spend; counts and cost numbers over paid rows only; caption "Totals include paid campaigns only."; spend null with note "Upload a campaigns file to see spend." when no campaigns are loaded) in services/analytics/tests/unit/test_spend_totals.py
-- [ ] T016 [P] [US1] Create the independent reference calculation services/analytics/tests/spend_reference.py (reads sample-data CSVs with the csv module only, no imports from `analytics`) for period, campaign rows and totals, and a failing test services/analytics/tests/unit/test_sample_data_spend.py comparing compute_spend_view to it within $0.01 for latest mode, including 60 days and $85,800.00 total spend (SC-101, SC-102)
-- [ ] T017 [P] [US1] Extend frontend/tests/SpendPage.test.tsx with failing tests: campaign table columns and labels; money and percentages formatted with format.ts (FR-020b); return on spend shown as "$3.41 per $1"; "—" plus note for null figures; denominator captions such as "$9,000.00 across 214 leads" (FR-120); totals line with its caption; rows rendered in response order
+- [X] T015 [P] [US1] Write failing unit tests for totals (data-model.md "Tables" Totals: total spend includes paid_no_calls spend; counts and cost numbers over paid rows only; caption "Totals include paid campaigns only."; spend null with note "Upload a campaigns file to see spend." when no campaigns are loaded) in services/analytics/tests/unit/test_spend_totals.py
+- [X] T016 [P] [US1] Create the independent reference calculation services/analytics/tests/spend_reference.py (reads sample-data CSVs with the csv module only, no imports from `analytics`) for period, campaign rows and totals, and a failing test services/analytics/tests/unit/test_sample_data_spend.py comparing compute_spend_view to it within $0.01 for latest mode, including 60 days and $85,800.00 total spend (SC-101, SC-102)
+- [X] T017 [P] [US1] Extend frontend/tests/SpendPage.test.tsx with failing tests: campaign table columns and labels; money and percentages formatted with format.ts (FR-020b); return on spend shown as "$3.41 per $1"; "—" plus note for null figures; denominator captions such as "$9,000.00 across 214 leads" (FR-120); totals line with its caption; rows rendered in response order
 
 ### Implementation for User Story 1
 
-- [ ] T018 [US1] Implement campaign rows (data-model.md "Tables" Campaign rows, "Row kinds", "Derived values") and their ordering in services/analytics/src/analytics/spend.py, using spec 1's `latest_versions` and `campaign_label` from metrics.py; make T014 pass
-- [ ] T019 [US1] Implement totals (data-model.md "Tables" Totals) in services/analytics/src/analytics/spend.py; make T015 and T016 pass
-- [ ] T020 [P] [US1] Add `formatReturnOnSpend(value)` returning "$3.41 per $1" (full-precision input, rounded on display per FR-120a) in frontend/src/format.ts, with a unit test in frontend/tests/format.test.ts written first
-- [ ] T021 [US1] Render the campaign table and totals line in frontend/src/pages/SpendPage.tsx (formatting only, no calculations); make T017 pass
+- [X] T018 [US1] Implement campaign rows (data-model.md "Tables" Campaign rows, "Row kinds", "Derived values") and their ordering in services/analytics/src/analytics/spend.py, using spec 1's `latest_versions` and `campaign_label` from metrics.py; make T014 pass
+- [X] T019 [US1] Implement totals (data-model.md "Tables" Totals) in services/analytics/src/analytics/spend.py; make T015 and T016 pass
+- [X] T020 [P] [US1] Add `formatReturnOnSpend(value)` returning "$3.41 per $1" (full-precision input, rounded on display per FR-120a) in frontend/src/format.ts, with a unit test in frontend/tests/format.test.ts written first
+- [X] T021 [US1] Render the campaign table and totals line in frontend/src/pages/SpendPage.tsx (formatting only, no calculations); make T017 pass
 
 **Checkpoint**: Campaign table and totals match the reference for the sample data (quickstart #1–#5).
 

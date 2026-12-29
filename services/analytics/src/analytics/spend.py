@@ -7,12 +7,25 @@ Spend is an estimate: each campaign's daily budget times the days in the period.
 keep full precision; the UI rounds only when showing them (FR-120a).
 """
 
+from dataclasses import dataclass
 from datetime import date
 from typing import Any, Iterable, Protocol, TypeVar
 
-from analytics.metrics import _when, latest_versions
-from analytics.models import Figure, Period, RowKind, SpendView, VersionMode
+from analytics.metrics import NO_CAMPAIGN, UNKNOWN_CAMPAIGN, _when, latest_versions
+from analytics.models import (
+    Figure,
+    Period,
+    RowKind,
+    SpendRow,
+    SpendTotals,
+    SpendView,
+    VersionMode,
+)
 
+TOTALS_CAPTION = "Totals include paid campaigns only."
+NO_CALLS_NOTE = "No calls yet"
+NO_LEADS_NOTE = "No leads yet"
+NO_BOOKINGS_NOTE = "No bookings yet"
 EMPTY_MESSAGE = "No calls loaded yet. Upload a calls file to see spend."
 LOCATION_CAPTION = ("Location spend is estimated by splitting each campaign's budget by its "
                     "share of calls at each location.")
@@ -142,6 +155,204 @@ def sort_rows(rows: Iterable[RowT]) -> list[RowT]:
     return sorted(rows, key=key)
 
 
+@dataclass
+class _Tally:
+    """Running counts for one table row (data-model.md "Derived values")."""
+
+    calls: int = 0
+    leads: int = 0
+    bookings: int = 0
+    booked_revenue: float = 0.0
+    non_leads: int = 0
+
+    def add(self, call: Call) -> None:
+        """Count one call.
+
+        Args:
+            call: The call version.
+        """
+        outcome = call.get("outcome")
+        self.calls += 1
+        if outcome in ("booked", "qualified_lead"):
+            self.leads += 1
+        if outcome == "booked":
+            self.bookings += 1
+            self.booked_revenue += call.get("revenue_usd") or 0.0
+        if outcome == "not_qualified":
+            self.non_leads += 1
+
+
+def _tally(calls: Iterable[Call]) -> _Tally:
+    """Count a group of calls.
+
+    Args:
+        calls: The calls in the group.
+
+    Returns:
+        Their tally.
+    """
+    tally = _Tally()
+    for call in calls:
+        tally.add(call)
+    return tally
+
+
+def _dash(note: str) -> Figure:
+    """Return an empty figure shown as "—" with a note.
+
+    Args:
+        note: Plain reason for the dash.
+
+    Returns:
+        The figure.
+    """
+    return Figure(value=None, note=note)
+
+
+def _costs(spend: float, tally: _Tally) -> dict[str, Figure]:
+    """Cost per call, lead and booking and return on spend for a row with spend (FR-105).
+
+    Args:
+        spend: The row's spend, above zero.
+        tally: The row's counts.
+
+    Returns:
+        The four figures keyed by SpendRow field name.
+    """
+    no_calls = tally.calls == 0
+    return {
+        "cost_per_call": figure(spend, tally.calls, "calls", NO_CALLS_NOTE),
+        "cost_per_lead": figure(spend, tally.leads, "leads",
+                                NO_CALLS_NOTE if no_calls else NO_LEADS_NOTE),
+        "cost_per_booking": figure(spend, tally.bookings, "bookings",
+                                   NO_CALLS_NOTE if no_calls else NO_BOOKINGS_NOTE),
+        "return_on_spend": (_dash(NO_CALLS_NOTE) if no_calls
+                            else figure(tally.booked_revenue, spend, "spend", NO_CALLS_NOTE)),
+    }
+
+
+def build_row(label: str, kind: RowKind, amount: float, tally: _Tally) -> SpendRow:
+    """Build one table row, applying the dash rules of its kind (FR-105, FR-107, FR-110).
+
+    Args:
+        label: Row label (campaign, channel or location name).
+        kind: The row kind.
+        amount: The row's computed spend (ignored when the kind has unknown spend).
+        tally: The row's counts.
+
+    Returns:
+        The row.
+    """
+    spend, spend_note = row_spend(kind, amount)
+    if kind in (RowKind.paid, RowKind.paid_no_calls) and spend:
+        costs = _costs(spend, tally)
+    else:
+        note = KIND_NOTES[kind] if kind != RowKind.paid else NO_CALLS_NOTE
+        costs = {name: _dash(note) for name in
+                 ("cost_per_call", "cost_per_lead", "cost_per_booking", "return_on_spend")}
+    return SpendRow(
+        label=label,
+        kind=kind,
+        spend=spend,
+        spend_note=spend_note,
+        calls=tally.calls,
+        leads=tally.leads,
+        bookings=tally.bookings,
+        booked_revenue=tally.booked_revenue,
+        non_leads=tally.non_leads,
+        non_lead_share=figure(tally.non_leads, tally.calls, "calls", NO_CALLS_NOTE),
+        spend_on_non_leads=_dash(KIND_NOTES.get(kind, NO_CALLS_NOTE)),
+        above_average_non_leads=False,
+        **costs,
+    )
+
+
+def _campaign_rows(rows: list[Call], campaigns: list[dict[str, Any]],
+                   days: int) -> list[SpendRow]:
+    """Build the campaign table (data-model.md "Tables" Campaign rows; FR-104, FR-104a).
+
+    Args:
+        rows: The call set.
+        campaigns: Loaded campaigns.
+        days: Days in the period.
+
+    Returns:
+        Campaign rows in display order (FR-118).
+    """
+    by_id = {c["campaign_id"]: c for c in campaigns}
+    groups: dict[str, list[Call]] = {}
+    no_campaign: list[Call] = []
+    unknown: list[Call] = []
+    for call in rows:
+        campaign_id = call.get("campaign_id")
+        if not campaign_id:
+            no_campaign.append(call)
+        elif campaign_id in by_id:
+            groups.setdefault(campaign_id, []).append(call)
+        else:
+            unknown.append(call)
+
+    table: list[SpendRow] = []
+    for campaign_id, campaign in by_id.items():
+        calls = groups.get(campaign_id, [])
+        budget = float(campaign["daily_budget_usd"])
+        kind = classify_campaign(budget, len(calls))
+        if kind is not None:
+            table.append(build_row(campaign["name"], kind, campaign_spend(budget, days),
+                                   _tally(calls)))
+    if no_campaign:
+        table.append(build_row(NO_CAMPAIGN, RowKind.no_campaign, 0.0, _tally(no_campaign)))
+    if unknown:
+        table.append(build_row(UNKNOWN_CAMPAIGN, RowKind.unknown_campaign, 0.0, _tally(unknown)))
+    return sort_rows(table)
+
+
+def _totals(campaign_rows: list[SpendRow], campaigns_loaded: bool) -> SpendTotals:
+    """Build the totals line: paid campaigns only (data-model.md "Tables" Totals; FR-108).
+
+    Args:
+        campaign_rows: The campaign table.
+        campaigns_loaded: False when no campaigns file has been loaded.
+
+    Returns:
+        The totals.
+    """
+    paid = [r for r in campaign_rows if r.kind == RowKind.paid]
+    tally = _Tally(
+        calls=sum(r.calls for r in paid),
+        leads=sum(r.leads for r in paid),
+        bookings=sum(r.bookings for r in paid),
+        booked_revenue=sum(r.booked_revenue for r in paid),
+        non_leads=sum(r.non_leads for r in paid),
+    )
+    spend: float | None = sum(r.spend or 0.0 for r in campaign_rows
+                              if r.kind in (RowKind.paid, RowKind.paid_no_calls))
+    spend_note: str | None = None
+    if not campaigns_loaded:
+        spend, spend_note = None, KIND_NOTES[RowKind.no_campaigns_loaded]
+        costs = {name: _dash(spend_note) for name in
+                 ("cost_per_call", "cost_per_lead", "cost_per_booking", "return_on_spend")}
+    elif not spend:
+        costs = {name: _dash(KIND_NOTES[RowKind.no_paid_campaigns]) for name in
+                 ("cost_per_call", "cost_per_lead", "cost_per_booking", "return_on_spend")}
+    else:
+        costs = _costs(spend, tally)
+    return SpendTotals(
+        spend=spend,
+        spend_note=spend_note,
+        calls=tally.calls,
+        leads=tally.leads,
+        bookings=tally.bookings,
+        booked_revenue=tally.booked_revenue,
+        non_leads=tally.non_leads,
+        non_lead_share=figure(tally.non_leads, tally.calls, "calls", NO_CALLS_NOTE),
+        spend_on_non_leads=_dash(NO_CALLS_NOTE),
+        all_calls_non_lead_share=_dash(NO_CALLS_NOTE),
+        caption=TOTALS_CAPTION,
+        **costs,
+    )
+
+
 def compute_spend_view(
     calls: list[Call],
     campaigns: list[dict[str, Any]],
@@ -165,5 +376,15 @@ def compute_spend_view(
         return SpendView(version_mode=version_mode, has_data=False, empty_message=EMPTY_MESSAGE,
                          campaigns=[], channels=[], locations=[], chart=[],
                          location_caption=LOCATION_CAPTION)
-    return SpendView(version_mode=version_mode, has_data=True, period=period, campaigns=[],
-                     channels=[], locations=[], chart=[], location_caption=LOCATION_CAPTION)
+    campaign_rows = _campaign_rows(rows, campaigns, period.days)
+    return SpendView(
+        version_mode=version_mode,
+        has_data=True,
+        period=period,
+        totals=_totals(campaign_rows, bool(campaigns)),
+        campaigns=campaign_rows,
+        channels=[],
+        locations=[],
+        chart=[],
+        location_caption=LOCATION_CAPTION,
+    )

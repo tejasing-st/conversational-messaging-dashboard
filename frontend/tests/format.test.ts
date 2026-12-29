@@ -1,0 +1,26 @@
+/**
+ * Tests for display formats added in spec 2 (T020): return on spend and the period.
+ */
+import { describe, expect, it } from "vitest";
+
+import { formatPeriod, formatReturnOnSpend } from "../src/format";
+
+describe("formatReturnOnSpend", () => {
+  it("shows dollars of booked revenue per $1, rounded only on display (FR-106, FR-120a)", () => {
+    expect(formatReturnOnSpend(3.4094289)).toBe("$3.41 per $1");
+  });
+
+  it("shows zero return as $0.00 per $1", () => {
+    expect(formatReturnOnSpend(0)).toBe("$0.00 per $1");
+  });
+
+  it("uses thousands separators for large returns", () => {
+    expect(formatReturnOnSpend(1234.5)).toBe("$1,234.50 per $1");
+  });
+});
+
+describe("formatPeriod", () => {
+  it("formats start, end and day count", () => {
+    expect(formatPeriod("2026-09-01", "2026-10-30", 60)).toBe("Sep 1, 2026 – Oct 30, 2026, 60 days");
+  });
+});

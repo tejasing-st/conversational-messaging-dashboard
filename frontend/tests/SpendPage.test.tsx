@@ -243,3 +243,115 @@ describe("Spend page: navigation and states", () => {
     expect(fetchMock).toHaveBeenCalledTimes(2);
   });
 });
+
+/**
+ * Find the campaign table.
+ * @returns The table element.
+ */
+async function campaignTable(): Promise<HTMLElement> {
+  return within(await screen.findByRole("region", { name: "Spend by campaign" })).getByRole("table");
+}
+
+/**
+ * Return the cells of the body row whose first cell is the given label.
+ * @param table - The table.
+ * @param label - Row label.
+ * @returns The row's cells.
+ */
+function rowCells(table: HTMLElement, label: string): HTMLElement[] {
+  const row = within(table)
+    .getAllByRole("row")
+    .find((r) => within(r).queryAllByRole("cell")[0]?.textContent?.startsWith(label));
+  if (!row) throw new Error(`No row ${label}`);
+  return within(row).getAllByRole("cell");
+}
+
+/**
+ * Return the cell under a column header in a row.
+ * @param table - The table.
+ * @param label - Row label.
+ * @param column - Column header text.
+ * @returns The cell.
+ */
+function cell(table: HTMLElement, label: string, column: string): HTMLElement {
+  const headers = within(table).getAllByRole("columnheader").map((h) => h.textContent);
+  const index = headers.indexOf(column);
+  if (index < 0) throw new Error(`No column ${column}`);
+  return rowCells(table, label)[index];
+}
+
+describe("Spend page: campaign table and totals (US1)", () => {
+  it("has the campaign columns in order", async () => {
+    vi.stubGlobal("fetch", vi.fn().mockResolvedValue(json(200, spendView())));
+    render(<SpendPage />);
+    const headers = within(await campaignTable()).getAllByRole("columnheader").map((h) => h.textContent);
+    expect(headers.slice(0, 10)).toEqual([
+      "Campaign", "Spend", "Calls", "Leads", "Bookings", "Booked revenue",
+      "Cost per call", "Cost per lead", "Cost per booking", "Return on spend",
+    ]);
+  });
+
+  it("formats money, counts and return on spend (FR-020b, FR-106)", async () => {
+    vi.stubGlobal("fetch", vi.fn().mockResolvedValue(json(200, spendView())));
+    render(<SpendPage />);
+    const table = await campaignTable();
+    expect(cell(table, "Search - Brand Terms", "Spend")).toHaveTextContent("$9,000.00");
+    expect(cell(table, "Search - Brand Terms", "Calls")).toHaveTextContent("600");
+    expect(cell(table, "Search - Brand Terms", "Booked revenue")).toHaveTextContent("$30,690.00");
+    expect(cell(table, "Search - Brand Terms", "Cost per call")).toHaveTextContent("$15.00");
+    expect(cell(table, "Search - Brand Terms", "Return on spend")).toHaveTextContent("$3.41 per $1");
+  });
+
+  it("captions every cost with its denominator (FR-120)", async () => {
+    vi.stubGlobal("fetch", vi.fn().mockResolvedValue(json(200, spendView())));
+    render(<SpendPage />);
+    const table = await campaignTable();
+    expect(cell(table, "Search - Brand Terms", "Cost per lead")).toHaveTextContent(
+      "$42.06$9,000.00 across 214 leads",
+    );
+    expect(cell(table, "Search - Brand Terms", "Return on spend")).toHaveTextContent(
+      "$30,690.00 booked revenue from $9,000.00 spend",
+    );
+  });
+
+  it("shows a dash with the note for rows without spend (FR-107)", async () => {
+    vi.stubGlobal("fetch", vi.fn().mockResolvedValue(json(200, spendView())));
+    render(<SpendPage />);
+    const table = await campaignTable();
+    expect(cell(table, "Website - Organic", "Spend")).toHaveTextContent("$0.00");
+    expect(cell(table, "Website - Organic", "Cost per lead")).toHaveTextContent("—No budget");
+    expect(cell(table, "No campaign", "Spend")).toHaveTextContent("—No campaign");
+    expect(cell(table, "No campaign", "Return on spend")).toHaveTextContent("—No campaign");
+  });
+
+  it("keeps rows in the order the gateway sent", async () => {
+    vi.stubGlobal("fetch", vi.fn().mockResolvedValue(json(200, spendView())));
+    render(<SpendPage />);
+    const table = await campaignTable();
+    const labels = within(table)
+      .getAllByRole("row")
+      .slice(1)
+      .map((r) => within(r).queryAllByRole("cell")[0]?.textContent ?? "");
+    expect(labels.slice(0, 3)).toEqual(["Search - Brand Terms", "Website - Organic", "No campaign"]);
+  });
+
+  it("shows the totals line with its caption (FR-108)", async () => {
+    vi.stubGlobal("fetch", vi.fn().mockResolvedValue(json(200, spendView())));
+    render(<SpendPage />);
+    const table = await campaignTable();
+    expect(cell(table, "Total", "Spend")).toHaveTextContent("$9,000.00");
+    expect(cell(table, "Total", "Return on spend")).toHaveTextContent("$3.41 per $1");
+    expect(screen.getByText("Totals include paid campaigns only.")).toBeInTheDocument();
+  });
+
+  it("shows unknown total spend with its note", async () => {
+    const view = spendView();
+    const note = "Upload a campaigns file to see spend.";
+    const dash = fig(null, null, null, null, note);
+    view.totals = { ...view.totals, spend: null as unknown as number, spend_note: note as unknown as null,
+      cost_per_call: dash, cost_per_lead: dash, cost_per_booking: dash, return_on_spend: dash };
+    vi.stubGlobal("fetch", vi.fn().mockResolvedValue(json(200, view)));
+    render(<SpendPage />);
+    expect(cell(await campaignTable(), "Total", "Spend")).toHaveTextContent(`—${note}`);
+  });
+});

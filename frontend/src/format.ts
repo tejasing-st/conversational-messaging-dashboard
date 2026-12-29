@@ -88,3 +88,13 @@ export function formatDateTime(isoDateTime: string): string {
 export function formatPeriod(start: string, end: string, days: number): string {
   return `${formatDate(start)} – ${formatDate(end)}, ${formatCount(days)} ${days === 1 ? "day" : "days"}`;
 }
+
+/**
+ * Format return on spend as booked revenue per dollar spent, e.g. 3.41 → "$3.41 per $1"
+ * (spec 2 FR-106). The value arrives at full precision and is rounded only here.
+ * @param value - Booked revenue divided by spend.
+ * @returns The formatted return.
+ */
+export function formatReturnOnSpend(value: number): string {
+  return `${formatMoney(value)} per $1`;
+}
