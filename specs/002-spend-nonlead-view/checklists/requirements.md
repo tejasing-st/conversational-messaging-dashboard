@@ -36,4 +36,6 @@
 - Requirement IDs start at FR-101 / SC-101 so they do not clash with spec 1 (FR-001..FR-022).
 - Sample reference figures in SC-101 (60 days, $85,800.00 total spend) were computed from
   sample-data/ on 2026-12-29.
+- Re-validated 2026-12-29 after /speckit-clarify (4 answers: chart FR-117a, highlight tag
+  FR-112a, rounding FR-120a, load time SC-107): 16/16 still passing, no regressions.
 - Items marked incomplete require spec updates before `/speckit-clarify` or `/speckit-plan`

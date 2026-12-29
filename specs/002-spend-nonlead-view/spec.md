@@ -40,6 +40,17 @@ Owner decisions taken before the spec was written:
   spend, "Not linked to a location" row in the location table.
 - Q: How is return on spend shown? → A: "$3.41 per $1" (booked revenue per dollar spent).
 
+### Session 2026-12-29 (clarify)
+
+- Q: Should the Spend page show a chart, or tables only? → A: One stacked bar chart for campaigns:
+  each bar is the campaign's spend, split into spend on non-leads and the rest; tables below.
+- Q: Should the page point out problem rows? → A: Yes. Rows whose non-lead share is above the
+  "All calls" non-lead share get a plain tag "Above average non-leads", in every table.
+- Q: When are spend numbers rounded to cents? → A: Only when shown. All sums, splits and
+  divisions use full precision.
+- Q: How fast must the Spend page show its numbers for the sample data? → A: Within 2 seconds of
+  opening the page or switching the version toggle, on a normal laptop.
+
 ## User Scenarios & Testing *(mandatory)*
 
 The user is the same marketer as in spec 1 (technical skill roughly 3-4 out of 10). Their main
@@ -96,6 +107,11 @@ equals spend × that share.
    shown, **Then** those calls are in the denominator but not in the non-lead count.
 3. **Given** a row with no spend (no budget, no campaign, unknown campaign), **When** the page
    loads, **Then** non-lead share is still shown and spend on non-leads shows "—".
+4. **Given** the "All calls" non-lead share is 32.4%, **When** a row's non-lead share is 40.0%,
+   **Then** that row carries the tag "Above average non-leads"; a row at 32.4% or lower does not.
+5. **Given** the sample data, **When** the page loads, **Then** a bar chart above the campaign
+   table shows one bar per campaign with spend, each split into "Spend on non-leads" and "Other
+   spend".
 
 ---
 
@@ -213,6 +229,9 @@ gives correct per-call numbers.
   totals line MUST show the sum over paid campaigns.
 - **FR-112**: The totals line MUST also show non-lead share across all calls in the data, labeled
   "All calls", next to the paid-campaigns figure.
+- **FR-112a**: In every table, a row whose non-lead share is strictly above the "All calls"
+  non-lead share (FR-112) MUST carry the plain tag "Above average non-leads". Rows with 0 calls
+  get no tag.
 - **FR-113**: No call MUST ever be dropped from any count on this page because of its outcome.
 
 **Channel and location tables (F4)**
@@ -232,6 +251,10 @@ gives correct per-call numbers.
 
 **Shared rules**
 
+- **FR-117a**: Above the campaign table the page MUST show one bar chart with one bar per
+  campaign row that has spend above $0, in table order. Each bar MUST be split into "Spend on
+  non-leads" and "Other spend", with a legend and readable text labels (spec 1 accessibility
+  rule). Rows with $0 or unknown spend are not charted.
 - **FR-118**: Rows in every table MUST be ordered by spend, highest first. Rows with $0 or unknown
   spend MUST come last. Ties MUST be ordered by name.
 - **FR-119**: The page MUST have the same "latest version / all versions" toggle and caption as
@@ -240,6 +263,9 @@ gives correct per-call numbers.
 - **FR-120**: Every rate, share and cost MUST show its denominator in a plain caption (e.g.,
   "Cost per lead $42.10 — $9,000.00 across 214 leads"). When the denominator is zero, the value
   MUST show "—" with a plain note, never zero or infinity.
+- **FR-120a**: All calculations (spend, splits, sums, costs, shares) MUST use full precision.
+  Values MUST be rounded only when shown (money to cents, percentages to 1 decimal, per spec 1
+  FR-020b). Shown amounts may therefore differ from a shown total by a few cents.
 - **FR-121**: Labels, display names, number formats and the "can't reach the data" message MUST
   follow spec 1 FR-020, FR-020a, FR-020b and FR-020c. Campaign and location names MUST be shown,
   not IDs.
@@ -274,14 +300,16 @@ No new stored data. The page uses spec 1's entities:
   same data, for both version modes. The reference numbers come from separate test code that
   shares nothing with the page's calculation code.
 - **SC-103**: Call counts in each of the campaign, channel and location tables add up to total
-  calls; location spend across all location rows adds up to total spend (to the
-  cent).
+  calls; location spend across all location rows adds up to total spend, checked on
+  unrounded values (difference under $0.01).
 - **SC-104**: Zero calls are left out of any table because of their outcome; "Not qualified"
   calls appear in every count and denominator.
 - **SC-105**: A marketer can answer "which campaign has the highest cost per lead?" and "how much
   of my spend drew non-lead callers?" from the Spend page within 1 minute of opening it, without
   help.
 - **SC-106**: The Spend page works with AI turned off.
+- **SC-107**: With the sample data loaded, all numbers and the chart on the Spend page are shown
+  within 2 seconds of opening the page or switching the version toggle, on a normal laptop.
 
 ## Assumptions
 
