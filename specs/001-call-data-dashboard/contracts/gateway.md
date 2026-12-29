@@ -2,8 +2,10 @@
 
 The gateway (port 8000) is the only API the UI calls (Constitution Principle II). It forwards
 requests unchanged to the owning service and returns the response unchanged. Its own OpenAPI spec
-is the union of the routes below with the schemas from the service contracts; UI types are
-generated from it with `openapi-typescript`.
+is built by `scripts/export_openapi.py` by merging the routes below with the schemas from the
+exported service specs (`services/ingestion/openapi.json`, `services/analytics/openapi.json`), so
+the services stay the single source of truth for schemas. UI types are generated from it with
+`openapi-typescript`.
 
 | Gateway route | Method | Forwards to | Contract |
 |---------------|--------|-------------|----------|
@@ -15,5 +17,9 @@ generated from it with `openapi-typescript`.
 Ingestion's `/call-versions`, `/campaigns` and `/locations` are internal (Analytics only) and are
 not exposed through the gateway.
 
-Errors: if a backend service is unreachable, the gateway returns 502 with
-`{"message": "<plain-language text naming the unavailable part>"}`.
+Errors: all services use one error shape, `{"message": "...", "details": {...} | null}`.
+Invalid inputs return 422. If a backend service is unreachable or does not answer in time, the
+gateway returns 502 with a plain-language message.
+
+Timeouts: 10 seconds for reads, 60 seconds for uploads (gateway → services and
+analytics → ingestion).

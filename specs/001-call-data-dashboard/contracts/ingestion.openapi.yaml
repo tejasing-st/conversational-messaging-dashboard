@@ -44,7 +44,7 @@ paths:
             application/json:
               schema: { $ref: "#/components/schemas/UploadSummary" }
         "422":
-          description: File rejected (missing required columns, empty, or not a CSV)
+          description: File rejected (missing required columns, empty, not a CSV) or invalid file_type/mode
           content:
             application/json:
               schema: { $ref: "#/components/schemas/Problem" }
@@ -102,15 +102,18 @@ components:
       enum: [booked, qualified_lead, not_qualified, missed, voicemail]
     UploadIssue:
       type: object
-      required: [row_number, severity, reason]
+      required: [severity, reason]
       properties:
-        row_number: { type: integer, minimum: 1 }
+        row_number:
+          type: [integer, "null"]
+          minimum: 2
+          description: Spreadsheet line number (header is line 1); null for file-level warnings
         severity: { type: string, enum: [skipped, warning] }
         reason: { type: string, description: Plain-language explanation }
     UploadSummary:
       type: object
       required: [upload_id, file_type, mode, uploaded_at, rows_loaded,
-                 rows_ignored_as_repeats, rows_skipped, issues]
+                 rows_ignored_as_repeats, rows_skipped, warnings, issues_total, issues]
       properties:
         upload_id: { type: integer }
         file_type: { $ref: "#/components/schemas/FileType" }
@@ -119,8 +122,12 @@ components:
         rows_loaded: { type: integer }
         rows_ignored_as_repeats: { type: integer }
         rows_skipped: { type: integer }
+        warnings: { type: integer, description: Rows loaded with a warning (included in rows_loaded) }
+        issues_total: { type: integer, description: Total skipped rows plus warnings }
         issues:
           type: array
+          maxItems: 100
+          description: First 100 issues (FR-005)
           items: { $ref: "#/components/schemas/UploadIssue" }
     CallVersion:
       type: object
@@ -161,9 +168,11 @@ components:
         timezone: { type: string, description: IANA time zone name }
     Problem:
       type: object
+      description: Shared error shape for all services
       required: [message]
       properties:
         message: { type: string, description: Plain-language error }
-        missing_columns:
-          type: array
-          items: { type: string }
+        details:
+          type: [object, "null"]
+          description: 'Optional extra data, e.g. {"missing_columns": ["outcome"]}'
+          additionalProperties: true

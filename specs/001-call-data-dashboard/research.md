@@ -79,3 +79,21 @@ All decisions below were made by the project owner during the `/speckit-plan` in
 - **Decision**: On "Merge", a campaigns or locations row whose ID already exists overwrites the
   existing row.
 - **Rationale**: Owner choice; lets a marketer correct a name or budget by re-uploading.
+
+## Gateway spec source
+
+- **Decision**: The gateway OpenAPI spec is built by merging the exported ingestion and analytics
+  specs; the gateway does not redefine schemas.
+- **Rationale**: One source of truth, so UI types cannot drift from the services.
+- **Alternatives considered**: Typed gateway models plus a drift test (duplicated schemas).
+
+## Errors and timeouts
+
+- **Decision**: One error shape `{message, details}` across services; invalid inputs return 422;
+  timeouts 10 s for reads and 60 s for uploads; timeouts and unreachable services return 502 and
+  the UI shows the "try again" message (FR-020c).
+
+## Display names and formats
+
+- **Decision**: Services return display names (FR-020a) in labels; the UI formats money, percent
+  and durations per FR-020b. Formatting is presentation, not metric calculation (Principle II).

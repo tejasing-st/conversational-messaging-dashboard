@@ -34,6 +34,11 @@ paths:
           content:
             application/json:
               schema: { $ref: "#/components/schemas/MetricsSummary" }
+        "422":
+          description: Invalid version_mode
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Problem" }
         "502":
           description: Ingestion service unreachable
           content:
@@ -65,9 +70,13 @@ components:
       enum: [latest, all]
     Problem:
       type: object
+      description: Shared error shape for all services
       required: [message]
       properties:
         message: { type: string, description: Plain-language error }
+        details:
+          type: [object, "null"]
+          additionalProperties: true
     NullableNumberWithNote:
       type: object
       required: [value]
@@ -139,7 +148,9 @@ components:
           additionalProperties: true
         changed_fields:
           type: array
-          description: Field names that differ from the previous version (empty for the first)
+          description: >
+            Display names of fields whose stored value differs from the previous version
+            (empty for the first)
           items: { type: string }
     CallHistory:
       type: object

@@ -27,6 +27,17 @@ messy data, F3 core call-performance dashboard."
   automatically on later upload (Option A).
 - Q: What is the longest a marketer should need to get from opening the product to seeing the
   dashboard for the sample data, without help? → A: Under 5 minutes.
+- Readiness-checklist review (2026-12-28), owner decisions: empty or non-CSV file rejected whole;
+  revenue/outcome mismatch loaded with a warning; extra columns ignored with one warning; repeated
+  reference ID in one file → last row wins with a warning; spreadsheet line numbers in reports;
+  summary shows totals plus first 100 issues; all-or-nothing upload per file; no past-uploads
+  page; "Processing…"/"Loading…" messages; outcome shares divided by all calls; duration labeled
+  as including ring time; caption explaining "All versions"; FR-011 reworded (no outcome ever
+  excluded); display names and formats (FR-020a, FR-020b); plain-language rule (FR-020);
+  accessibility out of scope except chart labels; "Try again" message when a service is down
+  (FR-020c); one error shape and 422 for invalid input; timeouts 10 s reads / 60 s uploads;
+  gateway spec merged from service specs; calls by campaign (FR-017a); Replace drops → "Unknown
+  campaign"; SC-005 timed walkthrough; SC-002 independent test code.
 
 ## User Scenarios & Testing *(mandatory)*
 
@@ -138,11 +149,24 @@ shown, with the outcome changing from empty to qualified_lead.
   row is skipped and reported with a plain-language reason.
 - A row has an unreadable timestamp, a negative duration, or an end time before its start time:
   the row is skipped and reported with a plain-language reason.
-- A booked call has no revenue, or a non-booked call has revenue.
-- An uploaded file is empty or is not a CSV.
+- A booked call has no revenue, or a non-booked call has revenue: the row is loaded, counted in
+  metrics, and listed as a warning.
+- An uploaded file is empty or is not a CSV: the whole file is rejected with a plain message
+  (e.g., "This file is empty", "This isn't a CSV file") and nothing is loaded.
+- A file has extra columns not in the schema: they are ignored and one warning names them.
+- A campaigns or locations file repeats the same ID: the last row wins and a warning is listed.
+- An upload fails partway through: nothing from that file is kept; data stays as it was before
+  the upload.
+- An upload has many skipped rows or warnings: the summary states the totals and lists the first
+  100 issues.
 - Calls are uploaded before their campaigns or locations files: the calls show as "Unknown
   campaign" / "Unknown location" until the matching file is uploaded, then show the real names
   without re-uploading the calls.
+- Campaigns are replaced and a campaign used by calls is not in the new file: those calls show
+  "Unknown campaign".
+- A day in the date range has no calls: the calls-over-time view shows it as zero.
+- A backend part is not running or does not answer in time: the marketer sees "The dashboard
+  can't reach the data right now. Please try again in a minute." with a "Try again" button.
 
 ## Requirements *(mandatory)*
 
@@ -151,22 +175,39 @@ shown, with the outcome changing from empty to qualified_lead.
 **Upload (F1)**
 
 - **FR-001**: System MUST let the marketer upload calls, campaigns and locations CSV files.
+- **FR-001a**: Required columns per file type:
+  - calls: call_id, started_at, ended_at, duration_seconds, caller_number_hash, tracking_number,
+    campaign_id, marketing_channel, location_id, answered, outcome, revenue_usd, agent_id,
+    updated_at
+  - campaigns: campaign_id, name, channel, daily_budget_usd
+  - locations: location_id, name, timezone
 - **FR-002**: System MUST ask the marketer to choose "Merge" or "Replace" for each upload.
 - **FR-003**: "Replace" MUST remove all previously loaded data of that file type before loading
   the new file.
 - **FR-004**: "Merge" MUST add the new rows to the existing data of that file type. A call row
-  with the same call ID and update time as a row already loaded MUST be ignored, so re-uploading
-  the same file does not double-count.
-- **FR-005**: System MUST show an upload summary with rows loaded and rows skipped per file.
+  with the same call ID and update time as a row already loaded, or as an earlier row in the same
+  file, MUST be ignored, so re-uploading the same file does not double-count.
+- **FR-005**: System MUST show an upload summary per file with rows loaded, rows ignored as
+  repeats, and rows skipped. Rows loaded with a warning count as loaded. The summary states the
+  totals and lists the first 100 skipped rows and warnings.
+- **FR-005a**: An upload MUST be all-or-nothing per file: if processing fails partway, nothing
+  from that file is kept.
+- **FR-005b**: While an upload is processing or dashboard data is loading, the UI MUST show a
+  plain "Processing…" or "Loading…" message.
 
 **Cleaning and validation (F2)**
 
-- **FR-006**: System MUST check that each file has its required columns, as listed in the brief
-  schema, and name any missing columns in a plain-language message.
+- **FR-006**: System MUST check that each file has its required columns (FR-001a) and name any
+  missing columns in a plain-language message. An empty file or a file that is not a CSV MUST be
+  rejected whole with a plain message. Extra columns MUST be ignored with one warning naming them.
 - **FR-007**: System MUST load valid rows and skip invalid rows, listing each skipped row with its
-  row number and a plain-language reason. A calls row is invalid if it has a marketing channel
-  or outcome outside the allowed list, an unreadable timestamp, a negative duration, or an end
-  time before its start time.
+  spreadsheet line number (header is line 1, first data row is line 2) and a plain-language
+  reason. A calls row is invalid if it has a marketing channel or outcome outside the allowed
+  list, an unreadable timestamp, a negative duration, or an end time before its start time.
+- **FR-007a**: A booked call with no revenue, or a non-booked call with revenue, MUST be loaded
+  and listed as a warning.
+- **FR-007b**: When a campaigns or locations file repeats the same ID, the last row MUST win and a
+  warning MUST be listed.
 - **FR-008**: System MUST keep every version of a call (rows sharing a call ID with different
   update times).
 - **FR-009**: System MUST treat a missing outcome as "Unknown / not yet classified".
@@ -177,9 +218,11 @@ shown, with the outcome changing from empty to qualified_lead.
   distinct from "No campaign" (ID empty).
 - **FR-010b**: Campaign and location names shown on the dashboard MUST always reflect the
   currently loaded campaigns and locations, so uploading those files after the calls replaces
-  "Unknown campaign" / "Unknown location" with real names without re-uploading the calls.
-- **FR-011**: System MUST keep non-lead calls (not_qualified, missed, voicemail, unknown) in all
-  data and counts.
+  "Unknown campaign" / "Unknown location" with real names without re-uploading the calls. After a
+  campaigns or locations "Replace", calls whose ID is no longer present show "Unknown campaign" /
+  "Unknown location".
+- **FR-011**: No outcome (including not qualified, missed, voicemail and "Unknown / not yet
+  classified") may ever be excluded from stored data or from any count.
 
 **Dashboard (F3)**
 
@@ -187,23 +230,48 @@ shown, with the outcome changing from empty to qualified_lead.
 - **FR-013**: Dashboard MUST show answer rate, defined as calls marked answered divided by total
   calls.
 - **FR-014**: Dashboard MUST show the count and share of each outcome, including "Unknown / not
-  yet classified".
+  yet classified". Each share is divided by all calls (including missed, voicemail and unknown),
+  so shares add up to 100%.
 - **FR-015**: Dashboard MUST show total revenue and two clearly labeled averages: revenue per
   call (total revenue ÷ all calls) and average booking value (total revenue ÷ booked calls).
 - **FR-016**: Dashboard MUST show calls over time, grouped by day in UTC, and label the chart as
-  UTC.
-- **FR-017**: Dashboard MUST show average call duration.
+  UTC. Days in the range with no calls MUST be shown as zero.
+- **FR-017**: Dashboard MUST show average call duration, labeled "Average call length (includes
+  ring time)".
+- **FR-017a**: Dashboard MUST show the count and share of calls per campaign, including "No
+  campaign" and "Unknown campaign" groups.
 - **FR-018**: Marketer MUST be able to switch all dashboard numbers between "latest version of
   each call" and "all versions", with the active choice always visible. The dashboard opens in
-  "latest version of each call" mode.
-- **FR-019**: Marketer MUST be able to open a call and see all its versions in update-time order,
-  with changed fields highlighted.
+  "latest version of each call" mode. A caption next to the toggle MUST read: "All versions counts
+  every update of a call, so one call can be counted more than once."
+- **FR-019**: Marketer MUST be able to open a call by typing its call ID and see all its versions
+  in update-time order, with changed fields highlighted. A field counts as changed when its stored
+  value differs from the previous version; it is shown with its display name.
 - **FR-020**: All labels and messages MUST use plain language suitable for a non-technical
-  marketer.
+  marketer. UI text MUST NOT show raw codes or field names (e.g., `not_qualified`,
+  `paid_search`); only display names (FR-020a). IDs appear only where the marketer typed them
+  (call ID) or in unknown campaign/location warnings.
+- **FR-020a**: Display names: booked → "Booked", qualified_lead → "Qualified lead",
+  not_qualified → "Not qualified", missed → "Missed", voicemail → "Voicemail"; paid_search →
+  "Paid search", social → "Social", display → "Display", organic → "Organic", direct →
+  "Direct", referral → "Referral".
+- **FR-020b**: Display formats: money as US dollars with 2 decimals ($1,234.56); percentages with
+  1 decimal (80.0%); durations as minutes and seconds (5m 14s).
+- **FR-020c**: When a backend part is not running or does not answer in time, the UI MUST show
+  "The dashboard can't reach the data right now. Please try again in a minute." with a "Try
+  again" button.
 - **FR-021**: All features in this spec MUST work without any AI model.
 - **FR-022**: Every rate, share and average on the dashboard MUST show its denominator in a plain
   caption under the value (e.g., "Answer rate 80% — 4,000 of 5,000 calls"; "Average booking
-  value $210 — across 1,222 booked calls").
+  value $210 — across 1,222 booked calls"). When the denominator is zero, the value MUST be shown
+  as empty with a plain note (e.g., "No booked calls yet"), not as zero.
+
+### Glossary
+
+- **No campaign**: the call's campaign ID is empty.
+- **Unknown campaign**: the call has a campaign ID that is not in the loaded campaigns.
+- **Unknown location**: the call has a location ID that is not in the loaded locations.
+- **Unknown / not yet classified**: the call's outcome is empty.
 
 ### Key Entities *(include if feature involves data)*
 
@@ -224,13 +292,16 @@ shown, with the outcome changing from empty to qualified_lead.
 - **SC-001**: Uploading the sample data (5,411 call rows, 12 campaigns, 8 locations) loads every
   valid row, and the summary counts match the files.
 - **SC-002**: Every dashboard number matches an independent manual calculation over the same data
-  for both the "latest version" and "all versions" choices.
+  for both the "latest version" and "all versions" choices. The reference numbers come from
+  separate test code that shares nothing with the dashboard's calculation code.
 - **SC-003**: With "latest version" selected, total calls for the sample data equals 5,000; with
   "all versions" selected it equals 5,411.
 - **SC-004**: Every skipped row in an upload is reported with a reason; zero rows are dropped
   silently.
 - **SC-005**: A marketer can go from opening the product to seeing the dashboard for the sample
-  data in under 5 minutes without help.
+  data in under 5 minutes without help. Measured by a timed walkthrough: start with the product
+  open, no data loaded and the sample files on disk; stop when the dashboard shows numbers; one
+  first-time person, no help.
 - **SC-006**: All dashboard views in this spec work with AI turned off.
 - **SC-007**: Uploading the same calls file twice with "Merge" leaves all dashboard numbers
   unchanged.
@@ -240,6 +311,13 @@ shown, with the outcome changing from empty to qualified_lead.
 - Users and data come from the brief and kickoff: one marketing team, mock data only, no
   authentication or multi-tenancy (out of scope per brief).
 - Required columns and allowed values are those in the brief's calls.csv schema and the
-  campaigns/locations column lists.
+  campaigns/locations column lists. Checked on 2026-12-28: every row of the sample data uses
+  only allowed values, has valid timestamps and durations, and references known campaigns and
+  locations.
+- The dashboard depends on the data-storing part of the system being available; when it is not,
+  FR-020c applies. Timeouts: 10 seconds for reads, 60 seconds for uploads.
+- Accessibility beyond readable text labels on charts is out of scope (polished UI is out of
+  scope per the brief).
+- A page listing past uploads is out of scope for this spec; upload records are still stored.
 - Spend view and non-lead analysis (F4-F5), agent analysis and scoring (F6-F9) and AI features
   (F10-F12) are separate later specs.
