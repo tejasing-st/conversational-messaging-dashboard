@@ -124,6 +124,7 @@ def _band_summary(label: str, calls: list[Call], conversations: dict[str, Conver
     missing = sum(c.get("outcome") is None for c in answered)
 
     def share(band: str):
+        """One band's share of the answered calls, with confidence."""
         return figure_with_confidence(bands.count(band), len(answered), DENOMINATOR,
                                       NO_ANSWERED_NOTE, len(answered), missing)
 

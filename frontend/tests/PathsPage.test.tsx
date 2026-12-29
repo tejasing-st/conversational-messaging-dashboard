@@ -23,7 +23,7 @@ const CAPTION = "Booking rate = booked ÷ answered calls.";
 function rate(booked: number, calls: number, label = "answered calls") {
   if (calls === 0) {
     return { value: null, numerator: 0, denominator: 0, denominator_label: label,
-      note: "No answered calls", confidence: null };
+      note: "No answered calls yet", confidence: null };
   }
   const level = calls >= 100 ? "High" : calls >= 30 ? "Medium" : "Low";
   return { value: booked / calls, numerator: booked, denominator: calls, denominator_label: label,

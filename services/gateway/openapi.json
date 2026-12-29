@@ -2050,6 +2050,139 @@
         "title": "Problem",
         "description": "Shared error shape for all services."
       },
+      "RewriteItem": {
+        "properties": {
+          "call_id": {
+            "type": "string",
+            "title": "Call Id"
+          },
+          "steps": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Steps",
+            "description": "Step codes in order; kept as given"
+          },
+          "outcome": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Outcome",
+            "description": "Outcome code; kept as given"
+          },
+          "objection_raised": {
+            "type": "boolean",
+            "title": "Objection Raised"
+          },
+          "transcript": {
+            "type": "string",
+            "title": "Transcript",
+            "description": "Current template transcript"
+          }
+        },
+        "type": "object",
+        "required": [
+          "call_id",
+          "steps",
+          "objection_raised",
+          "transcript"
+        ],
+        "title": "RewriteItem",
+        "description": "One sample call to rewrite (data-model.md RewriteRequest)."
+      },
+      "RewriteOutcome": {
+        "properties": {
+          "call_id": {
+            "type": "string",
+            "title": "Call Id"
+          },
+          "transcript": {
+            "type": "string",
+            "title": "Transcript"
+          },
+          "status": {
+            "type": "string",
+            "title": "Status",
+            "description": "\"rewritten\", \"failed\" or \"skipped\""
+          },
+          "reason": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Reason"
+          }
+        },
+        "type": "object",
+        "required": [
+          "call_id",
+          "transcript",
+          "status"
+        ],
+        "title": "RewriteOutcome",
+        "description": "The new transcript for one call, or the original when it was not rewritten."
+      },
+      "RewriteRequest": {
+        "properties": {
+          "items": {
+            "items": {
+              "$ref": "#/components/schemas/RewriteItem"
+            },
+            "type": "array",
+            "maxItems": 120,
+            "title": "Items"
+          }
+        },
+        "type": "object",
+        "required": [
+          "items"
+        ],
+        "title": "RewriteRequest",
+        "description": "Up to 120 calls per request."
+      },
+      "RewriteResult": {
+        "properties": {
+          "results": {
+            "items": {
+              "$ref": "#/components/schemas/RewriteOutcome"
+            },
+            "type": "array",
+            "title": "Results"
+          },
+          "cost_usd": {
+            "type": "number",
+            "title": "Cost Usd"
+          },
+          "message": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Message"
+          }
+        },
+        "type": "object",
+        "required": [
+          "results",
+          "cost_usd"
+        ],
+        "title": "RewriteResult",
+        "description": "Every item's result in request order, plus the cost of this request."
+      },
       "RowKind": {
         "type": "string",
         "enum": [

@@ -15,6 +15,7 @@ UPDATED = "2026-10-12T22:06:37Z"
 
 
 def _call(cid: str, outcome: str = "booked", updated_at: str = UPDATED) -> dict:
+    """Build a call version for the judge tests."""
     return {"call_id": cid, "answered": True, "outcome": outcome, "agent_id": "agt_1",
             "duration_seconds": 300, "marketing_channel": "paid_search", "updated_at": updated_at}
 
@@ -23,10 +24,12 @@ class FakeAnalytics:
     """Returns a fixed judge sample."""
 
     def __init__(self, ids: list[str]) -> None:
+        """Store the scripted data."""
         self.sample = [{"call_id": cid, "updated_at": UPDATED, "rule_band": "Good",
                         "agent_type": "human"} for cid in ids]
 
     async def judge_sample(self) -> list[dict]:
+        """Return the scripted sample."""
         return self.sample
 
 
@@ -34,25 +37,30 @@ class FakeIngestion:
     """Returns calls and conversations for the sample IDs."""
 
     def __init__(self, ids: list[str]) -> None:
+        """Store the scripted data."""
         self.calls = [_call(cid) for cid in ids] + [_call(ids[0], "missed", "2026-10-01T00:00:00Z")]
         self.convs = [{"call_id": cid, "steps": ["greeting", "identify_need", "offer_booking"],
                        "objection_raised": False, "transcript": f"Transcript of {cid}."}
                       for cid in ids]
 
     async def call_versions(self) -> list[dict]:
+        """Return the scripted call versions."""
         return self.calls
 
     async def conversations(self) -> list[dict]:
+        """Return the scripted conversations."""
         return self.convs
 
 
 def _settings(tmp_path: Path, key: str | None = "sk-test", judge_limit: float = 15.0) -> Settings:
+    """Test settings with a key and a temporary database."""
     return Settings(api_key=key, model="claude-sonnet-5-6", analytics_url="http://a",
                     ingestion_url="http://i", db_path=tmp_path / "ai.db", spend_offset_usd=0.0,
                     judge_limit_usd=judge_limit)
 
 
 def _run(tmp_path, model, ids=("c1", "c2", "c3"), judge_limit=15.0, store=None):
+    """Run the judge once with the given fakes."""
     settings = _settings(tmp_path, judge_limit=judge_limit)
     store = store or Store(settings.db_path)
     budget = Budget(store, judge_limit=judge_limit, project_cap=250, offset=0)
@@ -165,7 +173,9 @@ def test_summary_when_ai_off(tmp_path) -> None:
     settings = _settings(tmp_path, key=None)
 
     class Boom:
+        """Fake Analytics client that is always unreachable."""
         async def judge_sample(self):
+            """Return the scripted sample."""
             raise AssertionError("should not be called")
 
     summary = asyncio.run(judge_summary(settings=settings, store=Store(settings.db_path),

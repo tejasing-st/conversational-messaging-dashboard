@@ -20,12 +20,14 @@ CONVS = [{"call_id": "c1", "steps": ["greeting"], "objection_raised": False, "tr
 
 
 def _client(tmp_path, key: str | None = KEY, model=None) -> TestClient:
+    """Build an AI service client with a fake model and test settings."""
     settings = Settings(api_key=key, model="claude-sonnet-5-6", analytics_url=ANALYTICS,
                         ingestion_url=INGESTION, db_path=tmp_path / "ai.db", spend_offset_usd=1.5)
     return TestClient(create_app(settings=settings, model_client=model or FakeModelClient()))
 
 
 def _mock_backends() -> None:
+    """Make the fake Analytics and Ingestion return the one-call sample."""
     respx.get(f"{ANALYTICS}/scoring/judge-sample").mock(return_value=httpx.Response(200, json=SAMPLE))
     respx.get(f"{INGESTION}/call-versions").mock(return_value=httpx.Response(200, json=CALLS))
     respx.get(f"{INGESTION}/conversations").mock(return_value=httpx.Response(200, json=CONVS))
@@ -107,6 +109,7 @@ def test_claude_down_is_502(tmp_path) -> None:
     _mock_backends()
 
     def boom(_s, _p):
+        """Fake model call that fails to reach Claude."""
         raise ClaudeUnavailable("down")
 
     response = _client(tmp_path, model=FakeModelClient(boom)).post("/ai/judge-runs")

@@ -30,7 +30,7 @@ EMPTY_MESSAGE = "No calls loaded yet. Upload a calls file to see paths."
 CAPTION = (f"Booking rate = booked ÷ answered calls. Paths with fewer than {MIN_CALLS} answered "
            "calls are combined into Other paths.")
 DENOMINATOR = "answered calls"
-NO_CALLS_NOTE = "No answered calls"
+NO_CALLS_NOTE = "No answered calls yet"
 
 Row = dict[str, Any]
 

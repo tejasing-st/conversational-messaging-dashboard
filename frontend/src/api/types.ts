@@ -955,6 +955,68 @@ export interface components {
             } | null;
         };
         /**
+         * RewriteItem
+         * @description One sample call to rewrite (data-model.md RewriteRequest).
+         */
+        RewriteItem: {
+            /** Call Id */
+            call_id: string;
+            /**
+             * Steps
+             * @description Step codes in order; kept as given
+             */
+            steps: string[];
+            /**
+             * Outcome
+             * @description Outcome code; kept as given
+             */
+            outcome?: string | null;
+            /** Objection Raised */
+            objection_raised: boolean;
+            /**
+             * Transcript
+             * @description Current template transcript
+             */
+            transcript: string;
+        };
+        /**
+         * RewriteOutcome
+         * @description The new transcript for one call, or the original when it was not rewritten.
+         */
+        RewriteOutcome: {
+            /** Call Id */
+            call_id: string;
+            /** Transcript */
+            transcript: string;
+            /**
+             * Status
+             * @description "rewritten", "failed" or "skipped"
+             */
+            status: string;
+            /** Reason */
+            reason?: string | null;
+        };
+        /**
+         * RewriteRequest
+         * @description Up to 120 calls per request.
+         */
+        RewriteRequest: {
+            /** Items */
+            items: components["schemas"]["RewriteItem"][];
+        };
+        /**
+         * RewriteResult
+         * @description Every item's result in request order, plus the cost of this request.
+         */
+        RewriteResult: {
+            /** Results */
+            results: components["schemas"]["RewriteOutcome"][];
+            /** Cost Usd */
+            cost_usd: number;
+            /** Message */
+            message?: string | null;
+        };
+        /**
          * RowKind
          * @description What a spend table row stands for; drives its dash rules (data-model.md "Row kinds").
          * @enum {string}

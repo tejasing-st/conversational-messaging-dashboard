@@ -2,7 +2,7 @@
 
 ## Purpose
 
-Accepts CSV uploads (calls, campaigns, locations), checks every row, stores the valid data in
+Accepts CSV uploads (calls, campaigns, locations, conversations, agents), checks every row, stores the valid data in
 SQLite and serves it to other services over REST. It is the **only** service that owns data.
 
 ## Run
@@ -26,7 +26,8 @@ Usually you start everything at once with `./run.sh` (or `make dev`) from the re
 ## Data owned
 
 SQLite tables: `call_versions` (every version of every call, keyed by `call_id` + `updated_at`),
-`campaigns`, `locations`, `uploads` and `upload_issues`. No other service reads this database
+`campaigns`, `locations`, `conversations` (one per call: steps, objection flag, transcript),
+`agents` (name and human/AI type), `uploads` and `upload_issues`. No other service reads this database
 directly; they use the REST endpoints below. The read endpoints are internal (used by
 Analytics); the UI reaches only the upload endpoint, through the gateway.
 
@@ -35,10 +36,12 @@ Analytics); the UI reaches only the upload endpoint, through the gateway.
 | Method | Path             | Purpose                                   |
 |--------|------------------|-------------------------------------------|
 | GET    | `/health`        | Liveness check                            |
-| POST   | `/uploads/{file_type}?mode=merge\|replace` | Upload one CSV (`calls`, `campaigns` or `locations`) as multipart field `file` |
+| POST   | `/uploads/{file_type}?mode=merge\|replace` | Upload one CSV (`calls`, `campaigns`, `locations`, `conversations` or `agents`) as multipart field `file` |
 | GET    | `/call-versions` | All stored call versions                  |
 | GET    | `/campaigns`     | All stored campaigns                      |
 | GET    | `/locations`     | All stored locations                      |
+| GET    | `/conversations` | All stored conversations (steps as a list) |
+| GET    | `/agents`        | All stored agents                         |
 
 ### Uploads
 
@@ -53,6 +56,13 @@ Analytics); the UI reaches only the upload endpoint, through the gateway.
   (ignoring exact repeats of `call_id` + `updated_at`, also inside one file) and overwrites
   campaigns/locations with the same ID. A repeated campaign/location ID in one file: last row
   wins, with a warning.
+- **Conversations** (spec 3): columns `call_id`, `steps` (step codes joined by `|`, in order),
+  `objection_raised` (`true`/`false`) and `transcript`. Steps must be one of greeting,
+  identify_need, qualify, quote_price, handle_objection, confirm_details, offer_booking, wrap_up.
+  A conversation whose call is not loaded, or whose latest call version was not answered, is
+  loaded with a warning. One conversation per call: a later row replaces an earlier one.
+- **Agents** (spec 3): columns `agent_id`, `name` (may be empty) and `type` (`human` or `ai`).
+  Uploading conversations or agents never changes the dashboard or Spend numbers.
 - Each upload runs as one transaction: if anything fails, nothing from the file is kept.
 - The response (`UploadSummary`) gives the totals and the first 100 issues; `issues_total`
   counts all of them.

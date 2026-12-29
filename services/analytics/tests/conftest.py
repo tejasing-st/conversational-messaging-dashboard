@@ -155,6 +155,7 @@ def scoring_calls() -> list[dict[str, Any]]:
         Twelve call versions.
     """
     def call(cid: str, agent: str | None, outcome: str | None, **kw: Any) -> dict[str, Any]:
+        """Build one scoring call version."""
         return make_call(cid, agent_id=agent, outcome=outcome,
                          answered=outcome not in ("missed", "voicemail"),
                          revenue_usd=200.0 if outcome == "booked" else None, **kw)

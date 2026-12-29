@@ -2,8 +2,8 @@
 
 ## Purpose
 
-A thin React + TypeScript UI for marketers: upload data, view the dashboard and look up a
-call's history. It shows what the gateway returns and holds no business logic. Every API type
+A thin React + TypeScript UI for marketers: upload data, view the dashboard and the Spend,
+Agents, Paths and Scoring pages, and look up a call's history. It shows what the gateway returns and holds no business logic. Every API type
 comes from the gateway's OpenAPI spec.
 
 ## Run
@@ -31,13 +31,18 @@ Usually you start everything at once with `./run.sh` (or `make dev`) from the re
 | Path | What it is |
 |------|------------|
 | `src/App.tsx` | App shell and navigation |
-| `src/pages/UploadPage.tsx` | Upload calls, campaigns and locations files (Merge or Replace) |
+| `src/pages/UploadPage.tsx` | Upload calls, campaigns, locations, conversations and agents files (Merge or Replace) |
 | `src/pages/DashboardPage.tsx` | Headline numbers, charts and denominator captions |
 | `src/pages/SpendPage.tsx` | Spend, cost per result and non-lead numbers by campaign, channel and location, with a chart |
+| `src/pages/AgentsPage.tsx` | Human vs AI agents, then each agent's rates |
+| `src/pages/PathsPage.tsx` | Conversation paths and step rates, with an all / human / AI filter |
+| `src/pages/ScoringPage.tsx` | Good / OK / Poor bands, the rules, and the optional AI judge panel |
+| `src/components/ConfidenceBadge.tsx` | High / Medium / Low badge with its reason, and the one-line explanation |
+| `src/components/RateCell.tsx`, `PageStates.tsx`, `useVersionedView.ts` | Shared rate cell, loading / empty / error states, and the version-mode fetch hook |
 | `src/components/VersionToggle.tsx` | Latest version / all versions switch |
 | `src/pages/CallHistoryPage.tsx` | Every version of one call, with changed fields highlighted |
 | `src/api/client.ts` | Plain `fetch` client for the gateway and its error type |
-| `src/format.ts` | Display formats: $1,234.56, 80.0%, 5m 14s, dates in UTC, "$3.41 per $1", the spend period |
+| `src/format.ts` | Display formats: $1,234.56, 80.0%, 5m 14s, dates in UTC, "$3.41 per $1", the spend period, "+35.0 pts" |
 | `tests/` | One Vitest file per page or component |
 
 ## API types

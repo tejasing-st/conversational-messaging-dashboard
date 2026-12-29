@@ -58,6 +58,7 @@ def _rates(answered_calls: list[Row], conversations: dict[str, Row]) -> dict[str
     missing = sum(o is None for o in outcomes)
 
     def fig(numerator: int) -> Any:
+        """Divide by answered calls and attach this row's confidence."""
         return figure_with_confidence(numerator, answered, DENOMINATOR, NO_ANSWERED_NOTE,
                                       answered, missing)
 

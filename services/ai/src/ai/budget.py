@@ -9,6 +9,7 @@ all logged spend plus AI_SPEND_OFFSET_USD plus open reservations would pass the 
 import asyncio
 from dataclasses import dataclass
 
+from ai.model_client import ModelUsage
 from ai.store import CostRow, Store
 
 # US dollars per million tokens: (input, output). Source: Anthropic pricing, Dec 2026.
@@ -138,3 +139,34 @@ class Budget:
             if reservation in self._open:
                 self._open.remove(reservation)
             return row
+
+    async def record_usage(self, reservation: Reservation, usage: list[ModelUsage],
+                           call_id: str | None = None) -> float:
+        """Log every usage part of one request and settle its reservation.
+
+        The first part replaces the reservation; later parts (a server-side fallback model)
+        are logged as extra rows with their own model's price. With no usage the reservation is
+        released.
+
+        Args:
+            reservation: The money held for the request.
+            usage: Usage by model, in the order the API reported it.
+            call_id: The call the request was about, if any.
+
+        Returns:
+            The request's total cost in US dollars.
+        """
+        total = 0.0
+        for index, part in enumerate(usage):
+            if index == 0:
+                await self.record(reservation, part.model, part.input_tokens,
+                                  part.output_tokens, call_id=call_id)
+            else:
+                self.store.add_cost(part.model, reservation.purpose, part.input_tokens,
+                                    part.output_tokens,
+                                    cost_usd(part.model, part.input_tokens, part.output_tokens),
+                                    call_id)
+            total += cost_usd(part.model, part.input_tokens, part.output_tokens)
+        if not usage:
+            await self.release(reservation)
+        return total

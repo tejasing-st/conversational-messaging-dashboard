@@ -85,6 +85,7 @@ def load_settings(env: Mapping[str, str] | None = None,
     file_values = read_env_file(env_file)
 
     def get(name: str, default: str = "") -> str:
+        """Value from the environment, then the .env file, then the default."""
         value = env.get(name)
         if value is None or value == "":
             value = file_values.get(name, default)

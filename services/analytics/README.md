@@ -2,9 +2,11 @@
 
 ## Purpose
 
-Calculates dashboard metrics, the Spend page and call histories. It stores nothing: on every request it fetches
-the data it needs from the Ingestion service over REST (`/call-versions`, `/campaigns`,
-`/locations`) and computes the answer.
+Calculates dashboard metrics, the Spend page, call histories and (spec 3) the Agents, Paths and
+Scoring pages. It stores nothing: on every request it fetches the data it needs from the
+Ingestion service over REST (`/call-versions`, `/campaigns`, `/locations`, `/conversations`,
+`/agents`) and computes the answer. For the Scoring page it also reads stored AI verdicts from
+the AI service (`/ai/judge-summary`).
 
 ## Run
 
@@ -23,9 +25,11 @@ Usually you start everything at once with `./run.sh` (or `make dev`) from the re
 | Variable        | Default                 | Meaning                       |
 |-----------------|-------------------------|-------------------------------|
 | `INGESTION_URL` | `http://localhost:8001` | Base URL of the Ingestion API |
+| `AI_URL`        | `http://localhost:8003` | Base URL of the AI service (optional) |
 
 Calls to Ingestion time out after 10 seconds. If Ingestion is unreachable, Analytics answers
-with a plain-language `502` error.
+with a plain-language `502` error. If the AI service is unreachable, the Scoring page still
+answers `200` with the rule-based bands and a note that the AI judge cannot be reached.
 
 ## Data owned
 
@@ -39,6 +43,10 @@ None. Analytics is stateless.
 | GET    | `/metrics/summary?version_mode=latest\|all` | Core dashboard metrics (`MetricsSummary`) |
 | GET    | `/metrics/spend?version_mode=latest\|all` | Spend and non-lead view (`SpendView`) |
 | GET    | `/calls/{call_id}/history` | Every version of one call (`CallHistory`); `404` if the ID is unknown |
+| GET    | `/metrics/agents?version_mode=` | Human vs AI agents and each agent's rates (`AgentsView`) |
+| GET    | `/metrics/paths?version_mode=&agent_type=all\|human\|ai` | Conversation paths and step rates (`PathsView`) |
+| GET    | `/metrics/scoring?version_mode=` | Good / OK / Poor bands, rules and the AI judge section (`ScoringView`) |
+| GET    | `/scoring/judge-sample` | The 100-call judge sample; used only by the AI service |
 
 ### Metric definitions
 
@@ -95,6 +103,27 @@ Campaign names are looked up on every request, so uploading campaigns later repl
 - **Totals:** cover paid campaigns only.
 - **Chart:** `chart` holds one bar per campaign with spend.
 - **Precision:** values are full precision; the UI rounds when it shows them.
+
+### Spec 3 views (Agents, Paths, Scoring)
+
+- **Confidence.** Every shown rate carries a `confidence` badge built from the calls behind it
+  and how many of them have an empty outcome. Low means under 30 calls or over 25% with no
+  outcome. High means at least 100 calls and under 10% with no outcome. Medium is everything
+  else. With no calls, there is no badge. Summary and spend values are unchanged; the badge is
+  added beside them.
+- **Agents.** Calls are grouped as Human agents, AI agents, and "Type unknown" when an agent ID
+  is not in the agents file. Each row shows answered calls, booking rate, lead rate, non-lead
+  share and the Good / OK / Poor and "no conversation" shares, all divided by answered calls.
+  Rows are sorted by answered calls.
+- **Paths.** A path is the exact ordered list of steps. It gets its own row only when it has at
+  least 30 calls; smaller paths go into "Other paths". Answered calls with no conversation are
+  shown last as "No conversation data".
+- **Scoring rules.** The key steps are identify_need, qualify and offer_booking, plus
+  handle_objection when an objection was raised. A call is Good when it was booked or became a
+  qualified lead and has every key step. It is OK when it has at least 2 key steps or became a
+  qualified lead. Everything else is Poor. Calls that were not answered are counted apart.
+- **Judge sample.** 100 calls, balanced across the bands, with at least 20 AI-agent calls. The
+  sample is the same on every run and always uses the latest version of each call.
 
 ### Call history
 

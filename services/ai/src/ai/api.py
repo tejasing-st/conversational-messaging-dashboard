@@ -10,6 +10,7 @@ from ai.clients import ServiceUnavailable
 from ai.errors import ProblemError
 from ai.judge import AI_OFF_MESSAGE, CAP_MESSAGE, JUDGE_LIMIT_MESSAGE, AiOff, judge_summary, run_judge
 from ai.models import AiStatus, CostLogEntry, JudgeRunResult, JudgeSummary, Problem
+from ai.rewrite import RewriteRequest, RewriteResult, run_rewrites
 
 router = APIRouter()
 UNAVAILABLE = "The AI judge can't reach the {service} right now. Please try again in a minute."
@@ -77,6 +78,25 @@ async def get_judge_summary(request: Request) -> JudgeSummary:
     try:
         return await judge_summary(settings=state.settings, store=state.store,
                                    analytics=state.analytics)
+    except ServiceUnavailable as error:
+        raise _unavailable(error) from error
+
+
+@router.post(
+    "/ai/rewrites",
+    response_model=RewriteResult,
+    responses={409: {"model": Problem, "description": "AI is off (no key)"},
+               502: {"model": Problem, "description": "Claude unreachable"}},
+    tags=["ai"],
+)
+async def rewrites(body: RewriteRequest, request: Request) -> RewriteResult:
+    """Rewrite sample transcripts once (FR-206). Used only by scripts/rewrite_transcripts.py."""
+    state = request.app.state
+    try:
+        return await run_rewrites(settings=state.settings, budget=state.budget,
+                                  model=state.model_client, request=body)
+    except AiOff as error:
+        raise ProblemError(409, str(error)) from error
     except ServiceUnavailable as error:
         raise _unavailable(error) from error
 

@@ -128,6 +128,68 @@
         }
       }
     },
+    "/ai/rewrites": {
+      "post": {
+        "tags": [
+          "ai"
+        ],
+        "summary": "Rewrites",
+        "description": "Rewrite sample transcripts once (FR-206). Used only by scripts/rewrite_transcripts.py.",
+        "operationId": "rewrites_ai_rewrites_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/RewriteRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RewriteResult"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "AI is off (no key)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "502": {
+            "description": "Claude unreachable",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/ai/cost-log": {
       "get": {
         "tags": [
@@ -271,6 +333,19 @@
         "title": "CostLogEntry",
         "description": "One logged AI call."
       },
+      "HTTPValidationError": {
+        "properties": {
+          "detail": {
+            "items": {
+              "$ref": "#/components/schemas/ValidationError"
+            },
+            "type": "array",
+            "title": "Detail"
+          }
+        },
+        "type": "object",
+        "title": "HTTPValidationError"
+      },
       "JudgeRunResult": {
         "properties": {
           "scored_now": {
@@ -405,6 +480,179 @@
         ],
         "title": "Problem",
         "description": "Shared error shape for all services."
+      },
+      "RewriteItem": {
+        "properties": {
+          "call_id": {
+            "type": "string",
+            "title": "Call Id"
+          },
+          "steps": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Steps",
+            "description": "Step codes in order; kept as given"
+          },
+          "outcome": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Outcome",
+            "description": "Outcome code; kept as given"
+          },
+          "objection_raised": {
+            "type": "boolean",
+            "title": "Objection Raised"
+          },
+          "transcript": {
+            "type": "string",
+            "title": "Transcript",
+            "description": "Current template transcript"
+          }
+        },
+        "type": "object",
+        "required": [
+          "call_id",
+          "steps",
+          "objection_raised",
+          "transcript"
+        ],
+        "title": "RewriteItem",
+        "description": "One sample call to rewrite (data-model.md RewriteRequest)."
+      },
+      "RewriteOutcome": {
+        "properties": {
+          "call_id": {
+            "type": "string",
+            "title": "Call Id"
+          },
+          "transcript": {
+            "type": "string",
+            "title": "Transcript"
+          },
+          "status": {
+            "type": "string",
+            "title": "Status",
+            "description": "\"rewritten\", \"failed\" or \"skipped\""
+          },
+          "reason": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Reason"
+          }
+        },
+        "type": "object",
+        "required": [
+          "call_id",
+          "transcript",
+          "status"
+        ],
+        "title": "RewriteOutcome",
+        "description": "The new transcript for one call, or the original when it was not rewritten."
+      },
+      "RewriteRequest": {
+        "properties": {
+          "items": {
+            "items": {
+              "$ref": "#/components/schemas/RewriteItem"
+            },
+            "type": "array",
+            "maxItems": 120,
+            "title": "Items"
+          }
+        },
+        "type": "object",
+        "required": [
+          "items"
+        ],
+        "title": "RewriteRequest",
+        "description": "Up to 120 calls per request."
+      },
+      "RewriteResult": {
+        "properties": {
+          "results": {
+            "items": {
+              "$ref": "#/components/schemas/RewriteOutcome"
+            },
+            "type": "array",
+            "title": "Results"
+          },
+          "cost_usd": {
+            "type": "number",
+            "title": "Cost Usd"
+          },
+          "message": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Message"
+          }
+        },
+        "type": "object",
+        "required": [
+          "results",
+          "cost_usd"
+        ],
+        "title": "RewriteResult",
+        "description": "Every item's result in request order, plus the cost of this request."
+      },
+      "ValidationError": {
+        "properties": {
+          "loc": {
+            "items": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "integer"
+                }
+              ]
+            },
+            "type": "array",
+            "title": "Location"
+          },
+          "msg": {
+            "type": "string",
+            "title": "Message"
+          },
+          "type": {
+            "type": "string",
+            "title": "Error Type"
+          },
+          "input": {
+            "title": "Input"
+          },
+          "ctx": {
+            "type": "object",
+            "title": "Context"
+          }
+        },
+        "type": "object",
+        "required": [
+          "loc",
+          "msg",
+          "type"
+        ],
+        "title": "ValidationError"
       },
       "Verdict": {
         "properties": {

@@ -36,6 +36,7 @@ def test_record_logs_entry(store) -> None:
     budget = Budget(store, judge_limit=15, project_cap=250, offset=0)
 
     async def go():
+        """Run the concurrent reservations under test."""
         res = await budget.reserve("judge", 0.05)
         return await budget.record(res, "claude-sonnet-5-6", 1500, 150, call_id="c_1")
 
@@ -78,6 +79,7 @@ def test_reservations_count_until_replaced(store) -> None:
     budget = Budget(store, judge_limit=1.0, project_cap=250, offset=0)
 
     async def go():
+        """Run the concurrent reservations under test."""
         first = await budget.reserve("judge", 0.6)
         with pytest.raises(LimitReached):
             await budget.reserve("judge", 0.6)
@@ -92,6 +94,7 @@ def test_release_frees_reservation(store) -> None:
     budget = Budget(store, judge_limit=1.0, project_cap=250, offset=0)
 
     async def go():
+        """Run the concurrent reservations under test."""
         res = await budget.reserve("judge", 0.9)
         await budget.release(res)
         assert budget.reserved_usd == 0

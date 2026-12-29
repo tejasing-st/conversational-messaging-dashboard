@@ -11,7 +11,7 @@ from typing import Any, Literal
 
 from pydantic import BaseModel, Field
 
-from ai.budget import Budget, LimitReached, cost_usd, estimate_cost
+from ai.budget import Budget, LimitReached, estimate_cost
 from ai.clients import ServiceUnavailable
 from ai.config import Settings
 from ai.model_client import ClaudeUnavailable, ModelClient
@@ -136,6 +136,7 @@ async def run_judge(*, settings: Settings, store: Store, budget: Budget, model: 
         gate = asyncio.Semaphore(PARALLEL)
 
         async def judge_one(item: dict[str, Any]) -> None:
+            """Reserve, judge and store one sample call; stops early once a limit is reached."""
             async with gate:
                 if stop["kind"]:
                     return
@@ -160,19 +161,8 @@ async def run_judge(*, settings: Settings, store: Store, budget: Budget, model: 
                 except ClaudeUnavailable as error:
                     await budget.release(reservation)
                     raise ServiceUnavailable("Claude") from error
-                call_cost = 0.0
-                for i, part in enumerate(result.usage):
-                    if i == 0:
-                        await budget.record(reservation, part.model, part.input_tokens,
-                                            part.output_tokens, call_id=item["call_id"])
-                    else:
-                        budget.store.add_cost(part.model, "judge", part.input_tokens,
-                                              part.output_tokens,
-                                              cost_usd(part.model, part.input_tokens,
-                                                       part.output_tokens), item["call_id"])
-                    call_cost += cost_usd(part.model, part.input_tokens, part.output_tokens)
-                if not result.usage:
-                    await budget.release(reservation)
+                call_cost = await budget.record_usage(reservation, result.usage,
+                                                      call_id=item["call_id"])
                 counts["cost"] += call_cost
                 parsed = result.parsed
                 if result.stop_reason == "end_turn" and parsed is not None \

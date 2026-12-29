@@ -187,14 +187,14 @@ by hand and check badge and reason; Dashboard and Spend numbers identical to bef
 
 ## Phase 7: Polish & Cross-Cutting Concerns
 
-- [ ] T061 Run scripts/rewrite_transcripts.py once with the app running and the key in `.env`: write the script first (picks every 30th answered call, sends to POST /ai/rewrites, keeps steps and outcome, writes back into sample-data/conversations.csv); add POST /ai/rewrites in services/ai/src/ai/rewrite.py and services/ai/src/ai/api.py with fake-client tests in services/ai/tests/test_rewrite.py written first (each call logged with purpose `rewrite`, blocked by the $250 guard including the offset, steps and outcome unchanged, 409 with no key); record the logged cost
-- [ ] T062 [P] Write services/ai/README.md (purpose, run, configuration incl. `.env` key, endpoints, guards, cost log) and update services/ingestion/README.md, services/analytics/README.md, services/gateway/README.md, frontend/README.md
-- [ ] T063 [P] Update README.md: new pages, the AI service, putting the key in `.env`, AI is optional, sample files to upload, spec 3 links
-- [ ] T064 [P] Add a performance test that agents, paths and scoring views each compute in under 0.5 s on the sample data in services/analytics/tests/unit/test_agent_views_performance.py (SC-206)
-- [ ] T065 Run `make openapi` and `make typegen` and confirm no diff
-- [ ] T066 Audit docstrings/TSDoc on all new and changed files; review all new labels, notes and reasons for plain language
-- [ ] T067 Check no secret is in the diff (`git diff` / `git grep` for the key prefix) and that `.env` is still ignored
-- [ ] T068 Run every scenario in specs/003-agent-analysis-scoring/quickstart.md, fill in its expected sample figures from the reference check, and record results there (scenario 16 needs a person: leave open and note it)
+- [X] T061 Run scripts/rewrite_transcripts.py once with the app running and the key in `.env`: write the script first (picks every 30th answered call, sends to POST /ai/rewrites, keeps steps and outcome, writes back into sample-data/conversations.csv); add POST /ai/rewrites in services/ai/src/ai/rewrite.py and services/ai/src/ai/api.py with fake-client tests in services/ai/tests/test_rewrite.py written first (each call logged with purpose `rewrite`, blocked by the $250 guard including the offset, steps and outcome unchanged, 409 with no key); record the logged cost. Done 2026-12-29: 132 transcripts (every 30th answered call), claude-sonnet-5-6, $0.8638
+- [X] T062 [P] Write services/ai/README.md (purpose, run, configuration incl. `.env` key, endpoints, guards, cost log) and update services/ingestion/README.md, services/analytics/README.md, services/gateway/README.md, frontend/README.md
+- [X] T063 [P] Update README.md: new pages, the AI service, putting the key in `.env`, AI is optional, sample files to upload, spec 3 links
+- [X] T064 [P] Add a performance test that agents, paths and scoring views each compute in under 0.5 s on the sample data in services/analytics/tests/unit/test_agent_views_performance.py (SC-206)
+- [X] T065 Run `make openapi` and `make typegen` and confirm no diff
+- [X] T066 Audit docstrings/TSDoc on all new and changed files; review all new labels, notes and reasons for plain language
+- [X] T067 Check no secret is in the diff (`git diff` / `git grep` for the key prefix) and that `.env` is still ignored
+- [ ] T068 Run every scenario in specs/003-agent-analysis-scoring/quickstart.md, fill in its expected sample figures from the reference check, and record results there (scenario 16 needs a person: leave open and note it). Status 2026-12-29: scenarios 1–7 and 10–15 pass; 8–9 (paid AI judge run) wait for the owner's go-ahead; 16 needs a person
 
 ---
 
