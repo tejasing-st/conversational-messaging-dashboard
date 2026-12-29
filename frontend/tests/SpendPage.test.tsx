@@ -500,3 +500,36 @@ describe("Spend page: version toggle (US4)", () => {
     expect(screen.getByText(/60 days/)).toBeInTheDocument();
   });
 });
+
+describe("Spend page confidence badges (spec 3 T058)", () => {
+  const medium = { level: "Medium", reason: "Medium: based on 60 calls", calls: 60, missing_outcome: 2 };
+
+  it("shows a badge next to each non-dash figure and the explanation line", async () => {
+    const row = paidRow("Search - Brand Terms", 9000, 600, 214, 100, 30690, 150);
+    for (const key of ["cost_per_call", "cost_per_lead", "cost_per_booking", "return_on_spend",
+      "non_lead_share", "spend_on_non_leads"] as const) {
+      (row[key] as Record<string, unknown>).confidence = medium;
+    }
+    vi.stubGlobal("fetch", vi.fn().mockResolvedValue(json(200, spendView({
+      campaigns: [row, dashRow("No campaign", "no_campaign", null, "No campaign", 144, 40)],
+    }))));
+    render(<SpendPage />);
+    const section = await screen.findByRole("region", { name: "Spend by campaign" });
+    const cells = within(section).getByText("Search - Brand Terms").closest("tr")!;
+    expect(within(cells).getAllByLabelText("Confidence Medium: based on 60 calls")).toHaveLength(6);
+    const dashCells = within(section).getByText("No campaign", { selector: "td" }).closest("tr")!;
+    expect(within(dashCells).queryByLabelText(/^Confidence /)).not.toBeInTheDocument();
+    expect(screen.getByText(/^Confidence: High = at least 100 calls/)).toBeInTheDocument();
+  });
+
+  it("shows a badge on the all-calls non-lead share in the totals", async () => {
+    const view = spendView();
+    const totals = view.totals as unknown as Record<string, Record<string, unknown>>;
+    totals.all_calls_non_lead_share.confidence = {
+      level: "High", reason: "High: based on 5000 calls", calls: 5000, missing_outcome: 10 };
+    vi.stubGlobal("fetch", vi.fn().mockResolvedValue(json(200, view)));
+    render(<SpendPage />);
+    const section = await screen.findByRole("region", { name: "Spend by campaign" });
+    expect(within(section).getByLabelText("Confidence High: based on 5000 calls")).toBeInTheDocument();
+  });
+});

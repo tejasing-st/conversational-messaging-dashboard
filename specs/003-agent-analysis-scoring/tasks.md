@@ -172,14 +172,14 @@ by hand and check badge and reason; Dashboard and Spend numbers identical to bef
 
 ### Tests for User Story 4 ⚠️
 
-- [ ] T056 [P] [US4] Write failing tests that every rate and share in GET /metrics/summary carries confidence matching its denominator calls and empty outcomes, that all existing values are unchanged, and that every value in GET /metrics/summary and GET /metrics/spend is identical before and after uploading conversations and agents files, in services/analytics/tests/unit/test_summary_confidence.py (FR-204, FR-225, FR-228, SC-208)
-- [ ] T057 [P] [US4] Write failing tests that every non-null Figure in GET /metrics/spend carries confidence based on the row's calls, null figures carry none, and all values are unchanged, in services/analytics/tests/unit/test_spend_confidence.py
-- [ ] T058 [P] [US4] Write failing Vitest tests that DashboardPage and SpendPage render a ConfidenceBadge next to each rate and the one-line explanation (FR-229) in frontend/tests/DashboardPage.test.tsx and frontend/tests/SpendPage.test.tsx
+- [X] T056 [P] [US4] Write failing tests that every rate and share in GET /metrics/summary carries confidence matching its denominator calls and empty outcomes, that all existing values are unchanged, and that every value in GET /metrics/summary and GET /metrics/spend is identical before and after uploading conversations and agents files, in services/analytics/tests/unit/test_summary_confidence.py (FR-204, FR-225, FR-228, SC-208)
+- [X] T057 [P] [US4] Write failing tests that every non-null Figure in GET /metrics/spend carries confidence based on the row's calls, null figures carry none, and all values are unchanged, in services/analytics/tests/unit/test_spend_confidence.py
+- [X] T058 [P] [US4] Write failing Vitest tests that DashboardPage and SpendPage render a ConfidenceBadge next to each rate and the one-line explanation (FR-229) in frontend/tests/DashboardPage.test.tsx and frontend/tests/SpendPage.test.tsx
 
 ### Implementation for User Story 4
 
-- [ ] T059 [US4] Add optional `confidence` to NullableNumberWithNote, LabeledCount and Figure in services/analytics/src/analytics/models.py and fill it in services/analytics/src/analytics/metrics.py and services/analytics/src/analytics/spend.py; make T056 and T057 pass; existing spec 1 and 2 tests still pass
-- [ ] T060 [US4] Regenerate OpenAPI and types, then add badges and the explanation line to frontend/src/pages/DashboardPage.tsx and frontend/src/pages/SpendPage.tsx (and the explanation line to the three new pages); make T058 pass
+- [X] T059 [US4] Add optional `confidence` to NullableNumberWithNote, LabeledCount and Figure in services/analytics/src/analytics/models.py and fill it in services/analytics/src/analytics/metrics.py and services/analytics/src/analytics/spend.py; make T056 and T057 pass; existing spec 1 and 2 tests still pass
+- [X] T060 [US4] Regenerate OpenAPI and types, then add badges and the explanation line to frontend/src/pages/DashboardPage.tsx and frontend/src/pages/SpendPage.tsx (and the explanation line to the three new pages); make T058 pass
 
 **Checkpoint**: Every rate on every page has a badge.
 

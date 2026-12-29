@@ -214,3 +214,44 @@ describe("DashboardPage", () => {
     expect(fetchMock).toHaveBeenCalledTimes(2);
   });
 });
+
+describe("DashboardPage confidence badges (spec 3 T058)", () => {
+  const high = { level: "High", reason: "High: based on 5000 calls", calls: 5000, missing_outcome: 478 };
+  const low = { level: "Low", reason: "Low: based on 22 calls", calls: 22, missing_outcome: 0 };
+
+  it("shows a badge with its reason next to each rate tile and the explanation line", async () => {
+    const withBadges = summary({
+      answer_rate: { ...nwn(0.8, 4000, 5000, "calls"), confidence: high },
+      average_booking_value: { ...nwn(210.0, 256620.0, 1222, "booked calls"), confidence: low },
+    });
+    vi.stubGlobal("fetch", vi.fn().mockResolvedValue(json(200, withBadges)));
+    render(<DashboardPage />);
+    const answer = await tile("Answer rate");
+    expect(within(answer).getByLabelText("Confidence High: based on 5000 calls")).toBeInTheDocument();
+    expect(within(answer).getByText("High: based on 5000 calls")).toBeInTheDocument();
+    const booking = await tile("Average booking value");
+    expect(within(booking).getByText("Low")).toBeInTheDocument();
+    expect(screen.getByText(/^Confidence: High = at least 100 calls/)).toBeInTheDocument();
+  });
+
+  it("shows a badge next to each share in the outcome and campaign tables", async () => {
+    const withBadges = summary({
+      outcome_breakdown: [{ label: "Booked", count: 1222, share: 0.2444, denominator: 5000, confidence: high }],
+      calls_by_campaign: [{ label: "Search - Brand", count: 3000, share: 0.6, denominator: 5000, confidence: high }],
+    });
+    vi.stubGlobal("fetch", vi.fn().mockResolvedValue(json(200, withBadges)));
+    render(<DashboardPage />);
+    await tile("Total calls");
+    for (const name of ["Calls by outcome", "Calls by campaign"]) {
+      const section = screen.getByRole("region", { name });
+      expect(within(section).getByLabelText("Confidence High: based on 5000 calls")).toBeInTheDocument();
+    }
+  });
+
+  it("shows no badge on a rate without confidence", async () => {
+    vi.stubGlobal("fetch", vi.fn().mockResolvedValue(json(200, summary())));
+    render(<DashboardPage />);
+    const answer = await tile("Answer rate");
+    expect(within(answer).queryByLabelText(/^Confidence /)).not.toBeInTheDocument();
+  });
+});

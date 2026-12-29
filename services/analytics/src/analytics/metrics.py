@@ -12,6 +12,7 @@ from collections import Counter
 from datetime import date, datetime, timedelta, timezone
 from typing import Any
 
+from analytics.confidence import confidence
 from analytics.models import (
     DayCount,
     LabeledCount,
@@ -87,23 +88,31 @@ def campaign_label(campaign_id: str | None, names: dict[str, str]) -> str:
     return names.get(campaign_id, UNKNOWN_CAMPAIGN)
 
 
-def _ratio(numerator: float, denominator: int, label: str, note: str) -> NullableNumberWithNote:
+def _ratio(numerator: float, denominator: int, label: str, note: str,
+           missing: int = 0) -> NullableNumberWithNote:
     """Build a rate or average with its caption parts; empty with a note if nothing to divide.
 
     Args:
         numerator: Top of the calculation.
-        denominator: Count to divide by.
+        denominator: Count of calls to divide by.
         label: Plain name of the denominator.
         note: Message to show when the denominator is zero.
+        missing: How many of the denominator's calls have an empty outcome (spec 3 badge).
 
     Returns:
-        The value with numerator, denominator and label (FR-022).
+        The value with numerator, denominator, label (FR-022) and confidence (spec 3 FR-225).
     """
     if denominator == 0:
         return NullableNumberWithNote(value=None, numerator=numerator, denominator=0,
                                       denominator_label=label, note=note)
     return NullableNumberWithNote(value=numerator / denominator, numerator=numerator,
-                                  denominator=denominator, denominator_label=label)
+                                  denominator=denominator, denominator_label=label,
+                                  confidence=confidence(denominator, missing))
+
+
+def _missing(calls: list[Call]) -> int:
+    """Count calls with an empty outcome (spec 3 confidence; missed and voicemail are outcomes)."""
+    return sum(1 for call in calls if not call.get("outcome"))
 
 
 def _outcome_breakdown(calls: list[Call]) -> list[LabeledCount]:
@@ -117,9 +126,10 @@ def _outcome_breakdown(calls: list[Call]) -> list[LabeledCount]:
     """
     total = len(calls)
     counts = Counter(call.get("outcome") or None for call in calls)
+    badge = confidence(total, counts.get(None, 0))
     return [
         LabeledCount(label=label, count=counts.get(code, 0),
-                     share=counts.get(code, 0) / total, denominator=total)
+                     share=counts.get(code, 0) / total, denominator=total, confidence=badge)
         for code, label in OUTCOMES
     ]
 
@@ -171,7 +181,9 @@ def _calls_by_campaign(calls: list[Call], campaigns: list[dict[str, Any]]) -> li
         groups.append((NO_CAMPAIGN, none_count))
     if unknown_count:
         groups.append((UNKNOWN_CAMPAIGN, unknown_count))
-    return [LabeledCount(label=label, count=count, share=count / total, denominator=total)
+    badge = confidence(total, _missing(calls))
+    return [LabeledCount(label=label, count=count, share=count / total, denominator=total,
+                         confidence=badge)
             for label, count in groups]
 
 
@@ -196,18 +208,19 @@ def compute_summary(
     revenue = round(sum(call.get("revenue_usd") or 0.0 for call in rows), 2)
     booked = sum(1 for call in rows if call.get("outcome") == "booked")
     seconds = sum(call["duration_seconds"] for call in rows)
+    missing = _missing(rows)
 
     return MetricsSummary(
         version_mode=version_mode,
         has_data=total > 0,
         total_calls=total,
-        answer_rate=_ratio(answered, total, "calls", NO_CALLS_NOTE),
+        answer_rate=_ratio(answered, total, "calls", NO_CALLS_NOTE, missing),
         outcome_breakdown=_outcome_breakdown(rows) if total else [],
         total_revenue=revenue,
-        revenue_per_call=_ratio(revenue, total, "calls", NO_CALLS_NOTE),
+        revenue_per_call=_ratio(revenue, total, "calls", NO_CALLS_NOTE, missing),
         average_booking_value=_ratio(revenue, booked, "booked calls",
                                      NO_BOOKED_CALLS_NOTE if total else NO_CALLS_NOTE),
         calls_by_day=_calls_by_day(rows) if total else [],
-        average_duration_seconds=_ratio(seconds, total, "calls", NO_CALLS_NOTE),
+        average_duration_seconds=_ratio(seconds, total, "calls", NO_CALLS_NOTE, missing),
         calls_by_campaign=_calls_by_campaign(rows, campaigns) if total else [],
     )

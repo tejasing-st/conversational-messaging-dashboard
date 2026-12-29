@@ -12,6 +12,9 @@ from dataclasses import dataclass
 from datetime import date
 from typing import Any, Iterable, Protocol, TypeVar
 
+from pydantic import BaseModel
+
+from analytics.confidence import confidence
 from analytics.history import CHANNEL_LABELS, UNKNOWN_LOCATION
 from analytics.metrics import NO_CAMPAIGN, UNKNOWN_CAMPAIGN, _when, latest_versions
 from analytics.models import (
@@ -58,6 +61,7 @@ class _Labeled(Protocol):
 
 
 RowT = TypeVar("RowT", bound=_Labeled)
+ModelT = TypeVar("ModelT", bound=BaseModel)
 
 
 def compute_period(calls: list[Call]) -> Period | None:
@@ -168,6 +172,7 @@ class _Tally:
     bookings: int = 0
     booked_revenue: float = 0.0
     non_leads: int = 0
+    missing: int = 0
 
     def add(self, call: Call) -> None:
         """Count one call.
@@ -184,6 +189,8 @@ class _Tally:
             self.booked_revenue += call.get("revenue_usd") or 0.0
         if outcome == "not_qualified":
             self.non_leads += 1
+        if not outcome:
+            self.missing += 1
 
 
 def _tally(calls: Iterable[Call]) -> _Tally:
@@ -211,6 +218,27 @@ def _dash(note: str) -> Figure:
         The figure.
     """
     return Figure(value=None, note=note)
+
+
+def _with_confidence(model: ModelT, calls: int, missing: int) -> ModelT:
+    """Attach a confidence badge to every non-null figure that has none yet (spec 3 FR-225).
+
+    Values are left untouched; dashed figures keep no badge.
+
+    Args:
+        model: A table row, the totals line, or a single figure.
+        calls: Calls behind the row.
+        missing: How many of those calls have an empty outcome.
+
+    Returns:
+        The same model, with badges filled in.
+    """
+    badge = confidence(calls, missing)
+    figures = [model] if isinstance(model, Figure) else [value for _, value in model]
+    for value in figures:
+        if isinstance(value, Figure) and value.value is not None and value.confidence is None:
+            value.confidence = badge
+    return model
 
 
 def _costs(spend: float, tally: _Tally) -> dict[str, Figure]:
@@ -261,7 +289,7 @@ def build_row(label: str, kind: RowKind, amount: float, tally: _Tally,
         non_lead_spend = Figure(value=spend * share.value, numerator=spend)
     else:
         non_lead_spend = _dash(KIND_NOTES.get(kind, NO_CALLS_NOTE))
-    return SpendRow(
+    return _with_confidence(SpendRow(
         label=label,
         kind=kind,
         spend=spend,
@@ -275,7 +303,7 @@ def build_row(label: str, kind: RowKind, amount: float, tally: _Tally,
         spend_on_non_leads=non_lead_spend,
         above_average_non_leads=share.value is not None and share.value > all_share,
         **costs,
-    )
+    ), tally.calls, tally.missing)
 
 
 def _campaign_rows(rows: list[Call], campaigns: list[dict[str, Any]],
@@ -338,6 +366,8 @@ def _totals(campaign_rows: list[SpendRow], campaigns_loaded: bool,
         bookings=sum(r.bookings for r in paid),
         booked_revenue=sum(r.booked_revenue for r in paid),
         non_leads=sum(r.non_leads for r in paid),
+        missing=sum(r.non_lead_share.confidence.missing_outcome for r in paid
+                    if r.non_lead_share.confidence is not None),
     )
     spend: float | None = sum(r.spend or 0.0 for r in campaign_rows
                               if r.kind in (RowKind.paid, RowKind.paid_no_calls))
@@ -356,7 +386,7 @@ def _totals(campaign_rows: list[SpendRow], campaigns_loaded: bool,
                                 numerator=spend)
     else:
         non_lead_spend = _dash(spend_note or KIND_NOTES[RowKind.no_paid_campaigns])
-    return SpendTotals(
+    return _with_confidence(SpendTotals(
         spend=spend,
         spend_note=spend_note,
         calls=tally.calls,
@@ -369,7 +399,7 @@ def _totals(campaign_rows: list[SpendRow], campaigns_loaded: bool,
         all_calls_non_lead_share=all_share,
         caption=TOTALS_CAPTION,
         **costs,
-    )
+    ), tally.calls, tally.missing)
 
 
 def _area_kind(spend: float, campaigns_loaded: bool) -> RowKind:
@@ -519,7 +549,9 @@ def compute_spend_view(
                          campaigns=[], channels=[], locations=[], chart=[],
                          location_caption=LOCATION_CAPTION)
     all_tally = _tally(rows)
-    all_share = figure(all_tally.non_leads, all_tally.calls, "calls", NO_CALLS_NOTE)
+    all_share = _with_confidence(
+        figure(all_tally.non_leads, all_tally.calls, "calls", NO_CALLS_NOTE),
+        all_tally.calls, all_tally.missing)
     share_value = all_share.value or 0.0
     campaign_rows = _campaign_rows(rows, campaigns, period.days, share_value)
     return SpendView(

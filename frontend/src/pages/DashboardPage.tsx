@@ -11,6 +11,7 @@ import { Bar, BarChart, CartesianGrid, Tooltip, XAxis, YAxis } from "recharts";
 
 import { ApiError, apiGet } from "../api/client";
 import type { components } from "../api/types";
+import ConfidenceBadge, { CONFIDENCE_EXPLANATION, type Confidence } from "../components/ConfidenceBadge";
 import VersionToggle, { VERSION_MODE_LABELS, type VersionMode } from "../components/VersionToggle";
 import { formatCount, formatDate, formatDuration, formatMoney, formatPercent } from "../format";
 
@@ -63,6 +64,7 @@ export default function DashboardPage() {
       <h2>Dashboard</h2>
       <VersionToggle value={mode} onChange={setMode} />
       <p style={{ fontWeight: 600 }}>Showing: {VERSION_MODE_LABELS[mode].toLowerCase()}</p>
+      <p style={{ color: "#555", fontSize: 13 }}>{CONFIDENCE_EXPLANATION}</p>
       {loading && <p>Loading…</p>}
       {error && (
         <div role="alert" style={{ color: "#a40000" }}>
@@ -134,12 +136,24 @@ function DashboardBody({ summary }: { summary: MetricsSummary }) {
 /** Shared tile style. */
 const tileStyle = { border: "1px solid #ddd", borderRadius: 8, padding: 12 } as const;
 
+/** Props for a headline tile. */
+interface TileProps {
+  /** Tile title. */
+  title: string;
+  /** Formatted value. */
+  value: string;
+  /** Optional caption under the value. */
+  caption?: string;
+  /** Optional confidence badge (spec 3 FR-225). */
+  confidence?: Confidence | null;
+}
+
 /**
  * A headline number with a title.
- * @param props - Tile title, formatted value and optional caption.
+ * @param props - Tile title, formatted value, optional caption and confidence.
  * @returns The tile.
  */
-function Tile({ title, value, caption }: { title: string; value: string; caption?: string }) {
+function Tile({ title, value, caption, confidence }: TileProps) {
   const id = `tile-${title.replace(/\W+/g, "-")}`;
   return (
     <div role="group" aria-labelledby={id} style={tileStyle}>
@@ -148,6 +162,11 @@ function Tile({ title, value, caption }: { title: string; value: string; caption
       </div>
       <div style={{ fontSize: 28, fontWeight: 600 }}>{value}</div>
       {caption && <div style={{ color: "#555", fontSize: 13 }}>{caption}</div>}
+      {confidence && (
+        <div style={{ marginTop: 4, marginLeft: -6 }}>
+          <ConfidenceBadge confidence={confidence} detailed />
+        </div>
+      )}
     </div>
   );
 }
@@ -165,7 +184,8 @@ interface RatioTileProps {
 }
 
 /**
- * A rate or average with its denominator caption, or its note when empty (FR-022).
+ * A rate or average with its denominator caption, or its note when empty (FR-022), and its
+ * confidence badge when the gateway sends one (spec 3 FR-225).
  * @param props - Title, metric, formatter and caption style.
  * @returns The tile.
  */
@@ -176,7 +196,9 @@ function RatioTile({ title, metric, format, style = "across" }: RatioTileProps) 
   const denominator = `${formatCount(metric.denominator ?? 0)} ${metric.denominator_label ?? ""}`.trim();
   const caption =
     style === "of" ? `${formatCount(metric.numerator ?? 0)} of ${denominator}` : `across ${denominator}`;
-  return <Tile title={title} value={format(metric.value)} caption={caption} />;
+  return (
+    <Tile title={title} value={format(metric.value)} caption={caption} confidence={metric.confidence} />
+  );
 }
 
 /** Props for a section listing groups with counts and shares. */
@@ -223,7 +245,10 @@ function GroupSection({ title, groupLabel, groups, total }: GroupSectionProps) {
             <tr key={`${group.label}-${index}`}>
               <td style={cellStyle}>{group.label}</td>
               <td style={cellStyle}>{formatCount(group.count)}</td>
-              <td style={cellStyle}>{formatPercent(group.share)}</td>
+              <td style={cellStyle}>
+                {formatPercent(group.share)}
+                <ConfidenceBadge confidence={group.confidence} />
+              </td>
             </tr>
           ))}
         </tbody>

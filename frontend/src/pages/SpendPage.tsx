@@ -11,6 +11,7 @@ import { Bar, BarChart, CartesianGrid, Legend, Tooltip, XAxis, YAxis } from "rec
 
 import { ApiError, getSpend } from "../api/client";
 import type { components } from "../api/types";
+import ConfidenceBadge, { CONFIDENCE_EXPLANATION } from "../components/ConfidenceBadge";
 import VersionToggle, { VERSION_MODE_LABELS, type VersionMode } from "../components/VersionToggle";
 import { formatCount, formatMoney, formatPercent, formatPeriod, formatReturnOnSpend } from "../format";
 
@@ -66,6 +67,7 @@ export default function SpendPage() {
       <h2>Spend</h2>
       <VersionToggle value={mode} onChange={setMode} />
       <p style={{ fontWeight: 600 }}>Showing: {VERSION_MODE_LABELS[mode].toLowerCase()}</p>
+      <p style={{ color: "#555", fontSize: 13 }}>{CONFIDENCE_EXPLANATION}</p>
       {loading && <p>Loading…</p>}
       {error && (
         <div role="alert" style={{ color: "#a40000" }}>
@@ -199,7 +201,12 @@ function RowCells({ row }: { row: SpendRow | SpendTotals }) {
       <td style={cellStyle}>
         {row.spend_on_non_leads.value === null || row.spend_on_non_leads.value === undefined
           ? <Dash note={row.spend_on_non_leads.note} />
-          : formatMoney(row.spend_on_non_leads.value)}
+          : (
+            <>
+              {formatMoney(row.spend_on_non_leads.value)}
+              <ConfidenceBadge confidence={row.spend_on_non_leads.confidence} />
+            </>
+          )}
       </td>
     </>
   );
@@ -238,6 +245,7 @@ function CostCell({ value }: { value: Figure }) {
   return (
     <>
       <span>{formatMoney(value.value)}</span>
+      <ConfidenceBadge confidence={value.confidence} />
       <Caption
         text={`${formatMoney(value.numerator ?? 0)} across ${formatCount(value.denominator ?? 0)} ${value.denominator_label ?? ""}`.trim()}
       />
@@ -255,6 +263,7 @@ function ReturnCell({ value }: { value: Figure }) {
   return (
     <>
       <span>{formatReturnOnSpend(value.value)}</span>
+      <ConfidenceBadge confidence={value.confidence} />
       <Caption
         text={`${formatMoney(value.numerator ?? 0)} booked revenue from ${formatMoney(value.denominator ?? 0)} spend`}
       />
@@ -272,6 +281,7 @@ function ShareCell({ value }: { value: Figure }) {
   return (
     <>
       <span>{formatPercent(value.value)}</span>
+      <ConfidenceBadge confidence={value.confidence} />
       <Caption
         text={`${formatCount(value.numerator ?? 0)} of ${formatCount(value.denominator ?? 0)} ${value.denominator_label ?? ""}`.trim()}
       />
@@ -287,9 +297,12 @@ function ShareCell({ value }: { value: Figure }) {
 function AllCallsShare({ value }: { value: Figure }) {
   if (value.value === null || value.value === undefined) return null;
   return (
-    <Caption
-      text={`All calls ${formatPercent(value.value)} — ${formatCount(value.numerator ?? 0)} of ${formatCount(value.denominator ?? 0)} ${value.denominator_label ?? ""}`.trim()}
-    />
+    <>
+      <Caption
+        text={`All calls ${formatPercent(value.value)} — ${formatCount(value.numerator ?? 0)} of ${formatCount(value.denominator ?? 0)} ${value.denominator_label ?? ""}`.trim()}
+      />
+      <ConfidenceBadge confidence={value.confidence} />
+    </>
   );
 }
 
