@@ -27,6 +27,8 @@ def _mock_ingestion(calls: list[dict]) -> None:
     respx.get(f"{INGESTION}/call-versions").mock(return_value=httpx.Response(200, json=calls))
     respx.get(f"{INGESTION}/campaigns").mock(return_value=httpx.Response(200, json=CAMPAIGNS))
     respx.get(f"{INGESTION}/locations").mock(return_value=httpx.Response(200, json=[]))
+    respx.get(url__startswith=f"{INGESTION}/conversations/").mock(
+        return_value=httpx.Response(404, json={"message": "none", "details": None}))
 
 
 @respx.mock
@@ -40,6 +42,7 @@ def test_history_shape() -> None:
     assert response.status_code == 200
     body = response.json()
     assert body["call_id"] == "c_000113"
+    assert body["has_conversation"] is False
     assert [v["updated_at"] for v in body["versions"]] == [
         "2026-10-14T21:47:04Z", "2026-10-16T21:12:26Z",
     ]

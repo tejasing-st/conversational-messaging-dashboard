@@ -4,11 +4,13 @@
  * The marketer types a call ID and sees every version of that call in update-time order, with
  * the fields that changed from the previous version highlighted. Field labels, values and the
  * list of changed fields all come display-ready from the gateway; this page only renders them.
+ * Calls with conversation data also offer an AI summary (spec 4 F12).
  */
 import { useState, type FormEvent } from "react";
 
 import { ApiError, apiGet } from "../api/client";
 import type { components } from "../api/types";
+import CallSummaryPanel from "../components/CallSummaryPanel";
 import { formatDateTime } from "../format";
 
 type CallHistory = components["schemas"]["CallHistory"];
@@ -85,6 +87,9 @@ export default function CallHistoryPage() {
         </div>
       )}
       {history && <HistoryList history={history} />}
+      {history && history.versions.length > 0 && (history.has_conversation
+        ? <CallSummaryPanel key={history.call_id} callId={history.call_id} />
+        : <p style={{ marginTop: 16 }}>No conversation data for this call.</p>)}
     </div>
   );
 }

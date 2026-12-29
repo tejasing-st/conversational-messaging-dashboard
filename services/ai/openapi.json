@@ -379,6 +379,78 @@
           }
         }
       }
+    },
+    "/ai/call-summaries": {
+      "post": {
+        "tags": [
+          "ai"
+        ],
+        "summary": "Call Summaries",
+        "description": "Summarise one call: what happened, what went well, what could be better (spec 4 F12).",
+        "operationId": "call_summaries_ai_call_summaries_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CallSummaryRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CallSummary"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Unknown call or no conversation data",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "AI is off (no key) or the $250 cap",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "502": {
+            "description": "Ingestion or Claude down, or the answer was unusable",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
     }
   },
   "components": {
@@ -486,6 +558,77 @@
         ],
         "title": "BreakdownRow",
         "description": "Spend for one purpose or one model."
+      },
+      "CallSummary": {
+        "properties": {
+          "call_id": {
+            "type": "string",
+            "title": "Call Id"
+          },
+          "updated_at": {
+            "type": "string",
+            "title": "Updated At",
+            "description": "The call version the summary is for"
+          },
+          "summary": {
+            "type": "string",
+            "title": "Summary",
+            "description": "1 to 2 sentences"
+          },
+          "went_well": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "maxItems": 3,
+            "minItems": 1,
+            "title": "Went Well"
+          },
+          "could_be_better": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "maxItems": 3,
+            "minItems": 1,
+            "title": "Could Be Better"
+          },
+          "cached": {
+            "type": "boolean",
+            "title": "Cached",
+            "default": false
+          },
+          "cost_usd": {
+            "type": "number",
+            "title": "Cost Usd",
+            "default": 0.0
+          }
+        },
+        "type": "object",
+        "required": [
+          "call_id",
+          "updated_at",
+          "summary",
+          "went_well",
+          "could_be_better"
+        ],
+        "title": "CallSummary",
+        "description": "An AI summary of one call version: what happened, what went well, what could improve."
+      },
+      "CallSummaryRequest": {
+        "properties": {
+          "call_id": {
+            "type": "string",
+            "minLength": 1,
+            "title": "Call Id"
+          }
+        },
+        "type": "object",
+        "required": [
+          "call_id"
+        ],
+        "title": "CallSummaryRequest",
+        "description": "Which call to summarise."
       },
       "CostLogEntry": {
         "properties": {

@@ -120,6 +120,7 @@ def build_history(
     calls: list[Call],
     campaigns: list[dict[str, Any]],
     locations: list[dict[str, Any]],
+    has_conversation: bool = False,
 ) -> CallHistory | None:
     """Build the history of one call.
 
@@ -128,6 +129,7 @@ def build_history(
         calls: Every stored call version.
         campaigns: Currently loaded campaigns (for names).
         locations: Currently loaded locations (for names).
+        has_conversation: Whether conversation data exists for the call (spec 4).
 
     Returns:
         The call's versions in update-time order with display-ready fields and changed-field
@@ -152,5 +154,5 @@ def build_history(
         views.append(CallVersionView(updated_at=call["updated_at"], fields=fields,
                                      changed_fields=changed))
         previous = call
-    return CallHistory(call_id=call_id, versions=views)
+    return CallHistory(call_id=call_id, versions=views, has_conversation=has_conversation)
 

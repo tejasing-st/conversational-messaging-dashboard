@@ -188,3 +188,24 @@ class TakeawaysResult(BaseModel):
     message: str | None = None
     cached: bool = False
     cost_usd: float = 0.0
+
+
+# --- spec 4: call summaries (data-model.md CallSummaryRequest / CallSummary) ----------------
+
+
+class CallSummaryRequest(BaseModel):
+    """Which call to summarise."""
+
+    call_id: str = Field(min_length=1)
+
+
+class CallSummary(BaseModel):
+    """An AI summary of one call version: what happened, what went well, what could improve."""
+
+    call_id: str
+    updated_at: str = Field(description="The call version the summary is for")
+    summary: str = Field(description="1 to 2 sentences")
+    went_well: list[str] = Field(min_length=1, max_length=3)
+    could_be_better: list[str] = Field(min_length=1, max_length=3)
+    cached: bool = False
+    cost_usd: float = 0.0

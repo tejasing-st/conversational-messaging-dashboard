@@ -151,3 +151,101 @@ describe("CallHistoryPage", () => {
     expect(fetchMock).toHaveBeenCalledTimes(2);
   });
 });
+
+describe("CallHistoryPage AI summary (spec 4 T056)", () => {
+  const OFF = "AI summaries are off. Add a Claude key to turn them on.";
+  const CAP = "AI spend has reached the $250 cap. Nothing else will be sent.";
+  const SUMMARY = {
+    call_id: "c_000113", updated_at: "2026-10-16T21:12:26Z",
+    summary: "The caller asked about a repair and became a qualified lead.",
+    went_well: ["Friendly greeting", "Asked about the problem"], could_be_better: ["Offer a booking time"],
+    cached: false, cost_usd: 0.003,
+  };
+
+  /**
+   * A fetch mock answering history, status and summary requests.
+   * @param opts - History flag, status overrides and summary responses in order.
+   * @returns The mock.
+   */
+  function mockFetch(opts: { conversation?: boolean; status?: Record<string, unknown>; summaries?: (() => Response)[] } = {}) {
+    const summaries = [...(opts.summaries ?? [])];
+    return vi.fn((url: string) => {
+      if (url.endsWith("/api/ai/status")) {
+        return Promise.resolve(json(200, { ai_enabled: true, cap_reached: false, limit_reached: false, ...opts.status }));
+      }
+      if (url.endsWith("/api/ai/call-summaries")) {
+        const next = summaries.shift();
+        return next ? Promise.resolve(next()) : new Promise<Response>(() => {});
+      }
+      return Promise.resolve(json(200, { ...HISTORY, has_conversation: opts.conversation ?? true }));
+    });
+  }
+
+  it("shows no button and the no-conversation line when the call has no conversation", async () => {
+    vi.stubGlobal("fetch", mockFetch({ conversation: false }));
+    const user = userEvent.setup();
+    render(<CallHistoryPage />);
+    await search(user, "c_000113");
+    expect(await screen.findByText("No conversation data for this call.")).toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: "Summarise this call" })).toBeNull();
+  });
+
+  it("shows the summary, what went well and what could be better under the AI label", async () => {
+    const mock = mockFetch({ summaries: [() => json(200, SUMMARY)] });
+    vi.stubGlobal("fetch", mock);
+    const user = userEvent.setup();
+    render(<CallHistoryPage />);
+    await search(user, "c_000113");
+    await user.click(await screen.findByRole("button", { name: "Summarise this call" }));
+    const panel = await screen.findByRole("region", { name: "AI summary" });
+    expect(within(panel).getByText(SUMMARY.summary)).toBeInTheDocument();
+    expect(within(panel).getByText("What went well")).toBeInTheDocument();
+    expect(within(panel).getByText("Friendly greeting")).toBeInTheDocument();
+    expect(within(panel).getByText("What could be better")).toBeInTheDocument();
+    expect(within(panel).getByText("Offer a booking time")).toBeInTheDocument();
+    expect(within(panel).getByLabelText("This text was written by AI")).toBeInTheDocument();
+    const call = mock.mock.calls.find(([url]) => url.endsWith("/api/ai/call-summaries")) as unknown as [string, RequestInit];
+    expect(JSON.parse(call[1].body as string)).toEqual({ call_id: "c_000113" });
+  });
+
+  it("says when the summary was saved", async () => {
+    vi.stubGlobal("fetch", mockFetch({ summaries: [() => json(200, { ...SUMMARY, cached: true, cost_usd: 0 })] }));
+    const user = userEvent.setup();
+    render(<CallHistoryPage />);
+    await search(user, "c_000113");
+    await user.click(await screen.findByRole("button", { name: "Summarise this call" }));
+    expect(await screen.findByText(/Saved summary for this version/)).toBeInTheDocument();
+  });
+
+  it("shows the no-key text instead of the button", async () => {
+    vi.stubGlobal("fetch", mockFetch({ status: { ai_enabled: false } }));
+    const user = userEvent.setup();
+    render(<CallHistoryPage />);
+    await search(user, "c_000113");
+    expect(await screen.findByText(OFF)).toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: "Summarise this call" })).toBeNull();
+  });
+
+  it("uses cap_reached, not limit_reached, for the cap message", async () => {
+    vi.stubGlobal("fetch", mockFetch({ status: { limit_reached: true, cap_reached: true } }));
+    const user = userEvent.setup();
+    render(<CallHistoryPage />);
+    await search(user, "c_000113");
+    expect(await screen.findByText(CAP)).toBeInTheDocument();
+  });
+
+  it("shows can't reach with Try again", async () => {
+    vi.stubGlobal("fetch", mockFetch({ summaries: [
+      () => json(502, { message: UNAVAILABLE, details: { service: "AI" } }),
+      () => json(200, SUMMARY),
+    ] }));
+    const user = userEvent.setup();
+    render(<CallHistoryPage />);
+    await search(user, "c_000113");
+    await user.click(await screen.findByRole("button", { name: "Summarise this call" }));
+    const alert = await screen.findByText(UNAVAILABLE);
+    expect(alert).toBeInTheDocument();
+    await user.click(screen.getAllByRole("button", { name: "Try again" }).at(-1) as HTMLElement);
+    expect(await screen.findByText(SUMMARY.summary)).toBeInTheDocument();
+  });
+});

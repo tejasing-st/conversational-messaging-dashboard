@@ -248,3 +248,14 @@ async def ai_takeaways(request: Request) -> Response:
     """
     backends: Backends = request.app.state.backends
     return await forward(request, f"{backends.ai}/ai/takeaways", AI_FEATURE_TIMEOUT_SECONDS, "AI")
+
+
+@router.post("/api/ai/call-summaries", tags=["ai"])
+async def ai_call_summaries(request: Request) -> Response:
+    """Forward a call summary request to the AI service (60-second timeout), unchanged (spec 4).
+
+    The documented contract for this route is copied from the AI service by `make openapi`.
+    """
+    backends: Backends = request.app.state.backends
+    return await forward(request, f"{backends.ai}/ai/call-summaries", AI_FEATURE_TIMEOUT_SECONDS,
+                         "AI")

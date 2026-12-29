@@ -115,6 +115,8 @@ class CallHistory(BaseModel):
 
     call_id: str
     versions: list[CallVersionView]
+    has_conversation: bool = Field(
+        default=False, description="True when conversation data exists for this call (spec 4)")
 
 
 # Spend view models (spec 2; specs/002-spend-nonlead-view/contracts/analytics-spend.openapi.yaml).

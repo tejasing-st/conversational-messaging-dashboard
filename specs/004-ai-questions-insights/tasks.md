@@ -255,27 +255,27 @@ costs $0.00. A call with no conversation shows no button. With a key, quickstart
 
 ### Tests for User Story 4 ⚠️
 
-- [ ] T052 [P] [US4] Write a failing test in services/analytics/tests/unit/test_history_conversation.py that `CallHistory.has_conversation` is true when a conversation exists for the call and false otherwise
-- [ ] T053 [P] [US4] Write failing tests in services/ai/tests/test_summaries.py, using the fake client (research R10):
+- [X] T052 [P] [US4] Write a failing test in services/analytics/tests/unit/test_history_conversation.py that `CallHistory.has_conversation` is true when a conversation exists for the call and false otherwise
+- [X] T053 [P] [US4] Write failing tests in services/ai/tests/test_summaries.py, using the fake client (research R10):
   - **Input**: the latest version is picked by `updated_at`. The prompt holds only the transcript, steps, objection flag, outcome, duration and agent type. The caller hash and the tracking number from the fixture never appear in the prompt or the response.
   - **Output**: CallSummary.went_well and CallSummary.could_be_better are lists of 1 to 3 items.
   - **Saving**: summaries are saved per data-model.md SavedSummary.call_id + SavedSummary.updated_at. A repeat gives `cached: true` and `cost_usd: 0`; a newer version calls the model again.
   - **Errors**: 404 "No conversation data for this call." and 404 "No call with this ID."; an unusable answer gives 502 "The AI couldn't summarise this call. Try again." with the cost logged.
   - **Logging and guards**: purpose `call_summary`; 409 "AI summaries are off…" with no key; 409 at the cap.
-- [ ] T054 [P] [US4] Write a failing contract test for `POST /ai/call-summaries` in services/ai/tests/test_api_summaries.py
-- [ ] T055 [P] [US4] Write a failing gateway test for `POST /api/ai/call-summaries` (60 s) in services/gateway/tests/test_summaries_route.py
-- [ ] T056 [P] [US4] Write failing Vitest tests in frontend/tests/CallHistoryPage.test.tsx:
+- [X] T054 [P] [US4] Write a failing contract test for `POST /ai/call-summaries` in services/ai/tests/test_api_summaries.py
+- [X] T055 [P] [US4] Write a failing gateway test for `POST /api/ai/call-summaries` (60 s) in services/gateway/tests/test_summaries_route.py
+- [X] T056 [P] [US4] Write failing Vitest tests in frontend/tests/CallHistoryPage.test.tsx:
   - The button shows only when `has_conversation` is true; otherwise the page shows "No conversation data for this call.".
   - The summary, "What went well" and "What could be better" appear under the AI-written label.
   - The cached repeat; the no-key text "AI summaries are off. Add a Claude key to turn them on."; the cap message from `cap_reached`; "can't reach" with "Try again".
 
 ### Implementation for User Story 4
 
-- [ ] T057 [US4] Add `has_conversation` to `CallHistory` in services/analytics/src/analytics/models.py and set it in services/analytics/src/analytics/history.py and api.py, reading the conversation through services/analytics/src/analytics/ingestion_client.py (add `get_conversation(call_id)`); make T052 pass
-- [ ] T058 [US4] Create services/ai/src/ai/summaries.py (input building, prompt, output model, cache and the call through feature_call.py with `max_tokens` 800). Add `POST /ai/call-summaries` and its models (data-model.md CallSummary.summary, CallSummary.went_well, CallSummary.could_be_better) to services/ai/src/ai/api.py and services/ai/src/ai/models.py. Make T053 and T054 pass
-- [ ] T059 [US4] Add `POST /api/ai/call-summaries` to services/gateway/src/gateway/routes.py; make T055 pass
-- [ ] T060 [US4] Add it to ROUTE_MAP in scripts/export_openapi.py; run `make openapi` and `make typegen`
-- [ ] T061 [US4] Add the summary button and panel to frontend/src/pages/CallHistoryPage.tsx; make T056 pass
+- [X] T057 [US4] Add `has_conversation` to `CallHistory` in services/analytics/src/analytics/models.py and set it in services/analytics/src/analytics/history.py and api.py, reading the conversation through services/analytics/src/analytics/ingestion_client.py (add `get_conversation(call_id)`); make T052 pass
+- [X] T058 [US4] Create services/ai/src/ai/summaries.py (input building, prompt, output model, cache and the call through feature_call.py with `max_tokens` 800). Add `POST /ai/call-summaries` and its models (data-model.md CallSummary.summary, CallSummary.went_well, CallSummary.could_be_better) to services/ai/src/ai/api.py and services/ai/src/ai/models.py. Make T053 and T054 pass
+- [X] T059 [US4] Add `POST /api/ai/call-summaries` to services/gateway/src/gateway/routes.py; make T055 pass
+- [X] T060 [US4] Add it to ROUTE_MAP in scripts/export_openapi.py; run `make openapi` and `make typegen`
+- [X] T061 [US4] Add the summary button and panel to frontend/src/pages/CallHistoryPage.tsx; make T056 pass
 
 **Checkpoint**: All four stories work; every AI feature is logged, guarded and saved.
 

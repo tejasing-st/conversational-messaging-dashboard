@@ -13,6 +13,8 @@ from ai.feature_call import FeatureError
 from ai.judge import AI_OFF_MESSAGE, CAP_MESSAGE, JUDGE_LIMIT_MESSAGE, AiOff, judge_summary, run_judge
 from ai.models import (
     AiStatus,
+    CallSummary,
+    CallSummaryRequest,
     CostLogEntry,
     JudgeRunResult,
     JudgeSummary,
@@ -24,6 +26,7 @@ from ai.models import (
     TakeawaysResult,
 )
 from ai.questions import answer_question
+from ai.summaries import summarise_call
 from ai.takeaways import run_takeaways
 from ai.spend_report import build_report, render_markdown
 from ai.rewrite import RewriteRequest, RewriteResult, run_rewrites
@@ -185,6 +188,28 @@ async def takeaways(body: TakeawaysRequest, request: Request) -> TakeawaysResult
                                    budget=state.budget, model=state.model_client,
                                    analytics=state.analytics, ingestion=state.ingestion,
                                    request=body)
+    except FeatureError as error:
+        raise ProblemError(error.status, error.message) from error
+    except ServiceUnavailable as error:
+        raise _unavailable(error, FEATURE_UNAVAILABLE) from error
+
+
+@router.post(
+    "/ai/call-summaries",
+    response_model=CallSummary,
+    responses={404: {"model": Problem, "description": "Unknown call or no conversation data"},
+               409: {"model": Problem, "description": "AI is off (no key) or the $250 cap"},
+               502: {"model": Problem,
+                     "description": "Ingestion or Claude down, or the answer was unusable"}},
+    tags=["ai"],
+)
+async def call_summaries(body: CallSummaryRequest, request: Request) -> CallSummary:
+    """Summarise one call: what happened, what went well, what could be better (spec 4 F12)."""
+    state = request.app.state
+    try:
+        return await summarise_call(settings=state.settings, store=state.store,
+                                    budget=state.budget, model=state.model_client,
+                                    ingestion=state.ingestion, request=body)
     except FeatureError as error:
         raise ProblemError(error.status, error.message) from error
     except ServiceUnavailable as error:

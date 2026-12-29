@@ -793,6 +793,12 @@
             },
             "type": "array",
             "title": "Versions"
+          },
+          "has_conversation": {
+            "type": "boolean",
+            "title": "Has Conversation",
+            "description": "True when conversation data exists for this call (spec 4)",
+            "default": false
           }
         },
         "type": "object",

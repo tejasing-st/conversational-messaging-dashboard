@@ -5,6 +5,7 @@ versions, campaigns and locations from Ingestion on each request.
 """
 
 from typing import Any
+from urllib.parse import quote
 
 import httpx
 
@@ -90,3 +91,28 @@ class IngestionClient:
             Agents as dictionaries: agent_id, name (or None), type ("human" or "ai").
         """
         return await self._get_list("/agents")
+
+    async def get_conversation(self, call_id: str) -> dict[str, Any] | None:
+        """Return one call's conversation, or None when it has none (spec 4).
+
+        Args:
+            call_id: The call ID; sent as one URL path segment.
+
+        Returns:
+            The conversation, or None on 404.
+
+        Raises:
+            IngestionUnavailable: On connection failure, timeout or a 5xx answer.
+        """
+        try:
+            async with httpx.AsyncClient(timeout=self.timeout) as client:
+                response = await client.get(
+                    f"{self.base_url}/conversations/{quote(call_id, safe='')}")
+        except httpx.HTTPError as exc:
+            raise IngestionUnavailable(UNAVAILABLE_MESSAGE) from exc
+        if response.status_code == 404:
+            return None
+        if response.status_code >= 500:
+            raise IngestionUnavailable(UNAVAILABLE_MESSAGE)
+        response.raise_for_status()
+        return response.json()

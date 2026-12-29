@@ -330,6 +330,26 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/ai/call-summaries": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Call Summaries
+         * @description Summarise one call: what happened, what went well, what could be better (spec 4 F12).
+         */
+        post: operations["call_summaries_ai_call_summaries_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
 }
 export type webhooks = Record<string, never>;
 export interface components {
@@ -570,6 +590,52 @@ export interface components {
             call_id: string;
             /** Versions */
             versions: components["schemas"]["CallVersionView"][];
+            /**
+             * Has Conversation
+             * @description True when conversation data exists for this call (spec 4)
+             * @default false
+             */
+            has_conversation: boolean;
+        };
+        /**
+         * CallSummary
+         * @description An AI summary of one call version: what happened, what went well, what could improve.
+         */
+        CallSummary: {
+            /** Call Id */
+            call_id: string;
+            /**
+             * Updated At
+             * @description The call version the summary is for
+             */
+            updated_at: string;
+            /**
+             * Summary
+             * @description 1 to 2 sentences
+             */
+            summary: string;
+            /** Went Well */
+            went_well: string[];
+            /** Could Be Better */
+            could_be_better: string[];
+            /**
+             * Cached
+             * @default false
+             */
+            cached: boolean;
+            /**
+             * Cost Usd
+             * @default 0
+             */
+            cost_usd: number;
+        };
+        /**
+         * CallSummaryRequest
+         * @description Which call to summarise.
+         */
+        CallSummaryRequest: {
+            /** Call Id */
+            call_id: string;
         };
         /**
          * CallVersion
@@ -2427,6 +2493,66 @@ export interface operations {
                 };
             };
             /** @description Analytics, Ingestion or Claude down */
+            502: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
+    call_summaries_ai_call_summaries_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["CallSummaryRequest"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CallSummary"];
+                };
+            };
+            /** @description Unknown call or no conversation data */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description AI is off (no key) or the $250 cap */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+            /** @description Ingestion or Claude down, or the answer was unusable */
             502: {
                 headers: {
                     [name: string]: unknown;
