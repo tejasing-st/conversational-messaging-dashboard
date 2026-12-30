@@ -15,7 +15,7 @@ from ai.config import HAIKU, SONNET, Settings
 from ai.evals import grade_judge, grade_question, grade_summary, load_golden, run_evals
 from ai.judge import JudgeVerdict
 from ai.main import create_app
-from ai.questions import ModelReading
+from ai.questions import ModelReading, ModelReadings
 from ai.store import Store
 from ai.summaries import ModelSummary
 
@@ -44,14 +44,21 @@ def test_golden_file_has_every_purpose() -> None:
 
 
 def test_grade_question() -> None:
-    """Right metric and grouping pass; wrong grouping or a refused supported question fail."""
+    """Right metric and grouping pass; wrong grouping, a refusal or a wrong count fail."""
+    def one(**kw):
+        """A single reading wrapped as the model returns it."""
+        return ModelReadings(questions=[ModelReading(**kw)])
+
     expect = {"supported": True, "metric": "booking_rate", "group_by": "channel"}
-    good = ModelReading(supported=True, metric="booking_rate", group_by="channel")
+    good = one(supported=True, metric="booking_rate", group_by="channel")
     assert grade_question(good, expect)
-    assert not grade_question(ModelReading(supported=True, metric="booking_rate"), expect)
-    assert not grade_question(ModelReading(supported=False, reason="no"), expect)
-    assert grade_question(ModelReading(supported=False, reason="no"), {"supported": False})
+    assert not grade_question(one(supported=True, metric="booking_rate"), expect)
+    assert not grade_question(one(supported=False, reason="no"), expect)
+    assert grade_question(one(supported=False, reason="no"), {"supported": False})
     assert not grade_question(None, expect)
+    two = ModelReadings(questions=[*good.questions, ModelReading(supported=False, reason="no")])
+    assert not grade_question(two, expect)  # one question read as two
+    assert grade_question(two, [expect, {"supported": False}])
 
 
 def test_grade_summary_and_judge() -> None:
@@ -95,8 +102,10 @@ def test_run_evals_grades_each_model_and_logs_eval_spend(tmp_path) -> None:
     settings = Settings(api_key="sk-ant-test", db_path=tmp_path / "ai.db")
     store = Store(settings.db_path)
     budget = Budget(store, 15.0, 250.0, 0.0)
-    good_reading = ModelReading(supported=True, metric="booking_rate", group_by="channel")
-    refusal = ModelReading(supported=False, reason="Weather isn't in the data.")
+    good_reading = ModelReadings(questions=[
+        ModelReading(supported=True, metric="booking_rate", group_by="channel")])
+    refusal = ModelReadings(questions=[
+        ModelReading(supported=False, reason="Weather isn't in the data.")])
     summary = ModelSummary(summary="Booked.", went_well=["Quick"], could_be_better=["Price"])
     per_model = [parsed_result(good_reading), parsed_result(refusal), parsed_result(summary),
                  parsed_result(JudgeVerdict(band="Good", reason="ok"))]

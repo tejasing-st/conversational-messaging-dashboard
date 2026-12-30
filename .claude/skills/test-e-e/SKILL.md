@@ -353,6 +353,15 @@ change is free and keeps focus on the dropdown.
      42 questions in all: Calls and answering (8), Bookings and leads (7), Revenue (5), Spend
      and return (6), Agents (6), Call quality (6), Trends (4).
 
+Several questions in one message (FR-302a, paid once, then saved): ask
+"Which channel had the highest booking rate?", "How many calls from each location were not
+qualified last month?" and "What was the cost per lead for each campaign?" on three lines.
+Expected: the panel says "The dropdowns change the answer to the first question only." and shows
+three level-4 headings with the questions as typed, each with its own answer: Direct 41.2%
+first; calls by location with outcome Not qualified for September 2026 (Northside Office 131
+first) and the note about "last month"; cost per lead by campaign (Display - Regional Awareness
+$90.91 first). Checked by API on 2026-12-30 ($0.00086 on Haiku).
+
 **Set one dropdown at a time with `form_input`, and wait 2 s after each.** Two changes sent
 back to back lose the second one. Read the answer with `find` ("Answer section region"), then
 `read_page` on that ref (filter all, depth 4), or with `get_page_text`. The answer has a

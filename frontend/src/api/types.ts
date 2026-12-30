@@ -1561,6 +1561,16 @@ export interface components {
             /** Examples */
             examples?: string[];
             /**
+             * Question
+             * @description The question this result answers, as the marketer wrote it
+             */
+            question?: string | null;
+            /**
+             * Parts
+             * @description Results for the 2nd and 3rd questions when the message held several (FR-302a); empty for one question
+             */
+            parts?: components["schemas"]["QuestionResult"][];
+            /**
              * Cached
              * @default false
              */

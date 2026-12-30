@@ -89,6 +89,9 @@ will be sent." The gateway exposes every route above except `/ai/rewrites`, `/ai
   matches names to keys ignoring case and spaces (with up to 3 close suggestions for unknown
   names, from `difflib`), and asks Analytics for the answer. A write-style question ("delete
   the Social Ads campaign") is answered as unsupported. `max_tokens` 1,000.
+  One message can hold up to 3 questions (FR-302a): the same call returns one reading per
+  question, the first result carries the others in `parts`, each with the `question` it answers,
+  and a note covers any past the 3rd. Prompt version `question-v2`.
 - **Takeaways.** The service flattens the page's view into named figures and sends only those.
   Every cited value, and every number in each statement, must equal one of the cited figures'
   display forms (percent at 1 decimal or whole, money to the cent or whole dollar, counts
@@ -100,7 +103,7 @@ will be sent." The gateway exposes every route above except `/ai/rewrites`, `/ai
 
   | Feature | Saved per | Not saved |
   |---------|-----------|-----------|
-  | Questions | question text (case and spacing ignored) + version mode + data state | `unreadable` readings |
+  | Questions | question text (case and spacing ignored) + version mode + data state + prompt version | messages where every reading is `unreadable` |
   | Takeaways | page + version mode + data state | `unchecked` results |
   | Summaries | call ID + latest `updated_at` | unusable answers |
 

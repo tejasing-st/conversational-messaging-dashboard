@@ -3324,6 +3324,26 @@
             "type": "array",
             "title": "Examples"
           },
+          "question": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Question",
+            "description": "The question this result answers, as the marketer wrote it"
+          },
+          "parts": {
+            "items": {
+              "$ref": "#/components/schemas/QuestionResult"
+            },
+            "type": "array",
+            "title": "Parts",
+            "description": "Results for the 2nd and 3rd questions when the message held several (FR-302a); empty for one question"
+          },
           "cached": {
             "type": "boolean",
             "title": "Cached",

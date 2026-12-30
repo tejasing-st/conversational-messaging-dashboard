@@ -4,8 +4,8 @@ Before a prompt or a purpose's model changes, the golden set in services/ai/eval
 run on the candidate models. Each case goes through the same prompt builders the features use,
 so the eval measures the prompts the marketer actually gets. Grading is plain code:
 
-- question: the reading's metric and grouping match the expected ones, or an out-of-scope
-  question is refused;
+- question: one reading per question asked (a list of expectations for a message with
+  several questions), each with the expected metric and grouping, or refused when out of scope;
 - call_summary: the answer has a summary and at least one item in each list (the feature's own
   check);
 - judge: the band matches the labelled band (the rule band for that sample call);
@@ -48,14 +48,37 @@ def load_golden(path: Path = GOLDEN_PATH) -> dict[str, Any]:
     return json.loads(path.read_text(encoding="utf-8"))
 
 
-def grade_question(reading: BaseModel | None, expect: dict[str, Any]) -> bool:
-    """True when a question reading matches what was expected."""
-    if not isinstance(reading, questions.ModelReading):
-        return False
+def _matches(reading: questions.ModelReading, expect: dict[str, Any]) -> bool:
+    """True when one reading matches one expectation."""
     if not expect["supported"]:
         return not reading.supported
     return (reading.supported and reading.metric == expect["metric"]
             and (reading.group_by or "none") == expect["group_by"])
+
+
+def grade_question(readings: BaseModel | None,
+                   expect: dict[str, Any] | list[dict[str, Any]]) -> bool:
+    """True when the readings match what was expected, one per question asked.
+
+    Args:
+        readings: The model's ModelReadings.
+        expect: One expectation, or a list for a message with several questions.
+
+    Returns:
+        Whether the number of readings and each reading match.
+    """
+    if not isinstance(readings, questions.ModelReadings):
+        return False
+    wanted = expect if isinstance(expect, list) else [expect]
+    return (len(readings.questions) == len(wanted)
+            and all(_matches(r, e) for r, e in zip(readings.questions, wanted)))
+
+
+def _expected(expect: dict[str, Any] | list[dict[str, Any]]) -> str:
+    """Short text for what a question case expects."""
+    wanted = expect if isinstance(expect, list) else [expect]
+    return " + ".join(f"{e['metric']} by {e['group_by']}" if e["supported"] else "refused"
+                      for e in wanted)
 
 
 def grade_summary(summary: BaseModel | None) -> bool:
@@ -75,10 +98,10 @@ def _describe(parsed: BaseModel | None, stop_reason: str | None) -> str:
     """Short text for what came back."""
     if parsed is None:
         return f"no usable answer ({stop_reason})"
-    if isinstance(parsed, questions.ModelReading):
-        if not parsed.supported:
-            return "refused"
-        return f"{parsed.metric} by {parsed.group_by or 'none'}"
+    if isinstance(parsed, questions.ModelReadings):
+        return " + ".join("refused" if not r.supported
+                          else f"{r.metric} by {r.group_by or 'none'}"
+                          for r in parsed.questions) or "no readings"
     if isinstance(parsed, judge.JudgeVerdict):
         return parsed.band
     return "answer"
@@ -144,10 +167,9 @@ async def run_evals(*, settings: Settings, budget: Budget, model: ModelClient | 
             expect = item["expect"]
             await ask(model_id, "question", item["question"], questions.PROMPT_VERSION,
                       questions.build_system_prompt(options),
-                      questions.build_prompt(item["question"]), questions.ModelReading,
+                      questions.build_prompt(item["question"]), questions.ModelReadings,
                       questions.MAX_TOKENS, lambda p, e=expect: grade_question(p, e),
-                      f"{expect['metric']} by {expect['group_by']}" if expect["supported"]
-                      else "refused")
+                      _expected(expect))
         for call_id in golden.get("call_summary", []):
             call, conversation = await latest_call(call_id)
             await ask(model_id, "call_summary", call_id, summaries.PROMPT_VERSION,

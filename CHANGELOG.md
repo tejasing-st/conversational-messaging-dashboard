@@ -14,6 +14,11 @@ they are not git tags.
 
 ### Added
 
+- Ask a question answers up to 3 questions in one message (FR-302a). One AI call reads them all;
+  the answer panel shows each question as a heading with its own answer, and a note covers any
+  past the 3rd. Question prompt `question-v2`: readings saved under the older prompt are read
+  again once. The golden eval set gains a three-question case.
+
 - AI model per purpose (constitution v1.1.0): call summaries, question readings and transcript
   rewrites default to Claude Haiku 5.5; the judge and takeaways stay on Sonnet 5.6. Set
   `AI_MODEL` for one model everywhere or `AI_MODEL_<PURPOSE>` for one purpose. `GET /ai/status`

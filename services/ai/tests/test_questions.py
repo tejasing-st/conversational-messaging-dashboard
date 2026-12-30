@@ -21,6 +21,7 @@ from ai.questions import (
     UNREADABLE_MESSAGE,
     ModelFilters,
     ModelReading,
+    ModelReadings,
     answer_question,
 )
 from ai.store import Store
@@ -88,9 +89,9 @@ def ask(tmp_path, model, question="Which channel is best?", version_mode="latest
 def test_answered_resolves_names_and_calls_query(tmp_path) -> None:
     """Names become keys, POST /query gets the StructuredQuestion, and notes pass through."""
     route = _backends()
-    model = QueueModelClient([parsed_result(reading(
+    model = QueueModelClient([parsed_result(ModelReadings(questions=[reading(
         filters=ModelFilters(channels=["paid search"], campaigns=["social ads"],
-                             agent_types=["Human"], outcomes=["not qualified"])))])
+                             agent_types=["Human"], outcomes=["not qualified"]))]))])
     result = ask(tmp_path, model)
     assert result.status == "answered"
     sent = json.loads(route.calls.last.request.content)
@@ -111,9 +112,9 @@ def test_answered_resolves_names_and_calls_query(tmp_path) -> None:
 def test_page_version_mode_is_default_and_question_can_override(tmp_path) -> None:
     """The request's version mode is used unless the reading names one."""
     route = _backends()
-    ask(tmp_path, QueueModelClient([parsed_result(reading())]), version_mode="all")
+    ask(tmp_path, QueueModelClient([parsed_result(ModelReadings(questions=[reading()]))]), version_mode="all")
     assert json.loads(route.calls.last.request.content)["version_mode"] == "all"
-    ask(tmp_path, QueueModelClient([parsed_result(reading(version_mode="all"))]),
+    ask(tmp_path, QueueModelClient([parsed_result(ModelReadings(questions=[reading(version_mode="all")]))]),
         question="Calls across every version", version_mode="latest")
     assert json.loads(route.calls.last.request.content)["version_mode"] == "all"
 
@@ -122,8 +123,8 @@ def test_page_version_mode_is_default_and_question_can_override(tmp_path) -> Non
 def test_unsupported_gives_message_and_examples_without_query(tmp_path) -> None:
     """An unsupported reading returns a message and 3 examples; no answer is computed."""
     route = _backends()
-    model = QueueModelClient([parsed_result(ModelReading(
-        supported=False, reason="I can only read figures, not change campaigns."))])
+    model = QueueModelClient([parsed_result(ModelReadings(questions=[ModelReading(
+        supported=False, reason="I can only read figures, not change campaigns.")]))])
     result = ask(tmp_path, model, question="delete the Social Ads campaign")
     assert result.status == "unsupported"
     assert "can't answer that yet" in result.message
@@ -136,8 +137,8 @@ def test_unsupported_gives_message_and_examples_without_query(tmp_path) -> None:
 def test_unknown_names_give_suggestions_without_query(tmp_path) -> None:
     """Unknown filter names are listed with close suggestions; no answer is computed."""
     route = _backends()
-    model = QueueModelClient([parsed_result(reading(
-        filters=ModelFilters(channels=["Socail", "Billboards"])))])
+    model = QueueModelClient([parsed_result(ModelReadings(questions=[reading(
+        filters=ModelFilters(channels=["Socail", "Billboards"]))]))])
     result = ask(tmp_path, model)
     assert result.status == "unknown_names"
     assert [u.model_dump() for u in result.unknown_names] == [
@@ -166,7 +167,7 @@ def test_metric_outside_the_list_is_unreadable(tmp_path) -> None:
     """A metric, grouping or sort the list doesn't have is unreadable."""
     _backends()
     for bad in ({"metric": "profit"}, {"group_by": "region"}, {"sort": "random"}):
-        result = ask(tmp_path, QueueModelClient([parsed_result(reading(**bad))]))
+        result = ask(tmp_path, QueueModelClient([parsed_result(ModelReadings(questions=[reading(**bad)]))]))
         assert result.status == "unreadable"
 
 
@@ -175,8 +176,8 @@ def test_saved_reading_is_reused_until_data_or_mode_changes(tmp_path) -> None:
     """Same text (any case/spacing), mode and data state: no model call, answer recomputed."""
     route = _backends()
     setup = _setup(tmp_path)
-    model = QueueModelClient([parsed_result(reading()), parsed_result(reading()),
-                              parsed_result(reading())])
+    model = QueueModelClient([parsed_result(ModelReadings(questions=[reading()])), parsed_result(ModelReadings(questions=[reading()])),
+                              parsed_result(ModelReadings(questions=[reading()]))])
     first = ask(tmp_path, model, setup=setup)
     again = ask(tmp_path, model, question="  which CHANNEL   is best? ", setup=setup)
     assert len(model.requests) == 1
@@ -204,7 +205,7 @@ def test_length_limits_give_422_without_call(tmp_path, text) -> None:
 def test_prompt_holds_list_names_and_range_but_no_secrets(tmp_path) -> None:
     """The prompt has the allowed list, known names and data range; never the key or a hash."""
     _backends()
-    model = QueueModelClient([parsed_result(reading())])
+    model = QueueModelClient([parsed_result(ModelReadings(questions=[reading()]))])
     ask(tmp_path, model)
     text = model.requests[0]["system"] + model.requests[0]["prompt"]
     for expected in ("booking_rate", "Booking rate", "channel", "Social Ads", "Downtown",
@@ -219,7 +220,7 @@ def test_prompt_tells_model_to_pass_unknown_names_through(tmp_path) -> None:
     """A name outside the known list is copied as written, not refused, so the app can suggest
     the closest names (found in the T069 quickstart run: the model answered 'unsupported')."""
     _backends()
-    model = QueueModelClient([parsed_result(reading())])
+    model = QueueModelClient([parsed_result(ModelReadings(questions=[reading()]))])
     ask(tmp_path, model)
     system = model.requests[0]["system"]
     assert "isn't in the known names" in system

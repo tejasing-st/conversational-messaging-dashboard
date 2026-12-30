@@ -12,7 +12,8 @@
     {"question": "Which agents have the highest share of calls rated Poor?", "expect": {"supported": true, "metric": "poor_share", "group_by": "agent"}},
     {"question": "Which campaign has the best return on spend?", "expect": {"supported": true, "metric": "return_on_spend", "group_by": "campaign"}},
     {"question": "What will the weather be like tomorrow?", "expect": {"supported": false}},
-    {"question": "Which of our competitors charges the least?", "expect": {"supported": false}}
+    {"question": "Which of our competitors charges the least?", "expect": {"supported": false}},
+    {"question": "Which channel had the highest booking rate? How many calls from each location were not qualified last month? What was the cost per lead for each campaign?", "expect": [{"supported": true, "metric": "booking_rate", "group_by": "channel"}, {"supported": true, "metric": "calls", "group_by": "location"}, {"supported": true, "metric": "cost_per_lead", "group_by": "campaign"}]}
   ],
   "call_summary": ["c_000113", "c_000330", "c_004259", "c_004880", "c_002042"],
   "judge": [

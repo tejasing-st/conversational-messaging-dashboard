@@ -145,6 +145,12 @@ class QuestionResult(BaseModel):
     unknown_names: list[UnknownName] = Field(default_factory=list)
     message: str | None = None
     examples: list[str] = Field(default_factory=list)
+    question: str | None = Field(
+        None, description="The question this result answers, as the marketer wrote it")
+    parts: list["QuestionResult"] = Field(
+        default_factory=list,
+        description="Results for the 2nd and 3rd questions when the message held several "
+                    "(FR-302a); empty for one question")
     cached: bool = False
     cost_usd: float = 0.0
 

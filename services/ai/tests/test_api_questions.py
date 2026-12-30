@@ -8,7 +8,7 @@ from fastapi.testclient import TestClient
 from ai.config import Settings
 from ai.main import create_app
 from ai.model_client import ClaudeUnavailable
-from ai.questions import ModelReading
+from ai.questions import ModelReading, ModelReadings
 
 A = "http://analytics.test"
 I = "http://ingestion.test"
@@ -21,7 +21,7 @@ OPTIONS = {"metrics": [{"key": "calls", "label": "Calls", "kind": "count",
            "examples": ["a?", "b?", "c?"]}
 ANSWER = {"reading": "Calls · all dates", "rows": [], "has_rows": True, "notes": []}
 RESULT_KEYS = {"status", "structured", "answer", "notes", "unknown_names", "message", "examples",
-               "cached", "cost_usd"}
+               "question", "parts", "cached", "cost_usd"}
 
 
 def _client(tmp_path, model, key=KEY, offset=0.0) -> TestClient:
@@ -49,7 +49,8 @@ def _post(client, question="How many calls?", version_mode="latest"):
 def test_answered_shape_then_cached(tmp_path) -> None:
     """200 with the QuestionResult shape; the repeat is cached at $0 and never shows the key."""
     _backends()
-    model = QueueModelClient([parsed_result(ModelReading(supported=True, metric="calls"))])
+    model = QueueModelClient([parsed_result(
+        ModelReadings(questions=[ModelReading(supported=True, metric="calls")]))])
     client = _client(tmp_path, model)
     first = _post(client)
     assert first.status_code == 200

@@ -13,6 +13,10 @@
  * AI said instead) opens in a side panel on the right, the same panel as "AI takeaways". It opens
  * on Ask, a picked question or a dropdown change, updates while open, and the "Answer" button in
  * the header reopens it after it is closed.
+ *
+ * One message can hold up to three questions (FR-302a). The AI service then returns the first
+ * question's result with the others in `parts`; the panel shows each question as a heading with
+ * its own answer. The dropdowns follow the first question only.
  */
 import { useCallback, useEffect, useRef, useState } from "react";
 import { Bar, BarChart, CartesianGrid, Tooltip, XAxis, YAxis } from "recharts";
@@ -43,6 +47,9 @@ export const QUESTIONS_OFF = "AI questions are off. Add a Claude key to turn the
 export const CAP_MESSAGE = "AI spend has reached the $250 cap. Nothing else will be sent.";
 /** Added to the notes when the AI read a question as counting every version of a call. */
 export const LATEST_ONLY_NOTE = "Counted the latest version of each call.";
+
+/** Shown in the panel when the message held several questions. */
+export const DROPDOWNS_FIRST_ONLY = "The dropdowns change the answer to the first question only.";
 
 /** Chart width used where the panel can't be measured (tests); in the browser it fills the panel. */
 const FALLBACK_CHART_WIDTH = 360;
@@ -221,6 +228,8 @@ export default function AskPage() {
   };
   // Something to show in the panel: an answer, what the AI said instead, an error, or a request.
   const hasAnswer = Boolean(shown || aiResult || error || busy);
+  // Extra questions from the same message; shown only while the AI's result is on screen.
+  const parts = fromAi && busy === "" ? aiResult?.parts ?? [] : [];
   return (
     <div>
       <PageHeader title="Ask a question">
@@ -268,8 +277,22 @@ export default function AskPage() {
           {busy === "reading" && <p className="side-panel-message" role="status">Reading your question…</p>}
           {busy === "computing" && <p className="side-panel-message" role="status">Working out the answer…</p>}
           <PageStates loading={false} error={error} onRetry={() => retry.current()} />
+          {parts.length > 0 && (
+            <>
+              <p className="side-panel-message" style={captionStyle}>{DROPDOWNS_FIRST_ONLY}</p>
+              <h4 className="answer-question">{aiResult?.question}</h4>
+            </>
+          )}
           {aiResult && aiResult.status !== "answered" && <AiOutcome result={aiResult} />}
           {shown && <Answer answer={shown} aiNotes={fromAi ? aiResult?.notes ?? [] : []} fromAi={fromAi} />}
+          {parts.map((part, index) => (
+            <section key={`${index}-${part.question}`} aria-label={`Question ${index + 2}`}>
+              <h4 className="answer-question">{part.question}</h4>
+              {part.status === "answered" && part.answer
+                ? <PartAnswer part={part} />
+                : <AiOutcome result={part} />}
+            </section>
+          ))}
         </SidePanel>
       )}
     </div>
@@ -499,6 +522,31 @@ function AiOutcome({ result }: { result: QuestionResult }) {
       )}
     </section>
   );
+}
+
+/**
+ * The answer to a 2nd or 3rd question in the message. When the AI read it as counting every
+ * version of a call, it is worked out again for the latest version (Analytics only, no AI cost),
+ * as the first question is.
+ * @param props - The part's result.
+ * @returns The answer, or the loading or error state.
+ */
+function PartAnswer({ part }: { part: QuestionResult }) {
+  const given = part.answer as QueryAnswer;
+  const latest = given.question.version_mode === "latest";
+  const [answer, setAnswer] = useState<QueryAnswer | null>(latest ? given : null);
+  const [error, setError] = useState<ApiError | null>(null);
+  const load = useCallback(() => {
+    if (latest) return;
+    setError(null);
+    apiPost<QueryAnswer>("/api/query", { ...given.question, version_mode: "latest" })
+      .then((res) => setAnswer({ ...res, notes: [LATEST_ONLY_NOTE, ...(res.notes ?? [])] }))
+      .catch((err: ApiError) => setError(err));
+  }, [given, latest]);
+  useEffect(load, [load]);
+  if (error) return <PageStates loading={false} error={error} onRetry={load} />;
+  if (!answer) return <p className="side-panel-message" role="status">Working out the answer…</p>;
+  return <Answer answer={answer} aiNotes={part.notes ?? []} fromAi />;
 }
 
 /** Props for the answer. */

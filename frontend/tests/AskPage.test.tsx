@@ -503,3 +503,75 @@ describe("Ask page answer panel", () => {
     expect(calledPaths(mock)).toContain("POST /api/query");
   });
 });
+
+describe("Ask a question page with several questions in one message (FR-302a)", () => {
+  const CPL = answer({
+    question: { ...STRUCTURED, metric: "cost_per_lead", group_by: "campaign" },
+    reading: "Cost per lead · grouped by campaign · all dates",
+    metric_label: "Cost per lead", metric_kind: "money", denominator_label: "leads",
+    rows: [{ key: "cmp_social", label: "Social Ads", value: { value: 25, numerator: 500, denominator: 20, denominator_label: "leads", note: null,
+      confidence: { level: "High", reason: "High", calls: 200, missing_outcome: 0 } } }],
+    notes: [],
+  });
+
+  /**
+   * A result for a message with three questions: answered, unsupported, answered.
+   * @param third - Overrides for the third question's result.
+   * @returns The result.
+   */
+  function multi(third: Record<string, unknown> = {}) {
+    return result({
+      question: "Which channel had the highest booking rate?",
+      parts: [
+        result({ question: "Which agent was friendliest?", status: "unsupported", structured: null, answer: null, notes: [],
+          message: "I can't answer that yet.", examples: [], cost_usd: 0 }),
+        result({ question: "What was the cost per lead for each campaign?", structured: CPL.question, answer: CPL,
+          notes: ["I read 'each campaign' as grouped by campaign."], cost_usd: 0, ...third }),
+      ],
+    });
+  }
+
+  it("shows one heading and answer per question, in the order asked", async () => {
+    vi.stubGlobal("fetch", routes(base({ "POST /api/ai/questions": () => json(200, multi()) })));
+    render(<AskPage />);
+    await ask("three questions");
+    const panel = await screen.findByRole("complementary", { name: "Answer panel" });
+    const headings = await within(panel).findAllByRole("heading", { level: 4 });
+    expect(headings.map((h) => h.textContent)).toEqual([
+      "Which channel had the highest booking rate?",
+      "Which agent was friendliest?",
+      "What was the cost per lead for each campaign?",
+    ]);
+    expect(within(panel).getAllByRole("table", { name: "Answer" })).toHaveLength(2);
+    expect(within(panel).getByText("I can't answer that yet.")).toBeInTheDocument();
+    expect(within(panel).getByText("$25.00")).toBeInTheDocument();
+    expect(within(panel).getByText("I read 'each campaign' as grouped by campaign.")).toBeInTheDocument();
+    expect(within(panel).getByText("The dropdowns change the answer to the first question only.")).toBeInTheDocument();
+  });
+
+  it("works a later answer out again for the latest version when the AI read every version", async () => {
+    const every = { ...CPL, question: { ...CPL.question, version_mode: "all" } };
+    const mock = routes(base({
+      "POST /api/ai/questions": () => json(200, multi({ answer: every, structured: every.question })),
+      "POST /api/query": () => json(200, CPL),
+    }));
+    vi.stubGlobal("fetch", mock);
+    render(<AskPage />);
+    await ask("three questions");
+    const panel = await screen.findByRole("complementary", { name: "Answer panel" });
+    expect(await within(panel).findByText("Counted the latest version of each call.")).toBeInTheDocument();
+    const sent = mock.mock.calls
+      .filter(([url]) => new URL(url as string).pathname === "/api/query")
+      .map(([, init]) => JSON.parse(String((init as RequestInit).body)));
+    expect(sent).toContainEqual(expect.objectContaining({ metric: "cost_per_lead", version_mode: "latest" }));
+  });
+
+  it("shows no question headings for a single question", async () => {
+    vi.stubGlobal("fetch", routes(base()));
+    render(<AskPage />);
+    await ask();
+    const panel = await screen.findByRole("complementary", { name: "Answer panel" });
+    await within(panel).findByRole("table", { name: "Answer" });
+    expect(within(panel).queryAllByRole("heading", { level: 4 })).toHaveLength(0);
+  });
+});

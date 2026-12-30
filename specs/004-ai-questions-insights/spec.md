@@ -76,7 +76,7 @@ Owner decisions recorded after `/speckit-converge` compared the code with this s
   5.5; the judge and takeaways stay on Sonnet 5.6 (owner decision). `AI_MODEL` puts every
   purpose on one model; `AI_MODEL_<PURPOSE>` sets one. Saved answers are kept. FR-327 added.
 - Q: How is AI answer quality checked? → A: A golden eval set (services/ai/evals/golden.json:
-  12 questions, 5 summaries, 6 judge labels, 2 takeaway pages) run by `scripts/run_evals.py
+  13 questions (one with three questions in a message), 5 summaries, 6 judge labels, 2 takeaway pages) run by `scripts/run_evals.py
   --yes-spend`, which calls `POST /ai/evals`; every call is logged as purpose "eval". Every logged
   call records its prompt version, time and stop reason, and the spend report shows unusable
   answers and average time per purpose. FR-321 extended, FR-328 added.
@@ -88,6 +88,13 @@ Owner decisions recorded after `/speckit-converge` compared the code with this s
   out again for the latest version (Analytics only, no AI cost) with the note "Counted the latest
   version of each call." FR-302 and FR-305 now
   say so.
+- Q: What happens when one message holds several questions? → A: Answer every question, up to 3
+  (owner decision). One AI call reads them all and returns one reading per question, in the order
+  asked; each is checked and answered on its own, and the panel shows each question as a heading
+  with its answer or what the AI said instead. A 4th question and later get the note "Your
+  message has N questions. I answered the first 3; ask the others separately." The dropdowns
+  follow the first question. Saved readings record the prompt version; readings saved under an
+  older prompt are read again once. FR-302a added, FR-309 extended.
 
 ## User Scenarios & Testing *(mandatory)*
 
@@ -281,6 +288,11 @@ the saved summary at no cost.
   - **Version mode**: latest or all in the structured question; the app always answers for the
     latest version of each call and notes when the question asked for every version (2026-12-30).
   - **Sort and limit**: highest first, lowest first, top N.
+- **FR-302a**: A message with several questions (each asking for its own figure) MUST get one
+  answer per question, up to 3, in the order asked, from one AI call. Each answer shows the
+  question it answers. Questions past the 3rd are not answered, and a note says how many there
+  were. One question that compares groups ("human vs AI agents") is one question. The dropdowns
+  change the answer to the first question only, and the panel says so.
 - **FR-303**: The app MUST compute every number in an answer itself, using the same definitions
   as the Dashboard, Spend and Agents pages, so an answer matches the same figure shown
   elsewhere. The model never produces the numbers.
@@ -303,7 +315,8 @@ the saved summary at no cost.
 - **FR-308**: When the AI reads a vague word (such as "best" or "worst"), the reading MUST say
   how it read it.
 - **FR-309**: The same question text with the same version mode and loaded data MUST reuse the
-  saved reading at no cost.
+  saved reading at no cost. A saved reading is reused only under the prompt version that made it
+  (FR-302a); a message with several questions saves all its readings together.
 
 **AI spend report (F11)**
 
