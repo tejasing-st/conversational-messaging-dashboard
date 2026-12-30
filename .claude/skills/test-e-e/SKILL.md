@@ -36,7 +36,19 @@ Clicks through the real app in Chrome, using the browser-testable scenarios from
    Dashboard, Ask a question, Spend, Agents, Paths, Scoring, Call history, AI spend. Use `find`
    to get a button's ref, then click it.
 5. **Reading the page.** Check figures with `get_page_text`, which is cheaper and exact. Take a
-   screenshot only to look at a chart or layout, or when text can't be found.
+   screenshot only to look at a chart or layout, or when text can't be found. The tool blocks
+   some `javascript_tool` results that return long page text ("BLOCKED: Cookie/query string
+   data"); return a short value (one cell, a count, a regex match) instead.
+6. **Saved AI results (free check, run it before any AI step).** Saved takeaways and saved
+   question readings belong to one data upload. Read the current upload id and what is saved
+   for it, read-only:
+   ```
+   U=$(curl -s localhost:8001/data-state | python3 -c "import json,sys; print(json.load(sys.stdin)['upload_id'])")
+   sqlite3 -readonly services/ai/data/ai.db "select page, version_mode from takeaways where data_state=$U; select count(*) from saved_readings where data_state=$U;"
+   ```
+   A page and mode that isn't listed costs money the moment its takeaways panel opens. Call
+   summaries and AI judge results are saved per call version, so new uploads of the same calls
+   keep them.
 
 ## Rules
 
@@ -50,6 +62,18 @@ Clicks through the real app in Chrome, using the browser-testable scenarios from
   2. Upload all five sample files with Replace (see the `upload` suite).
   3. Run `python3 .claude/skills/test-api/live_check.py` and confirm it passes.
 - Paid steps (**$**) run only with `paid`.
+- **Two controls start an AI request the moment they are used**, with no second button:
+  opening the **AI takeaways** panel in a page header, and picking a quick question or a
+  question from **Browse questions** on Ask. Without `paid`, use them only when step 6 above
+  shows the result is saved; otherwise report the step as SKIP.
+- **Any upload starts a new data upload**, even a Merge that loads nothing new. After it, no
+  takeaways or readings are saved, so every takeaways panel and ready-made question is paid
+  again (about $0.02–$0.06 a panel, $0.008 a question). Run upload suites last, and say in the
+  report that saved AI results were reset.
+- Note the cost-log row count before and after a run
+  (`curl -s localhost:8003/ai/cost-log | python3 -c "import json,sys; print(len(json.load(sys.stdin)))"`).
+  If it grew without a paid step, look at `/ai/spend` "recent" and the app log: a browser
+  `OPTIONS /api/ai/questions` line means someone else used the app at the same time.
 
 ## Report
 
@@ -79,14 +103,15 @@ exact expected text and figures that were seen. Add a new suite the same way.
 | takeaways | insights | 4: 16, 17, 18 + Agents, Paths, Scoring | Validated (saved path; fresh = $) |
 | ai-scale | ai-e2e | 4: all AI features at volume | Validated $ (D) |
 | upload-errors | bad-files | 1: 7, 8, 9 · 2: 12 · 3: 10 | Validated (D) |
-| service-down | outage | 2: 11 · 3: 13 · 4: 15 | Not yet validated (D) |
-| ai-off | no-key, cap | 3: 7 · 4: 22, 23 | Not yet validated (D) |
+| service-down | outage | 2: 11 · 3: 13 · 4: 15 | Validated (D) |
+| ai-off | no-key, cap | 3: 7 · 4: 22, 23 | Cap validated (D); no-key not yet validated |
 
 ### Validated suites
 
 #### upload (aliases: test-upload). Spec 1 sc 2 and 5; spec 3 setup. Validated 2026-12-29
 
-This suite also restores the data for every destructive suite.
+This suite also restores the data for every destructive suite. It starts a new data upload,
+so saved takeaways and readings are reset (see Rules).
 
 1. Click **Upload data**. The page has five sections in this order: Calls, Campaigns,
    Locations, Conversations, Agents. Each has a file input ("Choose file"), two radios ("Merge:
@@ -116,11 +141,16 @@ This suite also restores the data for every destructive suite.
 
 #### dashboard (aliases: analyze dashboard). Spec 1 sc 3 and 4; spec 3 sc 11 and 12. Validated 2026-12-29
 
-1. Click **Dashboard** and wait 2 s. The page opens in "Latest version of each call", and the
-   text shows "Showing: latest version of each call". Read it with `get_page_text`.
+1. Click **Dashboard** and wait 2 s. The header has the compact version switch: the label
+   "Count calls by", the radios **Latest** (accessible name "Latest version of each call") and
+   **All versions**, and an "i" mark whose hover and screen-reader text is "All versions counts
+   every update of a call, so one call can be counted more than once." Latest is checked.
+   Read the page with `get_page_text`.
 2. Expected in latest mode:
    - Total calls 5,000.
    - Answer rate 78.9% with the caption "3,945 of 5,000 calls".
+   - Booking rate 30.5% with the caption "1,204 of 3,945 answered calls" and "High: based on
+     3945 calls". It is the tile right after Answer rate (spec 1 FR-012a, added 2026-12-30).
    - Total revenue $432,894.00.
    - Revenue per call $86.58, "across 5,000 calls".
    - Average booking value $359.55, "across 1,204 booked calls".
@@ -135,17 +165,17 @@ This suite also restores the data for every destructive suite.
      (for example "High: based on 5000 calls" and "High: based on 1204 calls"). The confidence
      rule line starts with "Confidence: High = at least 100 calls and under 10% with no outcome
      yet".
-   - An "AI takeaways" panel with **Get AI takeaways**. Don't press it here: it belongs to the
-     `takeaways` suite.
+   - An **AI takeaways** button in the header. Don't press it here: it starts a request at
+     once and belongs to the `takeaways` suite.
 3. Spec 1 sc 4: click the **All versions** radio and wait 2 s. Expected:
-   - "Showing: all versions".
+   - All versions is checked (there is no "Showing: …" line any more).
    - Total calls 5,411.
    - Answer rate 80.0% ("4,331 of 5,411 calls").
-   - Total revenue $438,616.00.
+   - Booking rate 28.2% ("1,222 of 4,331 answered calls").
+   - Total revenue $438,616.00 and revenue per call $81.06.
    - Average booking value $358.93 across 1,222 booked calls.
    - Average call length 3m 29s.
-4. Click **Latest version of each call** again before you leave the page. Later suites expect
-   latest mode.
+4. Click **Latest** again before you leave the page. Later suites expect latest mode.
 
 #### call-history (aliases: history). Spec 1 sc 6; spec 4 sc 19 $, 20, 21. Validated 2026-12-29
 
@@ -159,13 +189,15 @@ To change the ID, triple-click the box, type the new ID, then click **Show histo
      "Unknown / not yet classified".
    - "Version 2 of 2: updated Sep 10, 2026 21:12:26 UTC" with "Changed: Outcome", and the
      Outcome row reading "Qualified lead Changed".
-   - Campaign "No campaign", Location "Lakeview Office", Agent agt_12.
+   - Campaign "No campaign", Location "Lakeview Office", Agent "Rowan Price" (the agent's name;
+     the raw ID `agt_12` shows only when no agents file is loaded).
    - "AI summary" with a **Summarise this call** button (the call has a conversation).
 2. Spec 4 sc 20, call `c_000001` (booked; its summary is already saved, so this is free):
    1. Note the cost-log row count:
       `curl -s localhost:8003/ai/cost-log | python3 -c "import json,sys; print(len(json.load(sys.stdin)))"`.
    2. Click **Summarise this call** and wait 3 s. Expected:
-      - Outcome Booked, Revenue $199.00, Campaign "Referral - Partner Network".
+      - Outcome Booked, Revenue $199.00, Campaign "Referral - Partner Network", Agent "Harper
+        Lane".
       - A summary paragraph labelled "AI-written", with "What went well" and "What could be
         better" lists of up to 3 items each.
       - The footer "Saved summary for this version (no new AI cost)."
@@ -185,7 +217,7 @@ To change the ID, triple-click the box, type the new ID, then click **Show histo
 1. Click **Spend**, wait 2 s and read the page with `get_page_text`. The tables are
    tab-separated. Each money or rate cell is followed by its badge and a caption line (for
    example "$24,000.00 across 861 calls").
-2. Expected in latest mode:
+2. Expected in latest mode (validated again 2026-12-30, unchanged):
    - sc 1: the period reads "Sep 1, 2026 – Oct 30, 2026, 60 days".
    - sc 2: the "Search - Brand Terms" row carries the "Above average non-leads" tag and shows
      $9,000.00, 634 calls and non-lead share 33.6% ("213 of 634 calls").
@@ -211,18 +243,19 @@ To change the ID, triple-click the box, type the new ID, then click **Show histo
 3. sc 10: click the **All versions** radio and wait 2 s. Read the Total row with
    `javascript_tool`: take `document.querySelector('main').innerText` and slice from
    "\nTotal\t". Expected:
-   - "Showing: all versions" and the same 60-day period.
+   - All versions is checked, and the same 60-day period.
    - Total $85,800.00 and 4,004 calls (paid only).
    - "All calls 30.6% — 1,656 of 5,411 calls".
    - Spend on non-leads $28,303.57.
    - The caption is still shown.
-4. Click **Latest version of each call** again.
+4. Click **Latest** again.
 
 #### agents (aliases: analyze agents). Spec 3 sc 1 and 12. Validated 2026-12-29
 
 1. Click **Agents**, wait 2 s and read the page with `get_page_text` (max_chars 6000 is
    enough for the summaries). Expected:
-   - "Showing: latest version of each call" and the line "Every rate is out of answered calls."
+   - Latest is checked in the "Count calls by" switch, and the line starts "Every rate is out of
+     answered calls."
    - **Human agents**: "28 agents · 3,287 answered calls". Booking rate 30.5% ("1,003 of 3,287
      answered calls"), Lead rate 57.3% (1,883), Non-lead share 41.7% (1,370), Good 36.0%
      (1,182), OK 45.5% (1,497), Poor 18.5% (608), No conversation data 0.0%. Every figure is
@@ -235,7 +268,11 @@ To change the ID, triple-click the box, type the new ID, then click **Show histo
    of rows where column 1 is "AI". Expected:
    - 32 rows: 22 High and 10 Medium.
    - The AI rows are AI Assistant 1, 2, 3 and 4 (agt_25 to agt_28).
-   - The page text contains "Medium: based on 99 calls".
+   - A badge reads "Medium: based on 99 calls". In the table the detail is the badge's
+     tooltip, so look in the `title` attributes, not the page text:
+     `[...document.querySelectorAll('main [title]')].some(e => e.title === 'Medium: based on 99 calls')`.
+   - There is no "No agent recorded" row: every answered sample call has an agent. That row
+     (in the "Type unknown" group) appears only for answered calls with no agent ID.
    - The first row is "AI Assistant 1 · AI · Bayside Office · 183".
 
 #### paths (aliases: analyze paths). Spec 3 sc 3, 4 and 5. Validated 2026-12-29
@@ -285,7 +322,8 @@ agents, AI agents).
 
    - "Not answered: 1,055 calls".
    - The "AI judge" section, after a judge run exists, shows:
-     - "AI judge spend: $0.33 of $15";
+     - "AI judge spend: $N of $15". This is a running total of every judge run, not one run
+       ($0.79 on 2026-12-30), so check the format, not the figure;
      - "Calls in the sample: 100 · scored by AI: 100 · AI could not score: 0";
      - "Agreement with the rules: 65.0%" with "65 of 100 calls the judge scored";
      - a Disagreements table with 35 rows (the second `main table`).
@@ -304,9 +342,21 @@ agents, AI agents).
 #### ask (aliases: ask-question). Spec 4 sc 1–5, 8, 12; 6, 9, 10, 11 $. Validated 2026-12-29 (sc 5: known wording issue)
 
 Controls: the "Your question" textbox (maxLength 500, with a "N / 500" counter), the **Ask**
-button, and the "What's being answered" panel. The panel holds selects for Metric, Group by,
-Sort, Campaign, Channel, Location, Agent type and Outcome, plus date inputs From and To. Get
-the refs with `read_page` (filter interactive).
+button, the "Sample questions" group of quick-question buttons after "Try:", the **Browse
+questions** select, and the "What's being answered" panel. The panel holds selects for Metric,
+Group by, Sort, Campaign, Channel, Location, Agent type, Outcome and Answered, plus date inputs
+From and To. Get the refs with `read_page` (filter interactive).
+
+0. Ready-made questions (free to look at; picking one asks at once, so it is paid unless the
+   reading is saved). The lists come from Analytics (`/api/query/options`), not the frontend.
+   Expected:
+   - 6 quick questions: "Which channel had the highest booking rate?", "How many calls from
+     each location were not qualified last month?", "What was the cost per lead for each
+     campaign?", "Which campaign has the highest return on spend?", "Which agent has the
+     highest booking rate?", "How did the booking rate change week by week?".
+   - **Browse questions** starts with "Pick a question to ask…" and has 7 option groups with
+     42 questions in all: Calls and answering (8), Bookings and leads (7), Revenue (5), Spend
+     and return (6), Agents (6), Call quality (6), Trends (4).
 
 **Set one dropdown at a time with `form_input`, and wait 2 s after each.** Two changes sent
 back to back lose the second one. Read the answer with `find` ("Answer section region"), then
@@ -337,6 +387,9 @@ reading line, an "Answer" table, the confidence rule line and a bar chart when g
      version of each call" (fixed 2026-12-29; "all dates" here is a FAIL).
 6. sc 8: changing any dropdown answers again within 2 s without an AI call. This is checked
    by steps 2–5; the cost-log row count stays the same.
+6a. Answered filter (convergence 2026-12-29): Metric = Calls, Group by = No grouping, then
+   Answered = Not answered. Expected: one row "All calls 1,055" and the reading ends "· unanswered
+   calls only". Answered = Answered gives 3,945 and "· answered calls only". Set it back to Any.
 7. sc 12: click the question box and type 501 characters. Use `javascript_tool` to read
    `main textarea`. Expected: value length 500 and the counter "500 / 500". The textbox caps
    the input, so no request is sent. The server's 422 "Questions can be up to 500
@@ -362,7 +415,8 @@ reading line, an "Answer" table, the confidence rule line and a bar chart when g
      Total, "Cap $250.00" and Left. Total = logged + outside, and Left = $250 − total.
    - A **Download report** button.
    - "By purpose" with exactly 5 rows: AI judge, Transcript rewrite, Questions, AI takeaways,
-     Call summaries.
+     Call summaries. "Recent AI calls" uses the same names. They come from the server's
+     `purpose_label` field (`live_check.py ai` checks every cost-log row has one).
    - "By model" with one row (`claude-sonnet-5-6`) whose call count equals the cost-log row
      count.
    - "Recent AI calls" with 20 rows, newest first.
@@ -384,30 +438,33 @@ before you start. If takeaways for the current upload aren't saved yet, pressing
 is paid: without `paid`, run only the checks that don't press it, and report the rest as SKIP.
 
 The panel opens on the right from the **AI takeaways** button in the page header (next to the
-version switch). It is closed when a page loads.
+version switch). It is closed when a page loads. **Opening it starts the request at once**
+(there is no "Get AI takeaways" button): saved takeaways appear in about 1 s, fresh ones show
+"Writing takeaways…" with grey placeholders for up to 10 s. Run "Saved AI results" (Before any
+suite, step 6) first, and open a panel without `paid` only when its page and mode are saved.
 
-1. sc 16: on **Dashboard** (latest mode), click **AI takeaways** in the header, check the
-   button has `aria-expanded="true"` and `document.body` has class `side-panel-open`, then click
-   **Get AI takeaways** and wait 3 s (fresh takeaways take up to 10 s). Read the panel with
-   `javascript_tool`:
+1. sc 16: on **Dashboard** (latest mode), click **AI takeaways** in the header and check the
+   button has `aria-expanded="true"` and `document.body` has class `side-panel-open`. Wait 3 s
+   (10 s if not saved). Read the panel with `javascript_tool`:
    - `aside[aria-label="AI takeaways panel"]`, and its items under
      `ul[aria-label="AI takeaways"] > li`.
    - Expected: the line "Written by AI from this page's figures; every figure was checked
      against the page." with the "AI-written" label; 3 to 5 items, each a statement, a "Next
      step: …" line and its cited figures ("Label: value").
    - Every cited value appears elsewhere on the page. Daily counts (for example "Calls on
-     2026-09-10: 118") are inside the collapsed "Show daily numbers" table.
+     2026-09-10: 118") are inside the collapsed "Show daily numbers" table. A cited booking rate
+     reads "Booking rate (of answered calls): 30.5%"; "Booked share of calls" is the 24.1% share.
    - If saved: "Saved takeaways for this data (no new AI cost)." and the cost-log count is
      unchanged.
 2. sc 18: the same on **Spend**. The cited values are things like "$9.86 per $1", "53.9%",
    "$3.41 per $1" and "$29,938.22". Every one must be found in the page text outside the panel.
 3. sc 17:
-   - A repeat press shows the "Saved takeaways…" line at $0.00.
-   - **$** (only with `paid`): switch to **All versions** and press again. Expect fresh
-     takeaways without the "Saved" line, at about $0.03 (Dashboard) or $0.06 (Spend). Switch
-     back to latest.
-4. Press Escape: the panel closes, focus returns to the header button, and reopening shows the
-   same takeaways.
+   - Closing and reopening shows the same takeaways with the "Saved takeaways…" line at $0.00.
+   - **$** (only with `paid`): switch to **All versions** and reopen. Expect fresh takeaways
+     without the "Saved" line, at about $0.03 (Dashboard) or $0.06 (Spend). Switch back to
+     latest.
+4. Press Escape: the panel closes, `side-panel-open` is removed, focus returns to the header
+   button, and reopening shows the same takeaways. Validated 2026-12-30.
 5. The same on **Agents**, **Scoring** and **Paths**. On Paths pick **AI agents** first: the
    request body carries `agent_type: "ai"`, and a Paths filter change clears the panel. Cited
    figures use names such as "AI Assistant 1 (AI agent): booking rate", "Path Greeting → … :
@@ -469,16 +526,58 @@ Not covered in the browser: spec 1 sc 1 (the empty "upload data" state) and spec
 agents file). Both need an empty database, because the UI can't clear a file type. They are
 covered by the Vitest page tests and `test_agents.py`.
 
+#### ai-off, cap variant (aliases: cap). D. Spec 3 sc 7; spec 4 sc 22, 23. Validated 2026-12-30
+
+Puts the AI service over the $250 cap without spending anything: restart only the AI service
+with a spend offset. No AI call can be made while it runs.
+
+1. Note the cost-log row count. Find the AI process with `lsof -nP -iTCP:8003 -sTCP:LISTEN`
+   and stop only that pid (it must be one this session started, for example under `run.sh`).
+2. Start it in the background from the repository root with the `run.sh` env plus an offset
+   that puts the total over $250 (any value above $250 minus the logged total; 100 works while
+   the logged total is under $150):
+   `cd services/ai && INGESTION_URL=http://localhost:8001 ANALYTICS_URL=http://localhost:8002 AI_DB_PATH="$PWD/data/ai.db" AI_SPEND_OFFSET_USD=100 exec uv run uvicorn ai.main:app --port 8003`.
+   `curl -s localhost:8003/ai/status` shows `"cap_reached":true`.
+3. Expected in the browser (the cap line reads "AI spend has reached the $250 cap. Nothing
+   else will be sent."):
+   - **Dashboard**, AI takeaways opened (saved): the cap line above the saved takeaways, which
+     still load with "Saved takeaways for this data (no new AI cost)."
+   - **Spend**, AI takeaways opened (not saved): the cap line only, no takeaways, no request.
+   - **Ask**: the cap line; **Ask**, every quick question and **Browse questions** are
+     disabled; the dropdowns still answer (Booking rate gives 30.5%).
+   - **Call history** `c_000001`: the "AI summary" section shows the cap line and the saved
+     summary loads by itself, with no **Summarise this call** button.
+   - **Scoring**: "AI spend has reached the $250 project cap, so no more AI calls will be made.
+     Results so far are kept." The judge results stay and **Score a sample with AI** is
+     disabled.
+   - **AI spend**: "Spend outside the app" shows the offset and Total is over $250.
+4. The cost-log row count is unchanged.
+5. Restore: stop that AI process, start it again without the offset (or restart the whole app
+   with `./stop.sh` and `./run.sh`), and run `live_check.py ai`.
+
+#### service-down (aliases: outage). D. Spec 2 sc 11; spec 3 sc 13; spec 4 sc 15. Validated 2026-12-30
+
+Stop only processes this session started (find the pid with `lsof -nP -iTCP:<port> -sTCP:LISTEN`).
+The message is the same everywhere: "The dashboard can't reach the data right now. Please try
+again in a minute." with **Try again**.
+
+1. AI down (stop 8003):
+   - **AI spend**: the message and **Try again** instead of the page.
+   - **Scoring**: the score bands stay; the "AI judge" section shows the message.
+   - **Ask**: the question box area shows the message with **Try again** and **Ask** is
+     disabled, but the dropdowns still answer (Metric = Booking rate gives 30.5%).
+   - **Dashboard** (and every page with takeaways): opening **AI takeaways** shows the message
+     with **Try again** in the panel.
+2. Ingestion down (stop 8001): **Spend** and **Dashboard** show the message with **Try again**
+   below the header.
+3. Restore: `./stop.sh`, then `./run.sh` in the background; wait for `/api/health` to report
+   every service ok, then run `live_check.py` (24 of 24).
+
 ### Not yet validated
 
-These are covered by the API runs recorded in the quickstarts. Validate them in the browser,
-then move them up.
-
-- **service-down** (D): stop Ingestion (port 8001), reload Spend, and expect "The dashboard
-  can't reach the data right now. Please try again in a minute." with **Try again**. Stop AI
-  (8003): Scoring keeps its bands and its AI section says it can't be reached; AI spend shows
-  "can't be loaded right now"; Ask's dropdowns still answer. Restart with the `run.sh` env.
-- **ai-off** (D): start the AI service on 8003 without a key (and once with
-  `AI_SPEND_OFFSET_USD=249.99`). Expect "AI scoring is off…", "AI questions are off…", "AI
-  takeaways are off…" and "AI summaries are off…" (or the cap message), with saved results
-  still shown. Restart normally afterwards.
+- **ai-off, no-key variant** (D): expect "AI takeaways are off. Add a Claude key to turn them
+  on." in place of the header button, "AI questions are off…" on Ask, "AI summaries are off…"
+  in Call history and "AI scoring is off…" on Scoring, with saved results still shown. It can't
+  be started with an environment variable: an empty `ANTHROPIC_API_KEY` falls back to the
+  `.env` file. It needs the owner to move `.env` aside for the run, so ask first. Until then it
+  is covered by the Vitest tests (`/test-ui AiTakeaways`, `AskPage`, `CallHistoryPage`).

@@ -71,6 +71,12 @@ def analytics(base: str) -> None:
         _, summary, _ = fetch(f"{base}/metrics/summary?version_mode={mode}")
         check(f"summary total calls ({mode}) = {expected}", summary.get("total_calls") == expected,
               summary.get("total_calls"))
+        if mode == "latest":
+            rate = summary.get("booking_rate") or {}
+            check("summary booking rate = 30.5% (1,204 of 3,945 answered calls)",
+                  (rate.get("numerator"), rate.get("denominator")) == (1204, 3945)
+                  and rate.get("denominator_label") == "answered calls",
+                  (rate.get("numerator"), rate.get("denominator"), rate.get("denominator_label")))
     _, spend, _ = fetch(f"{base}/metrics/spend?version_mode=latest")
     totals = spend.get("totals", {})
     check("spend total = $85,800.00", totals.get("spend") == 85800.0, totals.get("spend"))
@@ -84,6 +90,12 @@ def analytics(base: str) -> None:
     _, options, _ = fetch(f"{base}/query/options")
     check("query options: 19 metrics", len(options.get("metrics", [])) == 19,
           len(options.get("metrics", [])))
+    groups = options.get("question_groups", [])
+    check("query options: 6 quick questions, 7 topics with 42 questions",
+          len(options.get("quick_questions", [])) == 6 and len(groups) == 7
+          and sum(len(g.get("questions", [])) for g in groups) == 42,
+          (len(options.get("quick_questions", [])), len(groups),
+           sum(len(g.get("questions", [])) for g in groups)))
     status, answer, _ = fetch(f"{base}/query", {"metric": "booking_rate", "group_by": "channel",
                                                  "filters": {}, "version_mode": "latest"})
     top = (answer.get("rows") or [{}])[0]
@@ -106,6 +118,8 @@ def gateway(base: str) -> None:
     times = [v.get("updated_at") for v in history.get("versions", [])]
     check("c_000113 has 2 versions in update-time order", len(times) == 2 and times == sorted(times),
           times)
+    agents = {v.get("fields", {}).get("Agent") for v in history.get("versions", [])}
+    check("c_000113 Agent shows the name Rowan Price, not agt_12", agents == {"Rowan Price"}, agents)
 
 
 def ai(base: str) -> None:
@@ -118,6 +132,10 @@ def ai(base: str) -> None:
     fields = ("model", "purpose", "input_tokens", "output_tokens", "cost_usd")
     check("every cost-log row has model, purpose, tokens and cost",
           all(all(f in row for f in fields) for row in log), f"{len(log)} rows")
+    labels = {row.get("purpose_label") for row in log}
+    check("every cost-log row has a plain purpose_label",
+          None not in labels and labels <= {"AI judge", "Transcript rewrite", "Questions",
+                                            "AI takeaways", "Call summaries"}, sorted(map(str, labels)))
     _, spend, raw_spend = fetch(base + "/ai/spend")
     logged = round(sum(row["cost_usd"] for row in log), 2)
     check("spend total = logged + outside; logged = cost-log sum to the cent",

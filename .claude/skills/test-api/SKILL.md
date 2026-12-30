@@ -40,14 +40,20 @@ figure in the spec quickstarts:
 
 - ingestion (8001): row counts for locations (8), campaigns (12), call versions (5,411),
   agents (32) and conversations (3,945); the data state has an upload id.
-- analytics (8002): summary totals of 5,000 calls (latest) and 5,411 (all versions); spend
-  total of $85,800.00 and spend on non-leads of $29,938.22; agent groups; query options and a
-  booking rate by channel query.
+- analytics (8002): summary totals of 5,000 calls (latest) and 5,411 (all versions); the
+  Dashboard booking rate of 30.5% (1,204 of 3,945 answered calls); spend total of $85,800.00
+  and spend on non-leads of $29,938.22; agent groups; query options (19 metrics, plus the 6
+  quick questions and 7 topics with 42 questions the Ask page shows) and a booking rate by
+  channel query.
 - gateway (8000): every service reports ok in `/api/health`; the summary is 5,000 through the
-  gateway; call `c_000113` has 2 versions in update-time order.
+  gateway; call `c_000113` has 2 versions in update-time order, and its Agent field shows the
+  name "Rowan Price", not the ID `agt_12`.
 - ai (8003): the status shape and model; the spend total equals the cost-log sum to the cent;
-  the cost log has model, purpose, tokens and cost on every row; no response holds an
-  `sk-ant` key.
+  the cost log has model, purpose, tokens and cost on every row, and a plain `purpose_label`
+  (AI judge, Transcript rewrite, Questions, AI takeaways, Call summaries); no response holds
+  an `sk-ant` key.
+
+There are 24 checks. A healthy app with the sample loaded passes 24 of 24.
 
 If the loaded data isn't the sample, the figure checks fail. Say so instead of reporting a bug.
 

@@ -22,7 +22,15 @@ Run these from the repository root, in this order. Stop at the first failure.
 
 Test files are in `frontend/tests/`: one per page (Upload, Dashboard, Ask, Spend, Agents,
 Paths, Scoring, Call history, AI spend), one per shared component (AiLabel, AiTakeaways,
-ConfidenceBadge, VersionToggle), plus the API client and formatting.
+ConfidenceBadge, VersionToggle), plus the API client and formatting. The call summary panel is
+tested in `CallHistoryPage.test.tsx`.
+
+Mocking note: the AI takeaways panel, Ask and the call summary panel fetch `/api/ai/status`
+when they mount. A test whose fetch mock reuses one `Response` (`mockResolvedValue(json(...))`)
+then fails with "Body is unusable: Body has already been read". Give every call a fresh
+`Response` (`mockImplementation(() => Promise.resolve(json(...)))`), or route the status call
+through the `withAiStatus` helper in `tests/SpendPage.test.tsx`. Report such a failure as a
+test-mock problem, not an app bug.
 
 ## Report
 
