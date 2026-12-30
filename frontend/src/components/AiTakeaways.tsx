@@ -23,10 +23,10 @@ import { ApiError, apiPost, getAiStatus } from "../api/client";
 import type { components } from "../api/types";
 import AiLabel from "./AiLabel";
 import SidePanel from "./SidePanel";
-import type { VersionMode } from "./VersionToggle";
 
 type TakeawaysResult = components["schemas"]["TakeawaysResult"];
 type AiStatus = components["schemas"]["AiStatus"];
+type VersionMode = components["schemas"]["VersionMode"];
 
 /** Pages that offer takeaways. */
 export type TakeawaysPage = "dashboard" | "spend" | "agents" | "paths" | "scoring";
@@ -49,8 +49,8 @@ type StatusState = "loading" | "failed" | AiStatus;
 interface AiTakeawaysProps {
   /** Which page the takeaways are for. */
   page: TakeawaysPage;
-  /** The page's version mode, sent with the request. */
-  versionMode: VersionMode;
+  /** Version mode sent with the request; pages count the latest version of each call. */
+  versionMode?: VersionMode;
   /** Paths page only: whose calls the page shows. */
   agentType?: TakeawaysAgentType;
   /** False while the page has no figures (loading, error or no data). */
@@ -62,7 +62,7 @@ interface AiTakeawaysProps {
  * @param props - Page, version mode, agent filter and whether the page has figures.
  * @returns The button and, when open, the panel.
  */
-export default function AiTakeaways({ page, versionMode, agentType = "all", available = true }: AiTakeawaysProps) {
+export default function AiTakeaways({ page, versionMode = "latest", agentType = "all", available = true }: AiTakeawaysProps) {
   const [open, setOpen] = useState(false);
   const [status, setStatus] = useState<StatusState>("loading");
   // Known before the panel opens, so the header can show the "off" text instead of the button.

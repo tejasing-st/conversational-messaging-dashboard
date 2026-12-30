@@ -10,8 +10,7 @@ import type { components } from "../api/types";
 import { CONFIDENCE_EXPLANATION } from "../components/ConfidenceBadge";
 import PageStates from "../components/PageStates";
 import RateCell from "../components/RateCell";
-import { useVersionedView } from "../components/useVersionedView";
-import VersionToggle from "../components/VersionToggle";
+import { useLatestView } from "../components/useLatestView";
 import PageHeader from "../components/PageHeader";
 import AiTakeaways from "../components/AiTakeaways";
 import { formatCount } from "../format";
@@ -32,18 +31,20 @@ const RATES: { key: keyof AgentGroupSummary & keyof AgentRow; label: string }[] 
   { key: "no_conversation_share", label: "No conversation data" },
 ];
 
+/** Fetch the latest version of each call (the only mode the pages show). */
+const fetchAgents = () => getAgents("latest");
+
 /**
  * Agents page: fetches the agents view and shows the group summaries and agent table.
  * @returns The page.
  */
 export default function AgentsPage() {
-  const { mode, setMode, view, error, loading, reload } = useVersionedView(getAgents);
+  const { view, error, loading, reload } = useLatestView(fetchAgents);
   return (
     <div>
       <PageHeader title="Agents">
         <div className="header-controls">
-          <VersionToggle value={mode} onChange={setMode} />
-          <AiTakeaways page="agents" versionMode={mode} available={!loading && !error && !!view?.has_data} />
+          <AiTakeaways page="agents" available={!loading && !error && !!view?.has_data} />
         </div>
       </PageHeader>
       <PageStates loading={loading} error={error} onRetry={reload} />

@@ -22,7 +22,7 @@ Run these from the repository root, in this order. Stop at the first failure.
 
 Test files are in `frontend/tests/`: one per page (Upload, Dashboard, Ask, Spend, Agents,
 Paths, Scoring, Call history, AI spend), one per shared component (AiLabel, AiTakeaways,
-ConfidenceBadge, VersionToggle), plus the API client and formatting. The call summary panel is
+ConfidenceBadge, useElementWidth), plus the API client and formatting. The call summary panel is
 tested in `CallHistoryPage.test.tsx`.
 
 Mocking note: the AI takeaways panel, Ask and the call summary panel fetch `/api/ai/status`

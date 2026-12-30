@@ -129,14 +129,14 @@ describe("Paths page", () => {
     expect(fetchMock.mock.calls.at(-1)?.[0]).toMatch(/version_mode=latest&agent_type=ai$/);
   });
 
-  it("asks for all versions when the toggle changes", async () => {
+  it("asks for the latest version of each call and shows no version switch", async () => {
     const fetchMock = vi.fn().mockImplementation(() => Promise.resolve(json(200, pathsView())));
     vi.stubGlobal("fetch", withAiStatus(fetchMock));
     render(<PathsPage />);
     await screen.findByRole("table", { name: "Conversation paths" });
-    await userEvent.click(screen.getByLabelText("All versions"));
-    await screen.findByRole("table", { name: "Conversation paths" });
-    expect(fetchMock.mock.calls.at(-1)?.[0]).toMatch(/version_mode=all&agent_type=all$/);
+    expect(fetchMock.mock.calls[0][0]).toMatch(/version_mode=latest&agent_type=all$/);
+    expect(screen.queryByText("Count calls by")).toBeNull();
+    expect(screen.queryByRole("radio", { name: "All versions" })).toBeNull();
   });
 
   it("notes when no conversations file is loaded", async () => {

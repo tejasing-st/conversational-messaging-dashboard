@@ -78,7 +78,7 @@ a { color: var(--lead); }
 .page-header h2 { margin: 0; }
 .header-controls { display: flex; flex-wrap: wrap; gap: 8px 20px; align-items: center; }
 
-/* Version switch: two segments in a pill, with an info mark carrying the caption. */
+/* Segmented switch in a pill (the Call steps agent filter). */
 .seg { display: inline-flex; align-items: center; gap: 8px; font-size: 13px; }
 .seg-label { color: var(--soft); }
 .seg-track {

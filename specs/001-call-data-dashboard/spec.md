@@ -59,6 +59,10 @@ messy data, F3 core call-performance dashboard."
   spend", Paths → "Call steps", Scoring → "Call quality", Call history → "Find a call". Dashboard,
   Ask a question, Agents, AI spend and Upload data keep their names. Each page title matches its
   tab. FR-019 names the call page.
+- Q: Keep the "Count calls by" switch (Latest / All versions)? → A: No. Remove it from every page;
+  every page counts the latest version of each call, with no line explaining it. Find a call still
+  lists every version of a call. The services keep their version mode option (default latest); the
+  app never asks for all versions. FR-018 now says so.
 
 ## User Scenarios & Testing *(mandatory)*
 
@@ -265,14 +269,10 @@ shown, with the outcome changing from empty to qualified_lead.
   ring time)".
 - **FR-017a**: Dashboard MUST show the count and share of calls per campaign, including "No
   campaign" and "Unknown campaign" groups.
-- **FR-018**: Marketer MUST be able to switch all dashboard numbers between "latest version of
-  each call" and "all versions", with the active choice always visible. The dashboard opens in
-  "latest version of each call" mode. The switch sits in the page header under the label "Count
-  calls by" and shows the short labels "Latest" and "All versions"; the full names ("Latest
-  version of each call", "All versions") are the choices' accessible names. The caption "All
-  versions counts every update of a call, so one call can be counted more than once." MUST be
-  available next to the switch: shown on hover of the "i" mark beside it and read by screen
-  readers as the switch's description (owner decision 2026-12-29).
+- **FR-018**: All dashboard numbers MUST count the latest version of each call (the version with
+  the most recent update time). The page has no switch for this (owner decision 2026-12-30; the
+  "Count calls by" switch of 2026-12-29 was removed). Analytics keeps an "all versions" mode for
+  its API, used by tests only.
 - **FR-019**: Marketer MUST be able to open a call by typing its call ID and see all its versions
   in update-time order, with changed fields highlighted. A field counts as changed when its stored
   value differs from the previous version; it is shown with its display name. The page is

@@ -69,6 +69,16 @@ Owner decisions recorded after `/speckit-converge` compared the code with this s
   are recorded in the plan; page figures for takeaways use a 30-second timeout. All recorded as
   built.
 
+### Session 2026-12-30
+
+- Q: Keep the "Count calls by" switch (Latest / All versions)? → A: No. Remove it from every page;
+  every page counts the latest version of each call, with no line explaining it. Find a call still
+  lists every version of a call. The services keep their version mode option (default latest); the
+  app never asks for all versions. On Ask, a question the AI reads as "every version" is worked
+  out again for the latest version (Analytics only, no AI cost) with the note "Counted the latest
+  version of each call." FR-302 and FR-305 now
+  say so.
+
 ## User Scenarios & Testing *(mandatory)*
 
 ### User Story 1 - Ask my own question about the calls (Priority: P1)
@@ -258,7 +268,8 @@ the saved summary at no cost.
     steps are not in the list; they stay on the Paths page.
   - **Groupings**: none, campaign, channel, location, agent, agent type, outcome, day, week.
   - **Filters**: date range, campaign, channel, location, agent type, outcome, answered.
-  - **Version mode**: latest or all.
+  - **Version mode**: latest or all in the structured question; the app always answers for the
+    latest version of each call and notes when the question asked for every version (2026-12-30).
   - **Sort and limit**: highest first, lowest first, top N.
 - **FR-303**: The app MUST compute every number in an answer itself, using the same definitions
   as the Dashboard, Spend and Agents pages, so an answer matches the same figure shown
@@ -267,7 +278,7 @@ the saved summary at no cost.
   also show a table, and a bar chart when there is a grouping. Each rate MUST show its
   denominator and a confidence badge, using the shared confidence rule from spec 3.
 - **FR-305**: The marketer MUST be able to change the reading with dropdowns (metric, grouping,
-  filters, dates, version mode) and get a new answer without a new AI call. The dropdowns MUST
+  filters, dates) and get a new answer without a new AI call. The dropdowns MUST
   also work with no key.
 - **FR-306**: A question the allowed list can't express MUST get a plain "I can't answer that
   yet" with 3 example questions it can answer, and no numbers.

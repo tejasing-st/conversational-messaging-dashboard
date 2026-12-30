@@ -24,7 +24,6 @@ import ConfidenceBadge, { CONFIDENCE_EXPLANATION } from "../components/Confidenc
 import PageStates from "../components/PageStates";
 import SidePanel from "../components/SidePanel";
 import useElementWidth from "../components/useElementWidth";
-import VersionToggle, { type VersionMode } from "../components/VersionToggle";
 import PageHeader from "../components/PageHeader";
 import { formatByKind, formatCount, formatMoney } from "../format";
 
@@ -42,6 +41,8 @@ export const MAX_QUESTION = 500;
 export const QUESTIONS_OFF = "AI questions are off. Add a Claude key to turn them on.";
 /** Shown in place of the question box when the $250 cap is reached. */
 export const CAP_MESSAGE = "AI spend has reached the $250 cap. Nothing else will be sent.";
+/** Added to the notes when the AI read a question as counting every version of a call. */
+export const LATEST_ONLY_NOTE = "Counted the latest version of each call.";
 
 /** Chart width used where the panel can't be measured (tests); in the browser it fills the panel. */
 const FALLBACK_CHART_WIDTH = 360;
@@ -80,18 +81,18 @@ interface Panel {
 const EMPTY_PANEL: Panel = { metric: "", group_by: "none", sort: "highest", filters: {}, limit: null };
 
 /**
- * Turn the panel into the StructuredQuestion Analytics expects.
+ * Turn the panel into the StructuredQuestion Analytics expects. Every answer counts the latest
+ * version of each call (the version switch was removed on 2026-12-30).
  * @param panel - The reading panel state.
- * @param mode - The page's version mode.
  * @returns The structured question.
  */
-function toStructured(panel: Panel, mode: VersionMode): StructuredQuestion {
+function toStructured(panel: Panel): StructuredQuestion {
   return {
     metric: panel.metric as StructuredQuestion["metric"],
     group_by: panel.group_by as StructuredQuestion["group_by"],
     sort: panel.sort as StructuredQuestion["sort"],
     filters: panel.filters,
-    version_mode: mode,
+    version_mode: "latest",
     limit: panel.limit,
     notes: [],
   };
@@ -106,7 +107,6 @@ export default function AskPage() {
   const [status, setStatus] = useState<AiStatus | null>(null);
   const [statusError, setStatusError] = useState<ApiError | null>(null);
   const [loadError, setLoadError] = useState<ApiError | null>(null);
-  const [mode, setMode] = useState<VersionMode>("latest");
   const [question, setQuestion] = useState("");
   const [panel, setPanel] = useState<Panel>(EMPTY_PANEL);
   const [aiResult, setAiResult] = useState<QuestionResult | null>(null);
@@ -139,44 +139,51 @@ export default function AskPage() {
   useEffect(loadStatus, [loadStatus]);
 
   /** Ask Analytics for an answer to the panel's question, with no AI call. */
-  const runQuery = useCallback((next: Panel, nextMode: VersionMode) => {
+  const runQuery = useCallback((next: Panel) => {
     if (!next.metric) return;
-    retry.current = () => runQuery(next, nextMode);
+    retry.current = () => runQuery(next);
     setAnswerOpen(true);
     setBusy("computing");
     setError(null);
     setAiResult(null);
     setFromAi(false);
-    apiPost<QueryAnswer>("/api/query", toStructured(next, nextMode))
+    apiPost<QueryAnswer>("/api/query", toStructured(next))
       .then((answer) => setShown(answer))
       .catch((err: ApiError) => { setShown(null); setError(err); })
       .finally(() => setBusy(""));
   }, []);
 
-  /** Send the typed question to the AI service with the page's version mode. */
-  const askAi = useCallback((text: string, askMode: VersionMode) => {
-    retry.current = () => askAi(text, askMode);
+  /** Send the typed question to the AI service, counting the latest version of each call. */
+  const askAi = useCallback((text: string) => {
+    retry.current = () => askAi(text);
     setAnswerOpen(true);
     setBusy("reading");
     setError(null);
     setShown(null);
     setAiResult(null);
-    apiPost<QuestionResult>("/api/ai/questions", { question: text, version_mode: askMode })
+    apiPost<QuestionResult>("/api/ai/questions", { question: text, version_mode: "latest" })
       .then((res) => {
         setAiResult(res);
         setFromAi(true);
         const answer = res.answer as QueryAnswer | null | undefined;
         if (res.status === "answered" && answer) {
-          setShown(answer);
           const s = answer.question;
-          // A question that names a mode ("every version") overrides the page's mode, so the
-          // toggle follows the reading, and later dropdown answers keep its mode and limit.
-          setMode(s.version_mode);
-          setPanel({
+          const next: Panel = {
             metric: s.metric, group_by: s.group_by, sort: s.sort, filters: s.filters ?? {},
             limit: s.limit ?? null,
-          });
+          };
+          setPanel(next);
+          if (s.version_mode === "latest") {
+            setShown(answer);
+            return undefined;
+          }
+          // The AI read "every version": work the same question out again for the latest
+          // version of each call (Analytics only, no AI cost) and say so in the notes.
+          setBusy("computing");
+          return apiPost<QueryAnswer>("/api/query", toStructured(next))
+            .then((latest) => setShown({ ...latest, notes: [LATEST_ONLY_NOTE, ...(latest.notes ?? [])] }));
         }
+        return undefined;
       })
       .catch((err: ApiError) => setError(err))
       .finally(() => setBusy(""));
@@ -186,13 +193,7 @@ export default function AskPage() {
   const change = (patch: Partial<Panel>) => {
     const next = { ...panel, ...patch };
     setPanel(next);
-    runQuery(next, mode);
-  };
-
-  /** Change the version mode; re-ask Analytics when a question is showing. */
-  const changeMode = (next: VersionMode) => {
-    setMode(next);
-    if (panel.metric) runQuery(panel, next);
+    runQuery(next);
   };
 
   if (!options) {
@@ -211,7 +212,7 @@ export default function AskPage() {
   /** Put a ready-made question in the box and ask it. */
   const askPreset = (preset: string) => {
     setQuestion(preset);
-    askAi(preset, mode);
+    askAi(preset);
   };
   /** Close the answer panel and give focus to the header button that reopens it. */
   const closeAnswer = () => {
@@ -224,7 +225,6 @@ export default function AskPage() {
     <div>
       <PageHeader title="Ask a question">
         <div className="header-controls">
-          <VersionToggle value={mode} onChange={changeMode} />
           {hasAnswer && (
             <button
               ref={toggleRef}
@@ -242,7 +242,7 @@ export default function AskPage() {
       <QuestionBox
         value={question}
         onChange={setQuestion}
-        onAsk={() => askAi(text, mode)}
+        onAsk={() => askAi(text)}
         disabled={closed}
         canAsk={!closed && text.length > 0 && busy === ""}
       />

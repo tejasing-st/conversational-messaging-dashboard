@@ -24,6 +24,10 @@ they are not git tags.
 - Tab names, written for marketers: "Spend" is now "Campaign spend", "Paths" is "Call steps",
   "Scoring" is "Call quality" and "Call history" is "Find a call". Each page title matches its
   tab; the other tabs keep their names.
+- Removed the "Count calls by" switch (Latest / All versions) from every page. Every page counts
+  the latest version of each call; Find a call still shows every version. On Ask, a question read
+  as "every version" is answered for the latest version with the note "Counted the latest version
+  of each call." The services keep their version mode option.
 - Layout: the header and every page use the full window width (the 1,140 px limit is gone),
   and charts on Dashboard, Spend and Ask fill the width they are given.
 - Dashboard: "Calls by outcome" and "Calls by campaign" sit side by side, with "Calls per day"

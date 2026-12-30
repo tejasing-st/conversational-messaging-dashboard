@@ -68,6 +68,11 @@ Owner decisions taken before the spec was written:
   Ask a question, Agents, AI spend and Upload data keep their names. Each page title matches its
   tab. FR-101 now says
   "Campaign spend".
+- Q: Keep the "Count calls by" switch (Latest / All versions)? → A: No. Remove it from every page;
+  every page counts the latest version of each call, with no line explaining it. Find a call still
+  lists every version of a call. The services keep their version mode option (default latest); the
+  app never asks for all versions. FR-119 now
+  says so.
 
 ## User Scenarios & Testing *(mandatory)*
 
@@ -281,10 +286,8 @@ gives correct per-call numbers.
   rule). Rows with $0 or unknown spend are not charted.
 - **FR-118**: Rows in every table MUST be ordered by spend, highest first. Rows with $0 or unknown
   spend MUST come last. Ties MUST be ordered by name.
-- **FR-119**: The page MUST have the same "latest version / all versions" switch and caption as
-  the dashboard, in the same compact form (spec 1 FR-018, updated 2026-12-29), opening on
-  "Latest version of each call". Spend MUST NOT change
-  with the toggle unless the period changes.
+- **FR-119**: The page MUST count the latest version of each call, as the Dashboard does (spec 1
+  FR-018, updated 2026-12-30), with no version switch. Spend depends only on the period.
 - **FR-120**: Every rate, share and cost MUST show its denominator in a plain caption (e.g.,
   "Cost per lead $42.10 — $9,000.00 across 214 leads"). When the denominator is zero, the value
   MUST show "—" with a plain note, never zero or infinity.

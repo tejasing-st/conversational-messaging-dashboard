@@ -246,15 +246,16 @@ describe("Ask a question page", () => {
     expect(screen.queryByLabelText("This text was written by AI")).toBeNull();
   });
 
-  it("sends the page's version mode with the question", async () => {
+  it("asks for the latest version of each call and shows no version switch", async () => {
     const mock = routes(base());
     vi.stubGlobal("fetch", mock);
     render(<AskPage />);
-    await userEvent.click(await screen.findByLabelText("All versions"));
     await ask();
     await screen.findByRole("table", { name: "Answer" });
     const call = mock.mock.calls.find(([url]) => (url as string).endsWith("/api/ai/questions"));
-    expect(JSON.parse((call?.[1] as RequestInit).body as string)).toEqual({ question: "Which channel is best?", version_mode: "all" });
+    expect(JSON.parse((call?.[1] as RequestInit).body as string)).toEqual({ question: "Which channel is best?", version_mode: "latest" });
+    expect(screen.queryByText("Count calls by")).toBeNull();
+    expect(screen.queryByRole("radio", { name: "All versions" })).toBeNull();
   });
 
   it("with no key shows the off message, and the dropdowns still answer", async () => {
@@ -334,17 +335,21 @@ describe("Ask a question page", () => {
     expect(screen.queryByText(UNAVAILABLE)).toBeNull();
   });
 
-  it("follows the version mode and limit the AI read, and keeps them for dropdown changes", async () => {
+  it("answers an 'every version' reading for the latest version of each call, with a note", async () => {
     const read = { ...STRUCTURED, version_mode: "all", limit: 3 };
     const mock = routes(base({ "POST /api/ai/questions": () => json(200, result({ structured: read, answer: answer({ question: read }) })) }));
     vi.stubGlobal("fetch", mock);
     render(<AskPage />);
     await ask("Top 3 channels by booking rate, every version?");
-    await screen.findByRole("table", { name: "Answer" });
-    expect(screen.getByRole("radio", { name: "All versions" })).toBeChecked();
+    expect(await screen.findByText("Counted the latest version of each call.")).toBeInTheDocument();
+    expect(screen.getByRole("table", { name: "Answer" })).toBeInTheDocument();
+    // Worked out again through Analytics (no AI cost), for the latest version, keeping the limit.
+    const rerun = JSON.parse((mock.mock.calls.at(-1)?.[1] as RequestInit).body as string);
+    expect(calledPaths(mock).at(-1)).toBe("POST /api/query");
+    expect(rerun).toMatchObject({ version_mode: "latest", limit: 3 });
     await userEvent.selectOptions(screen.getByLabelText("Sort"), "lowest");
     const body = JSON.parse((mock.mock.calls.at(-1)?.[1] as RequestInit).body as string);
-    expect(body).toMatchObject({ version_mode: "all", limit: 3, sort: "lowest" });
+    expect(body).toMatchObject({ version_mode: "latest", limit: 3, sort: "lowest" });
   });
 
   it("has an Answered filter that sends true, false or null", async () => {

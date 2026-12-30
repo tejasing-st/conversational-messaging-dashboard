@@ -13,8 +13,7 @@ import type { components } from "../api/types";
 import { CONFIDENCE_EXPLANATION } from "../components/ConfidenceBadge";
 import PageStates from "../components/PageStates";
 import RateCell from "../components/RateCell";
-import { useVersionedView } from "../components/useVersionedView";
-import VersionToggle from "../components/VersionToggle";
+import { useLatestView } from "../components/useLatestView";
 import PageHeader from "../components/PageHeader";
 import AiTakeaways from "../components/AiTakeaways";
 import { formatCount, formatMoney } from "../format";
@@ -32,12 +31,15 @@ const BANDS = [
   { key: "no_conversation", label: "No conversation data" },
 ] as const;
 
+/** Fetch the latest version of each call (the only mode the pages show). */
+const fetchScoring = () => getScoring("latest");
+
 /**
  * Scoring page: bands for the chosen version mode plus the AI judge section.
  * @returns The page.
  */
 export default function ScoringPage() {
-  const { mode, setMode, view, error, loading, reload } = useVersionedView(getScoring);
+  const { view, error, loading, reload } = useLatestView(fetchScoring);
   const [aiStatus, setAiStatus] = useState<AiStatus | null>(null);
   const [aiError, setAiError] = useState<ApiError | null>(null);
 
@@ -64,8 +66,7 @@ export default function ScoringPage() {
     <div>
       <PageHeader title="Call quality">
         <div className="header-controls">
-          <VersionToggle value={mode} onChange={setMode} />
-          <AiTakeaways page="scoring" versionMode={mode} available={!loading && !error && !!view?.has_data} />
+          <AiTakeaways page="scoring" available={!loading && !error && !!view?.has_data} />
         </div>
       </PageHeader>
       <PageStates loading={loading} error={error} onRetry={reload} />

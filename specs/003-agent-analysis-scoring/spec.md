@@ -98,6 +98,11 @@ Analyze follow-up answers:
   Ask a question, Agents, AI spend and Upload data keep their names. Each page title matches its
   tab. FR-231 now
   gives the labels.
+- Q: Keep the "Count calls by" switch (Latest / All versions)? → A: No. Remove it from every page;
+  every page counts the latest version of each call, with no line explaining it. Find a call still
+  lists every version of a call. The services keep their version mode option (default latest); the
+  app never asks for all versions. FR-230 now says
+  so.
 
 ## User Scenarios & Testing *(mandatory)*
 
@@ -350,8 +355,8 @@ calls behind the figure and missing-outcome share by hand and check the badge an
 
 **Shared**
 
-- **FR-230**: The Agents, Paths and Scoring pages MUST have the same "latest version / all
-  versions" toggle and caption as the Dashboard, opening on latest.
+- **FR-230**: The Agents, Paths and Scoring pages MUST count the latest version of each call, as
+  the Dashboard does (spec 1 FR-018, updated 2026-12-30), with no version switch.
 - **FR-231**: The three pages MUST be added to the navigation after Campaign spend, labelled
   "Agents", "Call steps" (the Paths page) and "Call quality" (the Scoring page), each with a
   matching page title (renamed from "Paths" and "Scoring" on 2026-12-30), and show plain

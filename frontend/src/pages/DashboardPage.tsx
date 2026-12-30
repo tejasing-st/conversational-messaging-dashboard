@@ -6,14 +6,13 @@
  * naming its denominator. The page calculates nothing: it only formats and draws the numbers
  * it receives.
  */
-import { useCallback, useEffect, useRef, useState } from "react";
 import { Bar, BarChart, CartesianGrid, Tooltip, XAxis, YAxis } from "recharts";
 
-import { ApiError, apiGet } from "../api/client";
+import { apiGet } from "../api/client";
 import type { components } from "../api/types";
 import ConfidenceBadge, { CONFIDENCE_EXPLANATION, type Confidence } from "../components/ConfidenceBadge";
 import AiTakeaways from "../components/AiTakeaways";
-import VersionToggle, { type VersionMode } from "../components/VersionToggle";
+import { useLatestView } from "../components/useLatestView";
 import PageHeader from "../components/PageHeader";
 import useElementWidth from "../components/useElementWidth";
 import { formatCount, formatDate, formatDuration, formatMoney, formatPercent } from "../format";
@@ -29,53 +28,21 @@ const CHART_HEIGHT = 240;
 const GROUP_BAR_HEIGHT = 30;
 const BAR_COLOR = "#3b6fb6";
 
+/** Fetch the summary for the latest version of each call (the only mode the pages show). */
+const fetchSummary = () => apiGet<MetricsSummary>("/api/metrics/summary?version_mode=latest");
+
 /**
  * Dashboard page: fetches the summary and shows headline numbers and charts.
  * @returns The page.
  */
 export default function DashboardPage() {
-  const [mode, setMode] = useState<VersionMode>("latest");
-  const [summary, setSummary] = useState<MetricsSummary | null>(null);
-  const [error, setError] = useState<ApiError | null>(null);
-  const [loading, setLoading] = useState(true);
-  // Counts requests so an older answer that arrives late cannot overwrite a newer one.
-  const latestRequest = useRef(0);
-
-  /**
-   * Load the dashboard summary for a version mode, ignoring answers that arrive after a newer
-   * request.
-   * @param versionMode - Count the latest version of each call, or all versions.
-   * @returns Nothing; the result is stored in state.
-   */
-  const load = useCallback(async (versionMode: VersionMode) => {
-    const request = ++latestRequest.current;
-    setLoading(true);
-    setError(null);
-    setSummary(null);
-    try {
-      const result = await apiGet<MetricsSummary>(
-        `/api/metrics/summary?version_mode=${versionMode}`,
-      );
-      if (request === latestRequest.current) setSummary(result);
-    } catch (caught) {
-      if (request === latestRequest.current) {
-        setError(caught instanceof ApiError ? caught : new ApiError(0, String(caught)));
-      }
-    } finally {
-      if (request === latestRequest.current) setLoading(false);
-    }
-  }, []);
-
-  useEffect(() => {
-    void load(mode);
-  }, [load, mode]);
+  const { view: summary, error, loading, reload } = useLatestView(fetchSummary);
 
   return (
     <div>
       <PageHeader title="Dashboard">
         <div className="header-controls">
-          <VersionToggle value={mode} onChange={setMode} />
-          <AiTakeaways page="dashboard" versionMode={mode} available={!loading && !error && !!summary?.has_data} />
+          <AiTakeaways page="dashboard" available={!loading && !error && !!summary?.has_data} />
         </div>
       </PageHeader>
       <p style={{ color: "#555", fontSize: 13 }}>{CONFIDENCE_EXPLANATION}</p>
@@ -84,7 +51,7 @@ export default function DashboardPage() {
         <div role="alert" style={{ color: "#a40000" }}>
           <p>{error.message}</p>
           {error.isUnavailable && (
-            <button type="button" onClick={() => void load(mode)}>
+            <button type="button" onClick={reload}>
               Try again
             </button>
           )}

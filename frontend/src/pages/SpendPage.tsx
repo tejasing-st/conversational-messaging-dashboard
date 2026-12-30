@@ -6,14 +6,13 @@
  * versions; FR-119). Every number comes from the gateway: the page only
  * formats and draws it.
  */
-import { useCallback, useEffect, useRef, useState } from "react";
 import { Bar, BarChart, CartesianGrid, Legend, Tooltip, XAxis, YAxis } from "recharts";
 
-import { ApiError, getSpend } from "../api/client";
+import { getSpend } from "../api/client";
 import type { components } from "../api/types";
 import ConfidenceBadge, { CONFIDENCE_EXPLANATION } from "../components/ConfidenceBadge";
 import AiTakeaways from "../components/AiTakeaways";
-import VersionToggle, { type VersionMode } from "../components/VersionToggle";
+import { useLatestView } from "../components/useLatestView";
 import PageHeader from "../components/PageHeader";
 import useElementWidth from "../components/useElementWidth";
 import { formatCount, formatMoney, formatPercent, formatPeriod, formatReturnOnSpend } from "../format";
@@ -32,45 +31,21 @@ const OTHER_COLOR = "#3b6fb6";
 /** Tag shown on rows whose non-lead share is above the all-calls share (FR-112a). */
 const ABOVE_AVERAGE_TAG = "Above average non-leads";
 
+/** Fetch the latest version of each call (the only mode the pages show). */
+const fetchSpend = () => getSpend("latest");
+
 /**
  * Spend page: fetches the spend view and shows the period, tables and chart.
  * @returns The page.
  */
 export default function SpendPage() {
-  const [mode, setMode] = useState<VersionMode>("latest");
-  const [view, setView] = useState<SpendView | null>(null);
-  const [error, setError] = useState<ApiError | null>(null);
-  const [loading, setLoading] = useState(true);
-  // Counts requests so an older answer that arrives late cannot overwrite a newer one.
-  const latestRequest = useRef(0);
-
-  const load = useCallback(async (versionMode: VersionMode) => {
-    const request = ++latestRequest.current;
-    setLoading(true);
-    setError(null);
-    setView(null);
-    try {
-      const result = await getSpend(versionMode);
-      if (request === latestRequest.current) setView(result);
-    } catch (caught) {
-      if (request === latestRequest.current) {
-        setError(caught instanceof ApiError ? caught : new ApiError(0, String(caught)));
-      }
-    } finally {
-      if (request === latestRequest.current) setLoading(false);
-    }
-  }, []);
-
-  useEffect(() => {
-    void load(mode);
-  }, [load, mode]);
+  const { view, error, loading, reload } = useLatestView(fetchSpend);
 
   return (
     <div>
       <PageHeader title="Campaign spend">
         <div className="header-controls">
-          <VersionToggle value={mode} onChange={setMode} />
-          <AiTakeaways page="spend" versionMode={mode} available={!loading && !error && !!view?.has_data} />
+          <AiTakeaways page="spend" available={!loading && !error && !!view?.has_data} />
         </div>
       </PageHeader>
       <p style={{ color: "#555", fontSize: 13 }}>{CONFIDENCE_EXPLANATION}</p>
@@ -79,7 +54,7 @@ export default function SpendPage() {
         <div role="alert" style={{ color: "#a40000" }}>
           <p>{error.message}</p>
           {error.isUnavailable && (
-            <button type="button" onClick={() => void load(mode)}>
+            <button type="button" onClick={reload}>
               Try again
             </button>
           )}

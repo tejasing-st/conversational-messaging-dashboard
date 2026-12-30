@@ -156,14 +156,14 @@ describe("Agents page", () => {
     expect(await screen.findByRole("table", { name: "Every agent" })).toBeInTheDocument();
   });
 
-  it("asks for all versions when the toggle changes", async () => {
+  it("asks for the latest version of each call and shows no version switch", async () => {
     const fetchMock = vi.fn().mockImplementation(() => Promise.resolve(json(200, agentsView())));
     vi.stubGlobal("fetch", withAiStatus(fetchMock));
     render(<AgentsPage />);
     await screen.findByRole("table", { name: "Every agent" });
-    await userEvent.click(screen.getByLabelText("All versions"));
-    await screen.findByRole("table", { name: "Every agent" });
-    expect(fetchMock.mock.calls.at(-1)?.[0]).toMatch(/version_mode=all$/);
+    expect(fetchMock.mock.calls[0][0]).toMatch(/version_mode=latest$/);
+    expect(screen.queryByText("Count calls by")).toBeNull();
+    expect(screen.queryByRole("radio", { name: "All versions" })).toBeNull();
   });
 });
 

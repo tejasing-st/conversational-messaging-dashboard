@@ -12,8 +12,7 @@ import type { components } from "../api/types";
 import { CONFIDENCE_EXPLANATION } from "../components/ConfidenceBadge";
 import PageStates from "../components/PageStates";
 import RateCell from "../components/RateCell";
-import { useVersionedView } from "../components/useVersionedView";
-import VersionToggle, { type VersionMode } from "../components/VersionToggle";
+import { useLatestView } from "../components/useLatestView";
 import PageHeader from "../components/PageHeader";
 import AiTakeaways from "../components/AiTakeaways";
 import { formatCount, formatPercent, formatPoints } from "../format";
@@ -37,15 +36,14 @@ export const NO_CONVERSATIONS_NOTE = "Upload a conversations file to see paths."
  */
 export default function PathsPage() {
   const [agentType, setAgentType] = useState<AgentTypeFilter>("all");
-  const fetcher = useCallback((mode: VersionMode) => getPaths(mode, agentType), [agentType]);
-  const { mode, setMode, view, error, loading, reload } = useVersionedView(fetcher);
+  const fetcher = useCallback(() => getPaths("latest", agentType), [agentType]);
+  const { view, error, loading, reload } = useLatestView(fetcher);
   return (
     <div>
       <PageHeader title="Call steps">
         <div className="header-controls">
           <AgentFilter value={agentType} onChange={setAgentType} />
-          <VersionToggle value={mode} onChange={setMode} />
-          <AiTakeaways page="paths" versionMode={mode} agentType={agentType}
+          <AiTakeaways page="paths" agentType={agentType}
             available={!loading && !error && !!view?.has_data} />
         </div>
       </PageHeader>

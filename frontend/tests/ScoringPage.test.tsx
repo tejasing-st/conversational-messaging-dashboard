@@ -226,14 +226,14 @@ describe("Scoring page", () => {
     expect(await screen.findByText("AI judge spend: $0.42 of $15")).toBeInTheDocument();
   });
 
-  it("asks for all versions when the toggle changes", async () => {
+  it("asks for the latest version of each call and shows no version switch", async () => {
     const fetchMock = routeFetch({});
     render(<ScoringPage />);
     await screen.findByRole("table", { name: "Score bands" });
-    await userEvent.click(screen.getByLabelText("All versions"));
-    await screen.findByRole("table", { name: "Score bands" });
     const scoringCalls = fetchMock.mock.calls.map(([u]) => String(u)).filter((u) => u.includes("/api/metrics/scoring"));
-    expect(scoringCalls.at(-1)).toMatch(/version_mode=all$/);
+    expect(scoringCalls.every((u) => u.endsWith("version_mode=latest"))).toBe(true);
+    expect(screen.queryByText("Count calls by")).toBeNull();
+    expect(screen.queryByRole("radio", { name: "All versions" })).toBeNull();
   });
 
   it("shows the empty message when no calls are loaded", async () => {

@@ -36,7 +36,7 @@ This installs every dependency, starts all services and the UI, and prints the a
 
    ![Upload data: locations.csv merged, 8 rows loaded, none skipped](docs/screenshots/upload.jpg)
 2. **Dashboard:** the numbers for the latest version of each call (5,000 calls for the sample
-   data). Switch to *All versions* to count every update (5,411).
+   data; every page counts each call once, using its latest update).
 
    ![Dashboard: total calls, answer rate, booking rate, revenue and calls by outcome for 5,000 calls](docs/screenshots/dashboard.jpg)
 

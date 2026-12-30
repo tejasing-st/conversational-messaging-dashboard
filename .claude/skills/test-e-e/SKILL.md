@@ -142,12 +142,10 @@ so saved takeaways and readings are reset (see Rules).
 
 #### dashboard (aliases: analyze dashboard). Spec 1 sc 3 and 4; spec 3 sc 11 and 12. Validated 2026-12-29
 
-1. Click **Dashboard** and wait 2 s. The header has the compact version switch: the label
-   "Count calls by", the radios **Latest** (accessible name "Latest version of each call") and
-   **All versions**, and an "i" mark whose hover and screen-reader text is "All versions counts
-   every update of a call, so one call can be counted more than once." Latest is checked.
-   Read the page with `get_page_text`.
-2. Expected in latest mode:
+1. Click **Dashboard** and wait 2 s. The header has no "Count calls by" switch (removed
+   2026-12-30): every page counts the latest version of each call. Read the page with
+   `get_page_text`.
+2. Expected:
    - Total calls 5,000.
    - Answer rate 78.9% with the caption "3,945 of 5,000 calls".
    - Booking rate 30.5% with the caption "1,204 of 3,945 answered calls" and "High: based on
@@ -171,15 +169,9 @@ so saved takeaways and readings are reset (see Rules).
      yet".
    - An **AI takeaways** button in the header. Don't press it here: it starts a request at
      once and belongs to the `takeaways` suite.
-3. Spec 1 sc 4: click the **All versions** radio and wait 2 s. Expected:
-   - All versions is checked (there is no "Showing: …" line any more).
-   - Total calls 5,411.
-   - Answer rate 80.0% ("4,331 of 5,411 calls").
-   - Booking rate 28.2% ("1,222 of 4,331 answered calls").
-   - Total revenue $438,616.00 and revenue per call $81.06.
-   - Average booking value $358.93 across 1,222 booked calls.
-   - Average call length 3m 29s.
-4. Click **Latest** again before you leave the page. Later suites expect latest mode.
+3. Spec 1 sc 4 (all versions: 5,411 calls, answer rate 80.0%, booking rate 28.2%, revenue per
+   call $81.06) can no longer be reached from the UI. `/test-api` checks those figures on the
+   Analytics API instead.
 
 #### call-history (aliases: history). Spec 1 sc 6; spec 4 sc 19 $, 20, 21. Validated 2026-12-29
 
@@ -244,22 +236,14 @@ To change the ID, triple-click the box, type the new ID, then click **Show histo
      campaign's budget by its share of calls at each location." The 8 location spends add up to
      $85,800.00 within $0.01 (the sample gives $85,800.01). The first row is Northside Office,
      $14,123.12.
-3. sc 10: click the **All versions** radio and wait 2 s. Read the Total row with
-   `javascript_tool`: take `document.querySelector('main').innerText` and slice from
-   "\nTotal\t". Expected:
-   - All versions is checked, and the same 60-day period.
-   - Total $85,800.00 and 4,004 calls (paid only).
-   - "All calls 30.6% — 1,656 of 5,411 calls".
-   - Spend on non-leads $28,303.57.
-   - The caption is still shown.
-4. Click **Latest** again.
+3. sc 10 (all versions: 4,004 paid calls, "All calls 30.6% — 1,656 of 5,411 calls", spend on
+   non-leads $28,303.57) can no longer be reached from the UI; `/test-api` covers the API.
 
 #### agents (aliases: analyze agents). Spec 3 sc 1 and 12. Validated 2026-12-29
 
 1. Click **Agents**, wait 2 s and read the page with `get_page_text` (max_chars 6000 is
    enough for the summaries). Expected:
-   - Latest is checked in the "Count calls by" switch, and the line starts "Every rate is out of
-     answered calls."
+   - No "Count calls by" switch, and the line starts "Every rate is out of answered calls."
    - **Human agents**: "28 agents · 3,287 answered calls". Booking rate 30.5% ("1,003 of 3,287
      answered calls"), Lead rate 57.3% (1,883), Non-lead share 41.7% (1,370), Good 36.0%
      (1,182), OK 45.5% (1,497), Poor 18.5% (608), No conversation data 0.0%. Every figure is
@@ -281,8 +265,8 @@ To change the ID, triple-click the box, type the new ID, then click **Show histo
 
 #### paths (aliases: analyze paths). Spec 3 sc 3, 4 and 5. Validated 2026-12-29
 
-The page has a "Count calls by" radio group and an "Agents" radio group (All agents, Human
-agents, AI agents).
+The page has an "Agents" radio group (All agents, Human agents, AI agents) and no "Count calls
+by" switch.
 
 1. sc 3: click **Call steps**, wait 2 s and read the page with `get_page_text` (max_chars 9000).
    Expected:
@@ -448,8 +432,7 @@ Takeaways are saved per page, version mode and data upload. Note the cost-log ro
 before you start. If takeaways for the current upload aren't saved yet, pressing the button
 is paid: without `paid`, run only the checks that don't press it, and report the rest as SKIP.
 
-The panel opens on the right from the **AI takeaways** button in the page header (next to the
-version switch). It is closed when a page loads. **Opening it starts the request at once**
+The panel opens on the right from the **AI takeaways** button in the page header. It is closed when a page loads. **Opening it starts the request at once**
 (there is no "Get AI takeaways" button): saved takeaways appear in about 1 s, fresh ones show
 "Writing takeaways…" with grey placeholders for up to 10 s. Run "Saved AI results" (Before any
 suite, step 6) first, and open a panel without `paid` only when its page and mode are saved.
@@ -471,9 +454,8 @@ suite, step 6) first, and open a panel without `paid` only when its page and mod
    "$3.41 per $1" and "$29,938.22". Every one must be found in the page text outside the panel.
 3. sc 17:
    - Closing and reopening shows the same takeaways with the "Saved takeaways…" line at $0.00.
-   - **$** (only with `paid`): switch to **All versions** and reopen. Expect fresh takeaways
-     without the "Saved" line, at about $0.03 (Dashboard) or $0.06 (Campaign spend). Switch back to
-     latest.
+   - The fresh-takeaways half of sc 17 (a different version mode) can no longer be reached from
+     the UI, since the version switch was removed; the AI service tests cover saving per mode.
 4. Press Escape: the panel closes, `side-panel-open` is removed, focus returns to the header
    button, and reopening shows the same takeaways. Validated 2026-12-30.
 5. The same on **Agents**, **Call quality** and **Call steps**. On Call steps pick **AI agents** first: the
