@@ -113,6 +113,7 @@ function DashboardBody({ summary }: { summary: MetricsSummary }) {
       >
         <Tile title="Total calls" value={formatCount(summary.total_calls)} />
         <RatioTile title="Answer rate" metric={summary.answer_rate} format={formatPercent} style="of" />
+        <RatioTile title="Booking rate" metric={summary.booking_rate} format={formatPercent} style="of" />
         <Tile title="Total revenue" value={formatMoney(summary.total_revenue)} />
         <RatioTile title="Revenue per call" metric={summary.revenue_per_call} format={formatMoney} />
         <RatioTile

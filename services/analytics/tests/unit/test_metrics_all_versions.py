@@ -97,6 +97,8 @@ def test_sample_metrics_match_reference(summary, reference) -> None:
     """Every metric in all mode matches the independent calculation (SC-002)."""
     total = reference["total"]
     assert summary.answer_rate.value == pytest.approx(reference["answered"] / total)
+    assert summary.booking_rate.value == pytest.approx(
+        reference["booked_answered"] / reference["answered"])
     expected = [(label, reference["outcomes"].get(code, 0)) for code, label in OUTCOME_ORDER]
     assert [(b.label, b.count) for b in summary.outcome_breakdown] == expected
     assert summary.total_revenue == pytest.approx(reference["revenue"], abs=0.01)

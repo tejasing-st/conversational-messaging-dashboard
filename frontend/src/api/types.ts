@@ -1153,6 +1153,8 @@ export interface components {
             /** Total Calls */
             total_calls: number;
             answer_rate: components["schemas"]["NullableNumberWithNote"];
+            /** @description Booked calls out of answered calls (FR-012a), the same rule as Agents, Paths and Ask */
+            booking_rate: components["schemas"]["NullableNumberWithNote"];
             /** Outcome Breakdown */
             outcome_breakdown: components["schemas"]["LabeledCount"][];
             /** Total Revenue */

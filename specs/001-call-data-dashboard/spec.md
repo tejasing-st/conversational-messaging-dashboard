@@ -49,6 +49,13 @@ messy data, F3 core call-performance dashboard."
   from the agents file, falling back to the agent ID when no agents file is loaded or the agent
   has no name.
 
+### Session 2026-12-30
+
+- Q: Should the Dashboard show a booking rate, and out of which calls? → A: Yes, as a headline
+  tile right after the answer rate, counted out of answered calls (booked ÷ answered), the same
+  rule as the Agents, Paths and Ask pages, so the pages agree (30.5% on the sample data). The
+  outcome breakdown keeps the Booked share of all calls.
+
 ## User Scenarios & Testing *(mandatory)*
 
 The user is a marketer at a home-services brand (technical skill roughly 3-4 out of 10). They can
@@ -239,6 +246,10 @@ shown, with the outcome changing from empty to qualified_lead.
 - **FR-012**: Dashboard MUST show total calls.
 - **FR-013**: Dashboard MUST show answer rate, defined as calls marked answered divided by total
   calls.
+- **FR-012a**: Dashboard MUST show booking rate, defined as booked calls that were answered
+  divided by answered calls, with the caption "N of M answered calls" and a confidence badge
+  based on the answered calls. With no answered calls it shows the note "No answered calls yet"
+  instead of 0%. It uses the same rule as the booking rate on the Agents, Paths and Ask pages.
 - **FR-014**: Dashboard MUST show the count and share of each outcome, including "Unknown / not
   yet classified". Each share is divided by all calls (including missed, voicemail and unknown),
   so shares add up to 100%.

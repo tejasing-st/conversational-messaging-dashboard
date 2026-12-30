@@ -15,6 +15,8 @@ def test_summary_figures_have_stable_ids_and_kinds() -> None:
     figs = _by_id(flatten("dashboard", summary_view()))
     assert (figs["total_calls"].kind, figs["total_calls"].value) == ("count", 1234)
     assert figs["answer_rate"].kind == "percent" and figs["answer_rate"].value == 0.8123
+    assert (figs["booking_rate"].kind, figs["booking_rate"].value) == ("percent", 0.4112)
+    assert figs["booking_rate"].label == "Booking rate (of answered calls)"
     assert figs["total_revenue"].kind == "money"
     assert figs["average_duration"].kind == "seconds"
     assert figs["outcome.booked.count"].label == "Booked calls"

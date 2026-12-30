@@ -69,6 +69,7 @@ data, `latest` gives 5,000 calls and `all` gives 5,411.
 |--------|------------|
 | `total_calls` | Number of calls counted |
 | `answer_rate` | Calls with `answered = true` ÷ total calls |
+| `booking_rate` | Booked calls that were answered ÷ answered calls (same rule as Agents, Paths and Ask) |
 | `outcome_breakdown` | Count and share for all six outcomes, always in this order: Booked, Qualified lead, Not qualified, Missed, Voicemail, Unknown / not yet classified. Share = count ÷ all calls, so shares add up to 100% |
 | `total_revenue` | Sum of `revenue_usd`, rounded to cents |
 | `revenue_per_call` | Total revenue ÷ all calls |

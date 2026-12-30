@@ -47,6 +47,34 @@ def test_answer_rate_with_numerator_and_denominator(five_calls) -> None:
     assert rate.note is None
 
 
+def test_booking_rate_divides_booked_by_answered_calls(five_calls) -> None:
+    """Booking rate = booked ÷ answered calls, with the parts for the caption (FR-012a, FR-022)."""
+    rate = compute_summary(five_calls, CAMPAIGNS).booking_rate
+    assert rate.value == pytest.approx(0.5)
+    assert (rate.numerator, rate.denominator, rate.denominator_label) == (
+        2, 4, "answered calls",
+    )
+    assert rate.note is None
+
+
+def test_booking_rate_ignores_booked_calls_marked_not_answered() -> None:
+    """A booked call that is not answered isn't counted, so the rate stays within answered calls."""
+    calls = [make_call("c_1", outcome="booked", answered=False),
+             make_call("c_2", outcome="booked", answered=True),
+             make_call("c_3", outcome="not_qualified", answered=True)]
+    rate = compute_summary(calls, CAMPAIGNS).booking_rate
+    assert (rate.numerator, rate.denominator) == (1, 2)
+
+
+def test_no_answered_calls_gives_empty_booking_rate_with_note() -> None:
+    """With calls but none answered, booking rate is empty with a note, not 0% (FR-022)."""
+    calls = [make_call("c_1", outcome="missed", answered=False, revenue_usd=None)]
+    rate = compute_summary(calls, CAMPAIGNS).booking_rate
+    assert rate.value is None
+    assert rate.denominator == 0
+    assert rate.note == "No answered calls yet"
+
+
 def test_outcome_breakdown_lists_all_outcomes_in_fixed_order(five_calls) -> None:
     """All six outcomes appear with display names, zero counts included (FR-014, FR-020a)."""
     breakdown = compute_summary(five_calls, CAMPAIGNS).outcome_breakdown
@@ -127,12 +155,13 @@ def test_no_calls_gives_empty_summary_with_notes() -> None:
     assert summary.has_data is False
     assert summary.total_calls == 0
     assert summary.total_revenue == 0
-    for metric in (summary.answer_rate, summary.revenue_per_call,
+    for metric in (summary.answer_rate, summary.booking_rate, summary.revenue_per_call,
                    summary.average_booking_value, summary.average_duration_seconds):
         assert metric.value is None
         assert metric.denominator == 0
         assert metric.note
     assert summary.answer_rate.note == "No calls yet"
+    assert summary.booking_rate.note == "No calls yet"
     assert summary.outcome_breakdown == []
     assert summary.calls_by_day == []
     assert summary.calls_by_campaign == []

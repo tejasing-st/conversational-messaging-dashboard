@@ -6,6 +6,7 @@ def summary_view(has_data: bool = True) -> dict:
     return {
         "version_mode": "latest", "has_data": has_data, "total_calls": 1234,
         "answer_rate": {"value": 0.8123, "numerator": 1002, "denominator": 1234, "note": None},
+        "booking_rate": {"value": 0.4112, "numerator": 412, "denominator": 1002, "note": None},
         "outcome_breakdown": [
             {"label": "Booked", "count": 412, "share": 0.3339, "denominator": 1234},
             {"label": "Not qualified", "count": 200, "share": 0.1621, "denominator": 1234}],

@@ -2409,6 +2409,10 @@
           "answer_rate": {
             "$ref": "#/components/schemas/NullableNumberWithNote"
           },
+          "booking_rate": {
+            "$ref": "#/components/schemas/NullableNumberWithNote",
+            "description": "Booked calls out of answered calls (FR-012a), the same rule as Agents, Paths and Ask"
+          },
           "outcome_breakdown": {
             "items": {
               "$ref": "#/components/schemas/LabeledCount"
@@ -2450,6 +2454,7 @@
           "has_data",
           "total_calls",
           "answer_rate",
+          "booking_rate",
           "outcome_breakdown",
           "total_revenue",
           "revenue_per_call",

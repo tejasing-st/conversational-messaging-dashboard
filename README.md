@@ -1,7 +1,7 @@
 # Inbound Call Performance Dashboard
 
 A local web app for marketers. Upload call, campaign and location CSV files, see how inbound
-calls perform (answer rate, outcomes, revenue, calls per day, calls per campaign), see what the
+calls perform (answer rate, booking rate, outcomes, revenue, calls per day, calls per campaign), see what the
 marketing spend bought (cost per lead, return on spend, and how much spend drew callers who were
 not real prospects), compare human and AI agents, see which conversation paths lead to
 bookings, score calls Good / OK / Poor, ask your own questions about the calls, and open any

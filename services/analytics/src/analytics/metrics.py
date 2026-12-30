@@ -26,6 +26,7 @@ UNKNOWN_CAMPAIGN = "Unknown campaign"
 UNKNOWN_OUTCOME = "Unknown / not yet classified"
 NO_CALLS_NOTE = "No calls yet"
 NO_BOOKED_CALLS_NOTE = "No booked calls yet"
+NO_ANSWERED_CALLS_NOTE = "No answered calls yet"
 
 # Outcome codes in display order with their display names (spec FR-020a); None = empty outcome.
 OUTCOMES: list[tuple[str | None, str]] = [
@@ -209,12 +210,17 @@ def compute_summary(
     booked = sum(1 for call in rows if call.get("outcome") == "booked")
     seconds = sum(call["duration_seconds"] for call in rows)
     missing = _missing(rows)
+    answered_rows = [call for call in rows if call["answered"]]
+    booked_answered = sum(1 for call in answered_rows if call.get("outcome") == "booked")
 
     return MetricsSummary(
         version_mode=version_mode,
         has_data=total > 0,
         total_calls=total,
         answer_rate=_ratio(answered, total, "calls", NO_CALLS_NOTE, missing),
+        booking_rate=_ratio(booked_answered, answered, "answered calls",
+                            NO_ANSWERED_CALLS_NOTE if total else NO_CALLS_NOTE,
+                            _missing(answered_rows)),
         outcome_breakdown=_outcome_breakdown(rows) if total else [],
         total_revenue=revenue,
         revenue_per_call=_ratio(revenue, total, "calls", NO_CALLS_NOTE, missing),

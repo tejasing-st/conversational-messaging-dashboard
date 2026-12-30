@@ -80,6 +80,9 @@ class MetricsSummary(BaseModel):
     has_data: bool = Field(description="False when no calls are loaded")
     total_calls: int
     answer_rate: NullableNumberWithNote
+    booking_rate: NullableNumberWithNote = Field(
+        description="Booked calls out of answered calls (FR-012a), the same rule as Agents, "
+                    "Paths and Ask")
     outcome_breakdown: list[LabeledCount]
     total_revenue: float
     revenue_per_call: NullableNumberWithNote

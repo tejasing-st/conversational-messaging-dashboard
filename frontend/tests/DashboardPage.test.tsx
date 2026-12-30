@@ -38,6 +38,7 @@ function summary(overrides: Record<string, unknown> = {}) {
     has_data: true,
     total_calls: 5000,
     answer_rate: nwn(0.8, 4000, 5000, "calls"),
+    booking_rate: nwn(0.3055, 1222, 4000, "answered calls"),
     outcome_breakdown: [
       { label: "Booked", count: 1222, share: 0.2444, denominator: 5000 },
       { label: "Qualified lead", count: 1000, share: 0.2, denominator: 5000 },
@@ -118,6 +119,10 @@ describe("DashboardPage", () => {
     expect(answer).toHaveTextContent("80.0%");
     expect(answer).toHaveTextContent("4,000 of 5,000 calls");
 
+    const bookingRate = await tile("Booking rate");
+    expect(bookingRate).toHaveTextContent("30.6%");
+    expect(bookingRate).toHaveTextContent("1,222 of 4,000 answered calls");
+
     expect(await tile("Total revenue")).toHaveTextContent("$256,620.00");
 
     const perCall = await tile("Revenue per call");
@@ -189,6 +194,24 @@ describe("DashboardPage", () => {
     const booking = await tile("Average booking value");
     expect(booking).toHaveTextContent("No booked calls yet");
     expect(booking).not.toHaveTextContent("$0.00");
+  });
+
+  it("puts the booking rate right after the answer rate", async () => {
+    vi.stubGlobal("fetch", vi.fn().mockImplementation(() => Promise.resolve(json(200, summary()))));
+    render(<DashboardPage />);
+    const bookingRate = await tile("Booking rate");
+    expect((await tile("Answer rate")).nextElementSibling).toBe(bookingRate);
+  });
+
+  it("shows a note for the booking rate when no call was answered", async () => {
+    const body = summary({
+      booking_rate: nwn(null, 0, 0, "answered calls", "No answered calls yet"),
+    });
+    vi.stubGlobal("fetch", vi.fn().mockImplementation(() => Promise.resolve(json(200, body))));
+    render(<DashboardPage />);
+    const bookingRate = await tile("Booking rate");
+    expect(bookingRate).toHaveTextContent("No answered calls yet");
+    expect(bookingRate).not.toHaveTextContent("0.0%");
   });
 
   it("asks for an upload when no data is loaded", async () => {

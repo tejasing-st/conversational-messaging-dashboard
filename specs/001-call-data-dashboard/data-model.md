@@ -106,6 +106,7 @@ For the selected version mode (`latest` = one row per call, `all` = every CallVe
 |--------|------------|-------------|
 | total_calls | count of rows | FR-012 |
 | answer_rate | rows with `answered = true` ÷ total_calls | FR-013 |
+| booking_rate | rows with `answered = true` and outcome `booked` ÷ rows with `answered = true`; caption label "answered calls" | FR-012a |
 | outcome_breakdown | count and share per outcome (display names per FR-020a), plus "Unknown / not yet classified"; share = count ÷ total_calls | FR-014 |
 | total_revenue | sum of `revenue_usd` | FR-015 |
 | revenue_per_call | total_revenue ÷ total_calls | FR-015 |

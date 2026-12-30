@@ -119,6 +119,9 @@ def _flatten_summary(view: dict[str, Any], out: _Figures) -> None:
     """Dashboard (MetricsSummary) figures."""
     out.add("total_calls", "Total calls", "count", view.get("total_calls"))
     out.add("answer_rate", "Answer rate", "percent", (view.get("answer_rate") or {}).get("value"))
+    # Out of answered calls, unlike the Booked share of all calls below; the label says so.
+    out.add("booking_rate", "Booking rate (of answered calls)", "percent",
+            (view.get("booking_rate") or {}).get("value"))
     out.add("total_revenue", "Total revenue", "money", view.get("total_revenue"))
     out.add("revenue_per_call", "Revenue per call", "money",
             (view.get("revenue_per_call") or {}).get("value"))

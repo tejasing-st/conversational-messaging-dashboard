@@ -87,6 +87,8 @@ def reference_numbers(raw_calls: list[dict[str, str]], raw_campaigns: list[dict[
         "answered": sum(1 for r in rows if r["answered"].lower() == "true"),
         "revenue": sum(float(r["revenue_usd"]) for r in rows if r["revenue_usd"]),
         "booked": sum(1 for r in rows if r["outcome"] == "booked"),
+        "booked_answered": sum(1 for r in rows
+                               if r["outcome"] == "booked" and r["answered"].lower() == "true"),
         "seconds": sum(int(r["duration_seconds"]) for r in rows),
         "outcomes": Counter(r["outcome"] for r in rows),
         "by_day": by_day,

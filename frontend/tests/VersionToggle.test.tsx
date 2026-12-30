@@ -27,6 +27,7 @@ function summary(mode: "latest" | "all", total: number) {
     has_data: true,
     total_calls: total,
     answer_rate: ratio,
+    booking_rate: { ...ratio, denominator_label: "answered calls" },
     outcome_breakdown: [{ label: "Booked", count: total, share: 1, denominator: total }],
     total_revenue: 0,
     revenue_per_call: { ...ratio, value: 0, numerator: 0 },

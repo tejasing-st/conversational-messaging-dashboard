@@ -112,7 +112,7 @@ components:
         count: { type: integer }
     MetricsSummary:
       type: object
-      required: [version_mode, has_data, total_calls, answer_rate, outcome_breakdown,
+      required: [version_mode, has_data, total_calls, answer_rate, booking_rate, outcome_breakdown,
                  total_revenue, revenue_per_call, average_booking_value, calls_by_day,
                  average_duration_seconds, calls_by_campaign]
       properties:
@@ -122,6 +122,9 @@ components:
           description: False when no calls are loaded; UI shows an "upload data" message
         total_calls: { type: integer }
         answer_rate: { $ref: "#/components/schemas/NullableNumberWithNote" }
+        booking_rate:
+          $ref: "#/components/schemas/NullableNumberWithNote"
+          description: Booked ÷ answered calls (FR-012a); denominator_label "answered calls"
         outcome_breakdown:
           type: array
           items: { $ref: "#/components/schemas/LabeledCount" }

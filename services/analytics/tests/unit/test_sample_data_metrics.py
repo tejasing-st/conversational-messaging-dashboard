@@ -52,6 +52,15 @@ def test_answer_rate(summary, reference) -> None:
     assert summary.answer_rate.numerator == reference["answered"]
 
 
+def test_booking_rate(summary, reference) -> None:
+    """Booking rate = booked ÷ answered calls: 30.5% (1,204 of 3,945), as on Agents (FR-012a)."""
+    rate = summary.booking_rate
+    assert (rate.numerator, rate.denominator) == (reference["booked_answered"], reference["answered"])
+    assert (rate.numerator, rate.denominator) == (1204, 3945)
+    assert rate.value == pytest.approx(1204 / 3945)
+    assert rate.denominator_label == "answered calls"
+
+
 def test_outcome_breakdown(summary, reference) -> None:
     """Every outcome count and share matches, including Unknown / not yet classified."""
     expected = [(label, reference["outcomes"].get(code, 0)) for code, label in OUTCOME_ORDER]

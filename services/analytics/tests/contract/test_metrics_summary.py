@@ -12,7 +12,7 @@ from conftest import CAMPAIGNS, make_call
 
 INGESTION = "http://ingestion.test"
 SUMMARY_KEYS = {
-    "version_mode", "has_data", "total_calls", "answer_rate", "outcome_breakdown",
+    "version_mode", "has_data", "total_calls", "answer_rate", "booking_rate", "outcome_breakdown",
     "total_revenue", "revenue_per_call", "average_booking_value", "calls_by_day",
     "average_duration_seconds", "calls_by_campaign",
 }
@@ -49,10 +49,12 @@ def test_summary_shape() -> None:
     assert body["version_mode"] == "latest"
     assert body["has_data"] is True
     assert body["total_calls"] == 2
-    for key in ("answer_rate", "revenue_per_call", "average_booking_value",
+    for key in ("answer_rate", "booking_rate", "revenue_per_call", "average_booking_value",
                 "average_duration_seconds"):
         assert set(body[key]) == NOTE_KEYS
     assert body["answer_rate"]["value"] == 0.5
+    assert body["booking_rate"]["value"] == 1.0
+    assert body["booking_rate"]["denominator_label"] == "answered calls"
     assert set(body["outcome_breakdown"][0]) == {"label", "count", "share", "denominator",
                                                     "confidence"}
     assert body["calls_by_day"] == [{"date": "2026-10-12", "count": 2}]

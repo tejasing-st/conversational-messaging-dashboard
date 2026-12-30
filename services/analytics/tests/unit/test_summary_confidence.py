@@ -45,6 +45,12 @@ def test_average_booking_value_uses_booked_calls() -> None:
     assert summary.average_booking_value.confidence == confidence(2, 0)
 
 
+def test_booking_rate_uses_answered_calls() -> None:
+    """Booking rate is divided by answered calls (4 here, 1 with no outcome), so its badge counts those."""
+    summary = compute_summary(_calls(), CAMPAIGNS)
+    assert summary.booking_rate.confidence == confidence(4, 1)
+
+
 def test_shares_carry_confidence_for_their_denominator() -> None:
     """Every outcome and campaign share is divided by all calls."""
     summary = compute_summary(_calls(), CAMPAIGNS)
@@ -59,6 +65,8 @@ def test_empty_rates_have_no_confidence() -> None:
                                          revenue_usd=None)], CAMPAIGNS)
     assert summary.average_booking_value.value is None
     assert summary.average_booking_value.confidence is None
+    assert summary.booking_rate.value is None
+    assert summary.booking_rate.confidence is None
     empty = compute_summary([], CAMPAIGNS)
     assert empty.answer_rate.confidence is None
 

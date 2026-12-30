@@ -299,3 +299,9 @@ T065 CallHistoryPage.test.tsx
 - [X] T083 Either remove raw column names ("Duration (column duration_seconds)") and repeated raw IDs from row-level upload messages in services/ingestion/src/ingestion/validation.py, or record the owner's "plain label + column" and repeated-ID exceptions in FR-020, per FR-020 (contradicts)
 - [X] T084 Show the agent's display name (with a plain fallback) in the Call history "Agent" field instead of the raw agent ID (services/analytics/src/analytics/history.py), or record agent IDs as an allowed exception in FR-020, per FR-020 (contradicts)
 - [X] T085 Add a TSDoc comment to the load callback in frontend/src/pages/DashboardPage.tsx, per Constitution IV, plan: TSDoc on all TS functions (partial)
+
+## Phase 9: Owner request (2026-12-30)
+
+- [X] T086 [US3] Add booking_rate (booked ÷ answered calls, with confidence) to MetricsSummary in services/analytics/src/analytics/models.py and compute_summary in services/analytics/src/analytics/metrics.py, with unit, sample-reference and contract tests, per FR-012a and data-model.md MetricsSummary.booking_rate
+- [X] T087 [US3] Show a "Booking rate" tile right after "Answer rate" in frontend/src/pages/DashboardPage.tsx with the "N of M answered calls" caption, the badge and the empty note; regenerate the OpenAPI files and frontend/src/api/types.ts; add Dashboard page tests, per FR-012a
+- [X] T088 Add the Dashboard booking rate to the AI takeaway figures ("Booking rate (of answered calls)") in services/ai/src/ai/takeaways.py so takeaways can cite it and the figure check accepts it, per spec 4 FR-314 and FR-316, and FR-012a

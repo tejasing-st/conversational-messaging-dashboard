@@ -12,6 +12,13 @@ they are not git tags.
 
 ## [Unreleased]
 
+### Added
+
+- Dashboard: a "Booking rate" tile after "Answer rate", counted out of answered calls (30.5%,
+  "1,204 of 3,945 answered calls" on the sample data; 28.2% across all versions), with its
+  confidence badge. It matches the booking rate on Agents, Paths and Ask. AI takeaways on the
+  Dashboard can cite it ("Booking rate (of answered calls)").
+
 ### Fixed (convergence, specs 1–4)
 
 - Ask a question: the dropdowns keep working when the AI service is down (options and AI
