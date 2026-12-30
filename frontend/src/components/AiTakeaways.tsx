@@ -22,6 +22,7 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import { ApiError, apiPost, getAiStatus } from "../api/client";
 import type { components } from "../api/types";
 import AiLabel from "./AiLabel";
+import SidePanel from "./SidePanel";
 import type { VersionMode } from "./VersionToggle";
 
 type TakeawaysResult = components["schemas"]["TakeawaysResult"];
@@ -40,8 +41,6 @@ export const TAKEAWAYS_CAP = "AI spend has reached the $250 cap. Nothing else wi
 export const TAKEAWAYS_NO_FIGURES = "There are no figures on this page yet, so there is nothing to sum up.";
 /** Shown while the AI writes the takeaways. */
 export const TAKEAWAYS_LOADING = "Writing takeaways…";
-/** Class put on the body while the panel is open, so the page can make room for it. */
-export const PANEL_OPEN_CLASS = "side-panel-open";
 
 /** The AI status for the current opening: still loading, known, or not reachable. */
 type StatusState = "loading" | "failed" | AiStatus;
@@ -72,7 +71,6 @@ export default function AiTakeaways({ page, versionMode, agentType = "all", avai
   const [error, setError] = useState<ApiError | null>(null);
   const [busy, setBusy] = useState(false);
   const toggleRef = useRef<HTMLButtonElement>(null);
-  const closeRef = useRef<HTMLButtonElement>(null);
   // Counts requests, so an answer for figures the page no longer shows is ignored.
   const requestRef = useRef(0);
 
@@ -108,22 +106,6 @@ export default function AiTakeaways({ page, versionMode, agentType = "all", avai
     setError(null);
     setBusy(false);
   }, [versionMode, page, agentType]);
-
-  // While open: make room for the panel, move focus into it, and close on Escape.
-  useEffect(() => {
-    if (!open) return undefined;
-    document.body.classList.add(PANEL_OPEN_CLASS);
-    closeRef.current?.focus();
-    const onKey = (event: KeyboardEvent) => {
-      if (event.key === "Escape") close();
-    };
-    document.addEventListener("keydown", onKey);
-    return () => {
-      document.body.classList.remove(PANEL_OPEN_CLASS);
-      document.removeEventListener("keydown", onKey);
-    };
-    // close() only sets state and moves focus, so it need not re-run this effect.
-  }, [open]);
 
   /** Close the panel and give focus back to the header button. */
   function close() {
@@ -234,18 +216,16 @@ export default function AiTakeaways({ page, versionMode, agentType = "all", avai
         AI takeaways
       </button>
       {open && (
-        <aside id="ai-takeaways-panel" className="side-panel" aria-label="AI takeaways panel">
-          <div className="side-panel-head">
-            <h3>AI takeaways<AiLabel /></h3>
-            <button ref={closeRef} type="button" className="side-panel-close" aria-label="Close AI takeaways" onClick={close}>
-              ×
-            </button>
-          </div>
-          <p className="side-panel-note">
-            Next steps written by AI from the figures on this page. Every figure the AI cites is checked against the page.
-          </p>
-          <div className="side-panel-body">{body()}</div>
-        </aside>
+        <SidePanel
+          id="ai-takeaways-panel"
+          label="AI takeaways panel"
+          title={<>AI takeaways<AiLabel /></>}
+          closeLabel="Close AI takeaways"
+          note="Next steps written by AI from the figures on this page. Every figure the AI cites is checked against the page."
+          onClose={close}
+        >
+          {body()}
+        </SidePanel>
       )}
     </>
   );

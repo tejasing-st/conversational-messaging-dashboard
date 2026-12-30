@@ -155,6 +155,9 @@ so saved takeaways and readings are reset (see Rules).
    - Revenue per call $86.58, "across 5,000 calls".
    - Average booking value $359.55, "across 1,204 booked calls".
    - Average call length (includes ring time) 3m 27s.
+   - Layout (screenshot): the pages use the full window width. "Calls by outcome" and "Calls
+     by campaign" sit side by side (one column below 900 px wide), and "Calls per day (UTC)"
+     spans the full width below them. Every campaign name shows on the campaign chart.
    - Calls by outcome, "Shares of all 5,000 calls": Booked 1,204 (24.1%), Qualified lead
      1,080 (21.6%), Not qualified 1,620 (32.4%), Missed 686 (13.7%), Voicemail 369 (7.4%),
      Unknown / not yet classified 41 (0.8%).
@@ -346,6 +349,13 @@ button, the "Sample questions" group of quick-question buttons after "Try:", the
 questions** select, and the "What's being answered" panel. The panel holds selects for Metric,
 Group by, Sort, Campaign, Channel, Location, Agent type, Outcome and Answered, plus date inputs
 From and To. Get the refs with `read_page` (filter interactive).
+
+Answers open in a side panel on the right (`complementary` "Answer panel", heading "Answer",
+close button "Close answer"), the same panel as AI takeaways; the controls above stay on the
+page. Read answers, AI messages, "Reading your question…" and errors inside that panel. It
+opens on **Ask**, a picked question or a dropdown change, updates while open, closes on Escape,
+and the **Answer** button in the header (shown once something was asked) reopens it. A dropdown
+change is free and keeps focus on the dropdown.
 
 0. Ready-made questions (free to look at; picking one asks at once, so it is paid unless the
    reading is saved). The lists come from Analytics (`/api/query/options`), not the frontend.

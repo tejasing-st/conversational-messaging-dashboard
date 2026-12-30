@@ -15,6 +15,7 @@ import ConfidenceBadge, { CONFIDENCE_EXPLANATION } from "../components/Confidenc
 import AiTakeaways from "../components/AiTakeaways";
 import VersionToggle, { type VersionMode } from "../components/VersionToggle";
 import PageHeader from "../components/PageHeader";
+import useElementWidth from "../components/useElementWidth";
 import { formatCount, formatMoney, formatPercent, formatPeriod, formatReturnOnSpend } from "../format";
 
 type SpendView = components["schemas"]["SpendView"];
@@ -23,8 +24,8 @@ type SpendTotals = components["schemas"]["SpendTotals"];
 type Figure = components["schemas"]["Figure"];
 type ChartBarData = components["schemas"]["ChartBar"];
 
-/** Chart size; fixed so the chart renders the same in every browser and in tests. */
-const CHART_WIDTH = 720;
+/** Chart width used where the page can't be measured (tests); in the browser the chart fills the page. */
+const FALLBACK_CHART_WIDTH = 720;
 const BAR_HEIGHT = 36;
 const NON_LEAD_COLOR = "#c2410c";
 const OTHER_COLOR = "#3b6fb6";
@@ -333,19 +334,22 @@ function Tag() {
  */
 function SpendChart({ bars }: { bars: ChartBarData[] }) {
   const id = "section-spend-chart";
+  const [boxRef, width] = useElementWidth<HTMLDivElement>(FALLBACK_CHART_WIDTH);
   return (
     <section aria-labelledby={id} style={{ marginBottom: 24 }}>
       <h3 id={id}>Spend on non-leads by campaign</h3>
-      <BarChart width={CHART_WIDTH} height={80 + bars.length * BAR_HEIGHT} data={bars}
-        layout="vertical" margin={{ left: 160, right: 24 }}>
-        <CartesianGrid strokeDasharray="3 3" />
-        <XAxis type="number" tickFormatter={(v: number) => formatMoney(v)} />
-        <YAxis type="category" dataKey="label" width={200} />
-        <Tooltip formatter={(v) => formatMoney(Number(v))} />
-        <Legend />
-        <Bar dataKey="non_lead_spend" name="Spend on non-leads" stackId="spend" fill={NON_LEAD_COLOR} />
-        <Bar dataKey="other_spend" name="Other spend" stackId="spend" fill={OTHER_COLOR} />
-      </BarChart>
+      <div ref={boxRef} className="chart-box">
+        <BarChart width={width} height={80 + bars.length * BAR_HEIGHT} data={bars}
+          layout="vertical" margin={{ left: 8, right: 24 }}>
+          <CartesianGrid strokeDasharray="3 3" />
+          <XAxis type="number" tickFormatter={(v: number) => formatMoney(v)} />
+          <YAxis type="category" dataKey="label" width={200} />
+          <Tooltip formatter={(v) => formatMoney(Number(v))} />
+          <Legend />
+          <Bar dataKey="non_lead_spend" name="Spend on non-leads" stackId="spend" fill={NON_LEAD_COLOR} />
+          <Bar dataKey="other_spend" name="Other spend" stackId="spend" fill={OTHER_COLOR} />
+        </BarChart>
+      </div>
     </section>
   );
 }

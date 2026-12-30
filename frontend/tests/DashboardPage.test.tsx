@@ -203,6 +203,19 @@ describe("DashboardPage", () => {
     expect((await tile("Answer rate")).nextElementSibling).toBe(bookingRate);
   });
 
+  it("puts outcome and campaign side by side, with calls per day across the full width below", async () => {
+    vi.stubGlobal("fetch", vi.fn().mockImplementation(() => Promise.resolve(json(200, summary()))));
+    render(<DashboardPage />);
+    const outcome = await screen.findByRole("region", { name: "Calls by outcome" });
+    const campaign = screen.getByRole("region", { name: "Calls by campaign" });
+    const day = screen.getByRole("region", { name: "Calls per day (UTC)" });
+    const grid = outcome.parentElement as HTMLElement;
+    expect(grid).toHaveClass("chart-grid");
+    expect(Array.from(grid.children)).toEqual([outcome, campaign, day]);
+    expect(day).toHaveClass("chart-wide");
+    expect(outcome).not.toHaveClass("chart-wide");
+  });
+
   it("shows a note for the booking rate when no call was answered", async () => {
     const body = summary({
       booking_rate: nwn(null, 0, 0, "answered calls", "No answered calls yet"),

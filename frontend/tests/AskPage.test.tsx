@@ -429,3 +429,72 @@ describe("Ask page ready-made questions", () => {
     expect(screen.getByLabelText("Browse questions")).toBeDisabled();
   });
 });
+
+describe("Ask page answer panel", () => {
+  it("shows no panel and no Answer button before anything is asked", async () => {
+    vi.stubGlobal("fetch", routes(base()));
+    render(<AskPage />);
+    await screen.findByLabelText("Your question");
+    expect(screen.queryByRole("complementary", { name: "Answer panel" })).toBeNull();
+    expect(screen.queryByRole("button", { name: "Answer" })).toBeNull();
+  });
+
+  it("opens the side panel with the answer when a question is asked, controls stay on the page", async () => {
+    vi.stubGlobal("fetch", routes(base()));
+    render(<AskPage />);
+    await ask();
+    const panel = await screen.findByRole("complementary", { name: "Answer panel" });
+    expect(within(panel).getByRole("heading", { name: "Answer" })).toBeInTheDocument();
+    expect(await within(panel).findByRole("table", { name: "Answer" })).toBeInTheDocument();
+    expect(within(panel).getByText(answer().reading)).toBeInTheDocument();
+    // The question box, picker and dropdowns are not inside the panel.
+    expect(within(panel).queryByLabelText("Your question")).toBeNull();
+    expect(within(panel).queryByLabelText("Metric")).toBeNull();
+    expect(screen.getByLabelText("Metric")).toBeInTheDocument();
+    expect(document.body.classList.contains("side-panel-open")).toBe(true);
+  });
+
+  it("shows the loading text and the AI's message inside the panel", async () => {
+    vi.stubGlobal("fetch", routes(base({ "POST /api/ai/questions": () => json(200, result({
+      status: "unreadable", structured: null, answer: null, notes: [],
+      message: "The AI couldn't read that question. Try rephrasing it." })) })));
+    render(<AskPage />);
+    await ask();
+    const panel = await screen.findByRole("complementary", { name: "Answer panel" });
+    expect(await within(panel).findByText("The AI couldn't read that question. Try rephrasing it.")).toBeInTheDocument();
+  });
+
+  it("closes on Escape or the close button, and the Answer button reopens it", async () => {
+    vi.stubGlobal("fetch", routes(base()));
+    render(<AskPage />);
+    await ask();
+    await screen.findByRole("table", { name: "Answer" });
+    const toggle = screen.getByRole("button", { name: "Answer" });
+    expect(toggle).toHaveAttribute("aria-expanded", "true");
+    await userEvent.keyboard("{Escape}");
+    expect(screen.queryByRole("complementary", { name: "Answer panel" })).toBeNull();
+    expect(toggle).toHaveAttribute("aria-expanded", "false");
+    expect(toggle).toHaveFocus();
+    expect(document.body.classList.contains("side-panel-open")).toBe(false);
+    await userEvent.click(toggle);
+    const panel = screen.getByRole("complementary", { name: "Answer panel" });
+    expect(within(panel).getByRole("table", { name: "Answer" })).toBeInTheDocument();
+    await userEvent.click(within(panel).getByRole("button", { name: "Close answer" }));
+    expect(screen.queryByRole("complementary", { name: "Answer panel" })).toBeNull();
+  });
+
+  it("reopens and updates on a dropdown change, keeping focus on the dropdown", async () => {
+    const mock = routes(base());
+    vi.stubGlobal("fetch", mock);
+    render(<AskPage />);
+    await ask();
+    await screen.findByRole("table", { name: "Answer" });
+    await userEvent.keyboard("{Escape}");
+    const sort = screen.getByLabelText("Sort");
+    await userEvent.selectOptions(sort, "lowest");
+    const panel = await screen.findByRole("complementary", { name: "Answer panel" });
+    expect(await within(panel).findByRole("table", { name: "Answer" })).toBeInTheDocument();
+    expect(sort).toHaveFocus();
+    expect(calledPaths(mock)).toContain("POST /api/query");
+  });
+});

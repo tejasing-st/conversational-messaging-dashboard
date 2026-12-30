@@ -15,15 +15,18 @@ import ConfidenceBadge, { CONFIDENCE_EXPLANATION, type Confidence } from "../com
 import AiTakeaways from "../components/AiTakeaways";
 import VersionToggle, { type VersionMode } from "../components/VersionToggle";
 import PageHeader from "../components/PageHeader";
+import useElementWidth from "../components/useElementWidth";
 import { formatCount, formatDate, formatDuration, formatMoney, formatPercent } from "../format";
 
 type MetricsSummary = components["schemas"]["MetricsSummary"];
 type NumberWithNote = components["schemas"]["NullableNumberWithNote"];
 type LabeledCount = components["schemas"]["LabeledCount"];
 
-/** Chart size; fixed so charts render the same in every browser and in tests. */
-const CHART_WIDTH = 640;
+/** Chart width used where the page can't be measured (tests); in the browser charts fill their column. */
+const FALLBACK_CHART_WIDTH = 640;
 const CHART_HEIGHT = 240;
+/** Height per bar in the outcome and campaign charts, so every label has room. */
+const GROUP_BAR_HEIGHT = 30;
 const BAR_COLOR = "#3b6fb6";
 
 /**
@@ -128,19 +131,22 @@ function DashboardBody({ summary }: { summary: MetricsSummary }) {
         />
       </div>
 
-      <GroupSection
-        title="Calls by outcome"
-        groupLabel="Outcome"
-        groups={summary.outcome_breakdown}
-        total={summary.total_calls}
-      />
-      <DaySection days={summary.calls_by_day} />
-      <GroupSection
-        title="Calls by campaign"
-        groupLabel="Campaign"
-        groups={summary.calls_by_campaign}
-        total={summary.total_calls}
-      />
+      {/* Outcome and campaign side by side, calls per day across the full width below. */}
+      <div className="chart-grid">
+        <GroupSection
+          title="Calls by outcome"
+          groupLabel="Outcome"
+          groups={summary.outcome_breakdown}
+          total={summary.total_calls}
+        />
+        <GroupSection
+          title="Calls by campaign"
+          groupLabel="Campaign"
+          groups={summary.calls_by_campaign}
+          total={summary.total_calls}
+        />
+        <DaySection days={summary.calls_by_day} />
+      </div>
     </>
   );
 }
@@ -232,18 +238,22 @@ interface GroupSectionProps {
  */
 function GroupSection({ title, groupLabel, groups, total }: GroupSectionProps) {
   const id = `section-${title.replace(/\W+/g, "-")}`;
+  const [boxRef, width] = useElementWidth<HTMLDivElement>(FALLBACK_CHART_WIDTH);
   return (
-    <section aria-labelledby={id} style={{ marginBottom: 24 }}>
+    <section aria-labelledby={id} style={{ marginBottom: 24, minWidth: 0 }}>
       <h3 id={id}>{title}</h3>
       <p style={{ color: "#555", marginTop: 0 }}>Shares of all {formatCount(total)} calls</p>
-      <BarChart width={CHART_WIDTH} height={CHART_HEIGHT} data={groups} layout="vertical"
-        margin={{ left: 120 }}>
-        <CartesianGrid strokeDasharray="3 3" />
-        <XAxis type="number" allowDecimals={false} />
-        <YAxis type="category" dataKey="label" width={180} />
-        <Tooltip />
-        <Bar dataKey="count" name="Calls" fill={BAR_COLOR} />
-      </BarChart>
+      <div ref={boxRef} className="chart-box">
+        <BarChart width={width} height={Math.max(CHART_HEIGHT, 40 + groups.length * GROUP_BAR_HEIGHT)}
+          data={groups} layout="vertical"
+          margin={{ left: 8, right: 16 }}>
+          <CartesianGrid strokeDasharray="3 3" />
+          <XAxis type="number" allowDecimals={false} />
+          <YAxis type="category" dataKey="label" width={170} interval={0} />
+          <Tooltip />
+          <Bar dataKey="count" name="Calls" fill={BAR_COLOR} />
+        </BarChart>
+      </div>
       <table style={tableStyle}>
         <thead>
           <tr>
@@ -277,16 +287,19 @@ function GroupSection({ title, groupLabel, groups, total }: GroupSectionProps) {
 function DaySection({ days }: { days: components["schemas"]["DayCount"][] }) {
   const id = "section-calls-per-day";
   const data = days.map((day) => ({ ...day, label: formatDate(day.date) }));
+  const [boxRef, width] = useElementWidth<HTMLDivElement>(FALLBACK_CHART_WIDTH);
   return (
-    <section aria-labelledby={id} style={{ marginBottom: 24 }}>
+    <section aria-labelledby={id} className="chart-wide" style={{ marginBottom: 24, minWidth: 0 }}>
       <h3 id={id}>Calls per day (UTC)</h3>
-      <BarChart width={CHART_WIDTH} height={CHART_HEIGHT} data={data}>
-        <CartesianGrid strokeDasharray="3 3" />
-        <XAxis dataKey="label" />
-        <YAxis allowDecimals={false} />
-        <Tooltip />
-        <Bar dataKey="count" name="Calls" fill={BAR_COLOR} />
-      </BarChart>
+      <div ref={boxRef} className="chart-box">
+        <BarChart width={width} height={CHART_HEIGHT} data={data} margin={{ right: 16 }}>
+          <CartesianGrid strokeDasharray="3 3" />
+          <XAxis dataKey="label" />
+          <YAxis allowDecimals={false} />
+          <Tooltip />
+          <Bar dataKey="count" name="Calls" fill={BAR_COLOR} />
+        </BarChart>
+      </div>
       <details>
         <summary>Show daily numbers</summary>
         <table style={tableStyle}>
@@ -311,5 +324,5 @@ function DaySection({ days }: { days: components["schemas"]["DayCount"][] }) {
 }
 
 /** Shared table styles. */
-const tableStyle = { borderCollapse: "collapse", width: "100%", maxWidth: CHART_WIDTH } as const;
+const tableStyle = { borderCollapse: "collapse", width: "100%" } as const;
 const cellStyle = { borderBottom: "1px solid #eee", padding: "4px 8px", textAlign: "left" } as const;

@@ -19,6 +19,18 @@ they are not git tags.
   confidence badge. It matches the booking rate on Agents, Paths and Ask. AI takeaways on the
   Dashboard can cite it ("Booking rate (of answered calls)").
 
+### Changed
+
+- Layout: the header and every page use the full window width (the 1,140 px limit is gone),
+  and charts on Dashboard, Spend and Ask fill the width they are given.
+- Dashboard: "Calls by outcome" and "Calls by campaign" sit side by side, with "Calls per day"
+  across the full width below; the campaign chart grows so every campaign name shows.
+- Ask a question: the answer (reading, notes, table, chart, or what the AI said instead) opens
+  in a side panel on the right, the same panel as AI takeaways, while the question box, ready-made
+  questions and "What's being answered" dropdowns stay on the page. It opens on Ask, a picked
+  question or a dropdown change, updates while open, closes on Escape, and an "Answer" button in
+  the header reopens it. AI takeaways and the Ask answer share one panel component.
+
 ### Fixed (convergence, specs 1–4)
 
 - Ask a question: the dropdowns keep working when the AI service is down (options and AI

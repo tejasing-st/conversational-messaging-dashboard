@@ -41,7 +41,8 @@ a { color: var(--lead); }
   background: var(--bg);
   border-bottom: 1px solid var(--line);
 }
-.app-bar-inner { max-width: 1140px; margin: 0 auto; padding: 0 20px; }
+/* Header and pages use the full window width, with a small margin at each side. */
+.app-bar-inner { padding: 0 24px; }
 .app-title {
   margin: 0; padding: 14px 0 4px;
   font-size: 18px; font-weight: 700; letter-spacing: -0.01em;
@@ -59,7 +60,14 @@ a { color: var(--lead); }
 .tabs button[aria-current="page"] { color: var(--lead); border-bottom-color: var(--lead); font-weight: 600; }
 .tabs .tab-end { margin-left: auto; }
 
-.app-main { max-width: 1140px; margin: 0 auto; padding: 8px 20px 48px; }
+.app-main { padding: 8px 24px 48px; }
+
+/* Dashboard charts: two per row (outcome and campaign), one column on narrow screens. */
+.chart-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px 32px; }
+.chart-grid .chart-wide { grid-column: 1 / -1; }
+@media (max-width: 900px) { .chart-grid { grid-template-columns: minmax(0, 1fr); } }
+/* A chart takes the width of its column. */
+.chart-box { width: 100%; min-width: 0; }
 
 /* Page title row: title on the left, page controls (such as the version switch) on the right. */
 .page-header {
@@ -127,6 +135,8 @@ tbody tr:hover { background: #fafcfc; }
 button.ai-toggle { border-color: var(--lead); color: var(--lead); font-weight: 600; }
 button.ai-toggle::before { content: "✦ "; }
 button.ai-toggle[aria-expanded="true"] { background: var(--lead); color: #fff; }
+/* The Ask page's "Answer" button reopens the answer panel; it isn't always AI-written, so no mark. */
+button.answer-toggle::before { content: none; }
 .ai-off { color: var(--muted, #555); font-size: 13px; max-width: 260px; text-align: right; }
 .side-panel {
   position: fixed; top: 0; right: 0; bottom: 0; z-index: 20;

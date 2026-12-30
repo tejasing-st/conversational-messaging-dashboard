@@ -8,6 +8,11 @@
  * "Browse questions" dropdown (both lists served by Analytics) fill the question box and ask it
  * straight away. The options and the AI status load separately, so the dropdowns keep working
  * when the AI service is down.
+ *
+ * The controls stay on the page; the answer (reading sentence, notes, table, chart, or what the
+ * AI said instead) opens in a side panel on the right, the same panel as "AI takeaways". It opens
+ * on Ask, a picked question or a dropdown change, updates while open, and the "Answer" button in
+ * the header reopens it after it is closed.
  */
 import { useCallback, useEffect, useRef, useState } from "react";
 import { Bar, BarChart, CartesianGrid, Tooltip, XAxis, YAxis } from "recharts";
@@ -17,6 +22,8 @@ import type { components } from "../api/types";
 import AiLabel from "../components/AiLabel";
 import ConfidenceBadge, { CONFIDENCE_EXPLANATION } from "../components/ConfidenceBadge";
 import PageStates from "../components/PageStates";
+import SidePanel from "../components/SidePanel";
+import useElementWidth from "../components/useElementWidth";
 import VersionToggle, { type VersionMode } from "../components/VersionToggle";
 import PageHeader from "../components/PageHeader";
 import { formatByKind, formatCount, formatMoney } from "../format";
@@ -36,7 +43,8 @@ export const QUESTIONS_OFF = "AI questions are off. Add a Claude key to turn the
 /** Shown in place of the question box when the $250 cap is reached. */
 export const CAP_MESSAGE = "AI spend has reached the $250 cap. Nothing else will be sent.";
 
-const CHART_WIDTH = 720;
+/** Chart width used where the panel can't be measured (tests); in the browser it fills the panel. */
+const FALLBACK_CHART_WIDTH = 360;
 const BAR_HEIGHT = 32;
 const BAR_COLOR = "#2563eb";
 
@@ -106,7 +114,9 @@ export default function AskPage() {
   const [fromAi, setFromAi] = useState(false);
   const [busy, setBusy] = useState<"" | "reading" | "computing">("");
   const [error, setError] = useState<ApiError | null>(null);
+  const [answerOpen, setAnswerOpen] = useState(false);
   const retry = useRef<() => void>(() => {});
+  const toggleRef = useRef<HTMLButtonElement>(null);
 
   /** Load the dropdown options from Analytics; without them the page can't answer anything. */
   const load = useCallback(() => {
@@ -132,6 +142,7 @@ export default function AskPage() {
   const runQuery = useCallback((next: Panel, nextMode: VersionMode) => {
     if (!next.metric) return;
     retry.current = () => runQuery(next, nextMode);
+    setAnswerOpen(true);
     setBusy("computing");
     setError(null);
     setAiResult(null);
@@ -145,6 +156,7 @@ export default function AskPage() {
   /** Send the typed question to the AI service with the page's version mode. */
   const askAi = useCallback((text: string, askMode: VersionMode) => {
     retry.current = () => askAi(text, askMode);
+    setAnswerOpen(true);
     setBusy("reading");
     setError(null);
     setShown(null);
@@ -201,10 +213,31 @@ export default function AskPage() {
     setQuestion(preset);
     askAi(preset, mode);
   };
+  /** Close the answer panel and give focus to the header button that reopens it. */
+  const closeAnswer = () => {
+    setAnswerOpen(false);
+    toggleRef.current?.focus();
+  };
+  // Something to show in the panel: an answer, what the AI said instead, an error, or a request.
+  const hasAnswer = Boolean(shown || aiResult || error || busy);
   return (
     <div>
       <PageHeader title="Ask a question">
-        <VersionToggle value={mode} onChange={changeMode} />
+        <div className="header-controls">
+          <VersionToggle value={mode} onChange={changeMode} />
+          {hasAnswer && (
+            <button
+              ref={toggleRef}
+              type="button"
+              className="ai-toggle answer-toggle"
+              aria-expanded={answerOpen}
+              aria-controls="ask-answer-panel"
+              onClick={() => (answerOpen ? closeAnswer() : setAnswerOpen(true))}
+            >
+              Answer
+            </button>
+          )}
+        </div>
       </PageHeader>
       <QuestionBox
         value={question}
@@ -222,11 +255,23 @@ export default function AskPage() {
       {statusError && <PageStates loading={false} error={statusError} onRetry={loadStatus} />}
       {blocked && <p role="status" style={{ background: "#fef3c7", padding: 8, borderRadius: 4 }}>{blocked}</p>}
       <ReadingPanel options={options} panel={panel} onChange={change} />
-      {busy === "reading" && <p>Reading your question…</p>}
-      {busy === "computing" && <p>Working out the answer…</p>}
-      <PageStates loading={false} error={error} onRetry={() => retry.current()} />
-      {aiResult && aiResult.status !== "answered" && <AiOutcome result={aiResult} />}
-      {shown && <Answer answer={shown} aiNotes={fromAi ? aiResult?.notes ?? [] : []} fromAi={fromAi} />}
+      {answerOpen && hasAnswer && (
+        <SidePanel
+          id="ask-answer-panel"
+          label="Answer panel"
+          title="Answer"
+          closeLabel="Close answer"
+          note="Numbers worked out from your call data. Change the dropdowns on the page to update this answer."
+          onClose={closeAnswer}
+          focusOnOpen={false}
+        >
+          {busy === "reading" && <p className="side-panel-message" role="status">Reading your question…</p>}
+          {busy === "computing" && <p className="side-panel-message" role="status">Working out the answer…</p>}
+          <PageStates loading={false} error={error} onRetry={() => retry.current()} />
+          {aiResult && aiResult.status !== "answered" && <AiOutcome result={aiResult} />}
+          {shown && <Answer answer={shown} aiNotes={fromAi ? aiResult?.notes ?? [] : []} fromAi={fromAi} />}
+        </SidePanel>
+      )}
     </div>
   );
 }
@@ -432,7 +477,7 @@ function DateInput({ id, label, value, onChange, range }: DateInputProps) {
  */
 function AiOutcome({ result }: { result: QuestionResult }) {
   return (
-    <section aria-label="AI reading" style={{ background: "#f8fafc", padding: 12, borderRadius: 8, marginBottom: 16 }}>
+    <section aria-label="AI reading" className="side-panel-message">
       <p style={{ marginTop: 0 }}>{result.message}<AiLabel /></p>
       {result.status === "unsupported" && (result.examples ?? []).length > 0 && (
         <>
@@ -473,7 +518,7 @@ function Answer({ answer, aiNotes, fromAi }: AnswerProps) {
   const notes = [...aiNotes, ...(answer.notes ?? [])];
   return (
     <section aria-label="Answer section">
-      <p style={{ fontWeight: 600 }}>
+      <p style={{ fontWeight: 600, marginTop: 0 }}>
         <span>{answer.reading}</span>
         {fromAi && <AiLabel />}
       </p>
@@ -554,16 +599,19 @@ function AnswerChart({ answer }: { answer: QueryAnswer }) {
   const bars = answer.rows
     .filter((r) => r.value.value !== null && r.value.value !== undefined)
     .map((r) => ({ label: r.label, value: r.value.value as number }));
-  if (bars.length === 0) return null;
+  const [boxRef, width] = useElementWidth<HTMLDivElement>(FALLBACK_CHART_WIDTH);
+  // The box is always there, so its width is known even when an earlier answer had no bars.
   return (
-    <BarChart width={CHART_WIDTH} height={80 + bars.length * BAR_HEIGHT} data={bars}
-      layout="vertical" margin={{ left: 160, right: 24 }}>
-      <CartesianGrid strokeDasharray="3 3" />
-      <XAxis type="number" tickFormatter={(v: number) => formatByKind(v, answer.metric_kind)} />
-      <YAxis type="category" dataKey="label" width={200} />
-      <Tooltip formatter={(v) => formatByKind(Number(v), answer.metric_kind)} />
-      <Bar dataKey="value" name={answer.metric_label} fill={BAR_COLOR} />
-    </BarChart>
+    <div ref={boxRef} className="chart-box">
+      {bars.length > 0 && <BarChart width={width} height={80 + bars.length * BAR_HEIGHT} data={bars}
+        layout="vertical" margin={{ left: 4, right: 16 }}>
+        <CartesianGrid strokeDasharray="3 3" />
+        <XAxis type="number" tickFormatter={(v: number) => formatByKind(v, answer.metric_kind)} />
+        <YAxis type="category" dataKey="label" width={120} />
+        <Tooltip formatter={(v) => formatByKind(Number(v), answer.metric_kind)} />
+        <Bar dataKey="value" name={answer.metric_label} fill={BAR_COLOR} />
+      </BarChart>}
+    </div>
   );
 }
 
