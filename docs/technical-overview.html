@@ -77,7 +77,7 @@ code{font-size:.9em;background:var(--panel);padding:1px 5px;border-radius:4px;ov
   <div class="figs">
     <div><b>4 + 1</b><span>REST services + React UI</span></div>
     <div><b>9</b><span>pages, all usable with no key</span></div>
-    <div><b>1,117</b><span>automated tests, none call the model</span></div>
+    <div><b>1,131</b><span>automated tests, none call the model</span></div>
     <div><b>$153.71</b><span>in-app AI spend of a $250 cap, mostly testing</span></div>
     <div><b>5,411</b><span>sample rows, 5,000 calls, 60 days</span></div>
   </div>
@@ -262,7 +262,7 @@ code{font-size:.9em;background:var(--panel);padding:1px 5px;border-radius:4px;ov
 </div></section>
 
 <section class="band alt" id="testing"><div class="wrap">
-  <h2>1,117 tests, written first, and none touch the real model</h2>
+  <h2>1,131 tests, written first, and none touch the real model</h2>
   <div class="bars" id="tests"></div>
   <div class="grid3" style="margin-top:28px">
     <div class="card"><span class="tag">/test-unit</span><h3>Unit</h3><p>Per service: rules, metrics, guards, parsing, with a fake model client.</p></div>
@@ -306,7 +306,7 @@ code{font-size:.9em;background:var(--panel);padding:1px 5px;border-radius:4px;ov
   const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
   const draw=(id,rows,fmt)=>{const max=Math.max(...rows.map(r=>r[1]));document.getElementById(id).innerHTML=rows.map(([k,v])=>`<div class="bar"><span>${esc(k)}</span><i style="width:${(v/max*100).toFixed(1)}%"></i><b>${fmt(v)}</b></div>`).join('')};
   draw('bars',[['Call summaries',83.73],['Questions',33.50],['Transcript rewrite',31.50],['AI takeaways',4.20],['AI judge',0.79]],v=>'$'+v.toFixed(2));
-  draw('tests',[['Frontend',397],['Analytics',367],['AI',160],['Ingestion',133],['Gateway',60]],v=>v.toLocaleString());
+  draw('tests',[['Frontend',404],['Analytics',372],['AI',161],['Ingestion',134],['Gateway',60]],v=>v.toLocaleString());
 }
 </script>
 </body>
