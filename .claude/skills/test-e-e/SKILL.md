@@ -32,7 +32,7 @@ Clicks through the real app in Chrome, using the browser-testable scenarios from
    `select:mcp__claude-in-chrome__tabs_context_mcp,mcp__claude-in-chrome__tabs_create_mcp,mcp__claude-in-chrome__navigate,mcp__claude-in-chrome__computer,mcp__claude-in-chrome__find,mcp__claude-in-chrome__get_page_text,mcp__claude-in-chrome__file_upload,mcp__claude-in-chrome__browser_batch,mcp__claude-in-chrome__read_page,mcp__claude-in-chrome__form_input`.
    Then call `tabs_context_mcp` (createIfEmpty) and open http://localhost:5173 in the group's
    tab.
-4. **Navigation.** The app has no URL routes. Switch pages with the nav buttons: Upload data,
+4. **Navigation.** The app has no URL routes and opens on the Dashboard. Switch pages with the nav buttons: Upload data,
    Dashboard, Ask a question, Campaign spend, Agents, Call steps, Call quality, Find a call, AI spend. Use `find`
    to get a button's ref, then click it. Tab names changed on 2026-12-30 (Spend → Campaign spend, Paths → Call
    steps, Scoring → Call quality, Call history → Find a call); page titles match the tabs.

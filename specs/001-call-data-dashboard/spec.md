@@ -59,6 +59,8 @@ messy data, F3 core call-performance dashboard."
   spend", Paths → "Call steps", Scoring → "Call quality", Call history → "Find a call". Dashboard,
   Ask a question, Agents, AI spend and Upload data keep their names. Each page title matches its
   tab. FR-019 names the call page.
+- Q: Which page does the app open on? → A: The Dashboard (it used to open on Upload data). Upload
+  data stays the last tab. FR-019a added.
 - Q: Which date does a call count on in "calls per day"? → A: Its location's local date (the
   location's IANA timezone), not the UTC date: an 8 pm call in Los Angeles is an evening call. A
   call with no known location or timezone uses its UTC date. The same rule is used by the spend
@@ -279,6 +281,7 @@ shown, with the outcome changing from empty to qualified_lead.
   the most recent update time). The page has no switch for this (owner decision 2026-12-30; the
   "Count calls by" switch of 2026-12-29 was removed). Analytics keeps an "all versions" mode for
   its API, used by tests only.
+- **FR-019a**: The app MUST open on the Dashboard; the marketer reaches Upload data from its tab.
 - **FR-019**: Marketer MUST be able to open a call by typing its call ID and see all its versions
   in update-time order, with changed fields highlighted. A field counts as changed when its stored
   value differs from the previous version; it is shown with its display name. The page is

@@ -32,6 +32,8 @@ they are not git tags.
 
 ### Changed
 
+- The app opens on the Dashboard instead of Upload data.
+
 - Calls count on their location's local date (each location's timezone), not the UTC date: the
   Dashboard chart is now "Calls per day (location time)", and the spend period and Ask date
   filters and day/week groups use the same dates. On the sample data 322 of 5,000 calls move one

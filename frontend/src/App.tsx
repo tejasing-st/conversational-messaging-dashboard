@@ -34,7 +34,7 @@ const PAGES: { key: PageKey; label: string }[] = [
  * @returns The app layout.
  */
 export default function App() {
-  const [page, setPage] = useState<PageKey>("upload");
+  const [page, setPage] = useState<PageKey>("dashboard");
   return (
     <>
       <header className="app-bar">
