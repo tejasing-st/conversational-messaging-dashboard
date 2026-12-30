@@ -38,7 +38,7 @@ This installs every dependency, starts all services and the UI, and prints the a
 2. **Dashboard:** the numbers for the latest version of each call (5,000 calls for the sample
    data). Switch to *All versions* to count every update (5,411).
 
-   ![Dashboard: total calls, answer rate, revenue and calls by outcome for 5,000 calls](docs/screenshots/dashboard.jpg)
+   ![Dashboard: total calls, answer rate, booking rate, revenue and calls by outcome for 5,000 calls](docs/screenshots/dashboard.jpg)
 
    With a key, the *AI takeaways* button opens a panel on the right and writes 3 to 5 next
    steps from the page's figures, each tagged with the figures it uses. The same button is on
