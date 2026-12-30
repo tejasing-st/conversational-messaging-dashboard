@@ -88,7 +88,7 @@ describe("Agents page", () => {
     const labels = within(screen.getByRole("navigation", { name: "Main" }))
       .getAllByRole("button")
       .map((button) => button.textContent);
-    expect(labels.indexOf("Agents")).toBe(labels.indexOf("Spend") + 1);
+    expect(labels.indexOf("Agents")).toBe(labels.indexOf("Campaign spend") + 1);
   });
 
   it("shows Loading… while fetching", () => {

@@ -55,6 +55,10 @@ messy data, F3 core call-performance dashboard."
   tile right after the answer rate, counted out of answered calls (booked ÷ answered), the same
   rule as the Agents, Paths and Ask pages, so the pages agree (30.5% on the sample data). The
   outcome breakdown keeps the Booked share of all calls.
+- Q: Which tab names should the marketer see? → A: Rename only the unclear ones: Spend → "Campaign
+  spend", Paths → "Call steps", Scoring → "Call quality", Call history → "Find a call". Dashboard,
+  Ask a question, Agents, AI spend and Upload data keep their names. Each page title matches its
+  tab. FR-019 names the call page.
 
 ## User Scenarios & Testing *(mandatory)*
 
@@ -271,7 +275,8 @@ shown, with the outcome changing from empty to qualified_lead.
   readers as the switch's description (owner decision 2026-12-29).
 - **FR-019**: Marketer MUST be able to open a call by typing its call ID and see all its versions
   in update-time order, with changed fields highlighted. A field counts as changed when its stored
-  value differs from the previous version; it is shown with its display name.
+  value differs from the previous version; it is shown with its display name. The page is
+  labelled "Find a call" in the navigation and as its title (renamed from "Call history").
 - **FR-020**: All labels and messages MUST use plain language suitable for a non-technical
   marketer. UI text MUST NOT show raw codes or field names (e.g., `not_qualified`,
   `paid_search`); only display names (FR-020a). IDs appear only where the marketer typed them

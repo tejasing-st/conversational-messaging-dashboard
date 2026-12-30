@@ -41,7 +41,7 @@ export default function PathsPage() {
   const { mode, setMode, view, error, loading, reload } = useVersionedView(fetcher);
   return (
     <div>
-      <PageHeader title="Paths">
+      <PageHeader title="Call steps">
         <div className="header-controls">
           <AgentFilter value={agentType} onChange={setAgentType} />
           <VersionToggle value={mode} onChange={setMode} />

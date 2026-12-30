@@ -67,7 +67,7 @@ export default function SpendPage() {
 
   return (
     <div>
-      <PageHeader title="Spend">
+      <PageHeader title="Campaign spend">
         <div className="header-controls">
           <VersionToggle value={mode} onChange={setMode} />
           <AiTakeaways page="spend" versionMode={mode} available={!loading && !error && !!view?.has_data} />

@@ -91,6 +91,14 @@ Analyze follow-up answers:
   stops the run with "can't reach" and "Try again", scored calls stay saved, and a retry
   resumes. The edge case now says so.
 
+### Session 2026-12-30
+
+- Q: Which tab names should the marketer see? → A: Rename only the unclear ones: Spend → "Campaign
+  spend", Paths → "Call steps", Scoring → "Call quality", Call history → "Find a call". Dashboard,
+  Ask a question, Agents, AI spend and Upload data keep their names. Each page title matches its
+  tab. FR-231 now
+  gives the labels.
+
 ## User Scenarios & Testing *(mandatory)*
 
 ### User Story 1 - Compare human and AI agents (Priority: P1)
@@ -344,7 +352,9 @@ calls behind the figure and missing-outcome share by hand and check the badge an
 
 - **FR-230**: The Agents, Paths and Scoring pages MUST have the same "latest version / all
   versions" toggle and caption as the Dashboard, opening on latest.
-- **FR-231**: The three pages MUST be added to the navigation after Spend, and show plain
+- **FR-231**: The three pages MUST be added to the navigation after Campaign spend, labelled
+  "Agents", "Call steps" (the Paths page) and "Call quality" (the Scoring page), each with a
+  matching page title (renamed from "Paths" and "Scoring" on 2026-12-30), and show plain
   loading, error ("Try again") and empty states like existing pages.
 - **FR-232**: Non-leads MUST stay in every view and count; no call is dropped from any
   denominator.

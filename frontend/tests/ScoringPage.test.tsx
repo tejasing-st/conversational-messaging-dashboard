@@ -101,7 +101,7 @@ describe("Scoring page", () => {
     const labels = within(screen.getByRole("navigation", { name: "Main" }))
       .getAllByRole("button")
       .map((button) => button.textContent);
-    expect(labels.indexOf("Scoring")).toBe(labels.indexOf("Paths") + 1);
+    expect(labels.indexOf("Call quality")).toBe(labels.indexOf("Call steps") + 1);
   });
 
   it("shows the band table, rules, Not answered count and confidence line", async () => {

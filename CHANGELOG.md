@@ -21,6 +21,9 @@ they are not git tags.
 
 ### Changed
 
+- Tab names, written for marketers: "Spend" is now "Campaign spend", "Paths" is "Call steps",
+  "Scoring" is "Call quality" and "Call history" is "Find a call". Each page title matches its
+  tab; the other tabs keep their names.
 - Layout: the header and every page use the full window width (the 1,140 px limit is gone),
   and charts on Dashboard, Spend and Ask fill the width they are given.
 - Dashboard: "Calls by outcome" and "Calls by campaign" sit side by side, with "Calls per day"

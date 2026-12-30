@@ -10,10 +10,10 @@ call to see how it changed over time.
 AI is optional. Everything works without a key. With a Claude key in `.env`, the app can also:
 
 - read questions typed in plain English on the **Ask a question** page;
-- write 3 to 5 plain-English takeaways on the Dashboard, Spend, Agents, Paths and Scoring
+- write 3 to 5 plain-English takeaways on the Dashboard, Campaign spend, Agents, Call steps and Call quality
   pages, in a panel that opens on the right, each checked against the page's figures;
-- summarise a call in Call history (what happened, what went well, what could be better);
-- score a sample of calls with an AI judge on the Scoring page.
+- summarise a call in Find a call (what happened, what went well, what could be better);
+- score a sample of calls with an AI judge on the Call quality page.
 
 The **AI spend** page shows what all of this has cost against a $250 cap, and works with no
 key.
@@ -30,7 +30,7 @@ This installs every dependency, starts all services and the UI, and prints the a
 **http://localhost:5173**, then:
 
 1. **Upload data:** upload `sample-data/locations.csv`, `campaigns.csv` and `calls.csv`, then
-   `conversations.csv` and `agents.csv` for the Agents, Paths and Scoring pages. Choose *Merge*
+   `conversations.csv` and `agents.csv` for the Agents, Call steps and Call quality pages. Choose *Merge*
    or *Replace* for each. Each upload reports rows loaded, repeats ignored, rows skipped and
    rows loaded with a warning.
 
@@ -42,7 +42,7 @@ This installs every dependency, starts all services and the UI, and prints the a
 
    With a key, the *AI takeaways* button opens a panel on the right and writes 3 to 5 next
    steps from the page's figures, each tagged with the figures it uses. The same button is on
-   the Spend, Agents, Paths and Scoring pages.
+   the Campaign spend, Agents, Call steps and Call quality pages.
 
    ![AI takeaways panel on the Dashboard with checked next steps](docs/screenshots/ai-takeaways.jpg)
 3. **Ask a question:** type a question such as "What was the cost per lead for each
@@ -52,27 +52,27 @@ This installs every dependency, starts all services and the UI, and prints the a
    work with no key).
 
    ![Ask a question: cost per lead grouped by campaign, with the AI reading and the computed table](docs/screenshots/ask-a-question.jpg)
-4. **Spend:** estimated spend (daily budget × days in the data: $85,800.00 over 60 days for the
+4. **Campaign spend:** estimated spend (daily budget × days in the data: $85,800.00 over 60 days for the
    sample) by campaign, channel and location, with cost per call, lead and booking, return on
    spend, and the share and dollars that went to "Not qualified" callers. Rows above the average
    non-lead share are tagged.
 
-   ![Spend: spend on non-leads by campaign over 60 days](docs/screenshots/spend.jpg)
+   ![Campaign spend: spend on non-leads by campaign over 60 days](docs/screenshots/spend.jpg)
 5. **Agents:** human agents compared with AI agents, then each agent's booking and lead rates.
 
    ![Agents: human and AI agents compared on booking and lead rates](docs/screenshots/agents.jpg)
-6. **Paths:** the most common step sequences and how often each one ends in a booking, plus
+6. **Call steps:** the most common step sequences and how often each one ends in a booking, plus
    how each step changes the booking rate. Filter by all, human or AI agents.
 
-   ![Paths: most common conversation step sequences and their booking rates](docs/screenshots/paths.jpg)
-7. **Scoring:** every answered call banded Good, OK or Poor by plain rules. With a key, *Score
+   ![Call steps: most common conversation step sequences and their booking rates](docs/screenshots/paths.jpg)
+7. **Call quality:** every answered call banded Good, OK or Poor by plain rules. With a key, *Score
    a sample with AI* runs the AI judge on 100 calls (judge spend is capped at $15).
 
-   ![Scoring: Good, OK and Poor bands with AI judge agreement](docs/screenshots/scoring.jpg)
-8. **Call history:** type a call ID such as `c_000113` to see each version and what changed.
+   ![Call quality: Good, OK and Poor bands with AI judge agreement](docs/screenshots/scoring.jpg)
+8. **Find a call:** type a call ID such as `c_000113` to see each version and what changed.
    With a key, *Summarise this call* gives a short AI summary for calls with a conversation.
 
-   ![Call history for c_000113: versions, what changed, and the AI summary](docs/screenshots/call-history-summary.jpg)
+   ![Find a call for c_000113: versions, what changed, and the AI summary](docs/screenshots/call-history-summary.jpg)
 9. **AI spend:** total AI spend against the $250 cap (including any spend outside the app),
    broken down by purpose and model, the 20 newest AI calls, and *Download report*.
 
@@ -152,8 +152,8 @@ Each part has its own README:
 | `scripts/rewrite_transcripts.py` | One-off: had the AI rewrite 132 sample transcripts (already done and committed) |
 | `scripts/export_ai_spend.py` | Writes the AI spend report to `docs/ai-spend.md` (`make ai-spend`) |
 | `specs/001-call-data-dashboard/` | Spec 1: upload, cleaning, dashboard, call history |
-| `specs/002-spend-nonlead-view/` | Spec 2: Spend page (spend, cost per result, non-leads) |
-| `specs/003-agent-analysis-scoring/` | Spec 3: Agents, Paths and Scoring pages, AI judge, confidence badges |
+| `specs/002-spend-nonlead-view/` | Spec 2: Campaign spend page (spend, cost per result, non-leads) |
+| `specs/003-agent-analysis-scoring/` | Spec 3: Agents, Call steps and Call quality pages, AI judge, confidence badges |
 | `specs/004-ai-questions-insights/` | Spec 4: Ask a question, AI spend page and export, AI takeaways, call summaries |
 | `run.sh`, `Makefile` | Run and developer commands |
 | `CHANGELOG.md` | What changed in each spec, grouped by Spec Kit step |
@@ -204,18 +204,18 @@ To start again with no data, stop the app and delete `services/ingestion/data/in
   campaigns only; location spend splits each campaign's budget by its share of calls.
 - **Non-leads are never dropped.** "Not qualified" calls stay in every count; their share is
   divided by all calls.
-- **Conversations and agents add, never change.** Uploading them adds the Agents, Paths and
-  Scoring pages; Dashboard and Spend numbers stay exactly the same.
+- **Conversations and agents add, never change.** Uploading them adds the Agents, Call steps and
+  Call quality pages; Dashboard and Campaign spend numbers stay exactly the same.
 - **Scoring rules.** Key steps are identify need, qualify and offer booking, plus handle
   objection when the caller objected. Good = booked or qualified lead with every key step;
   OK = at least two key steps, or a qualified lead; Poor = everything else.
 
 Full details: [spec](specs/001-call-data-dashboard/spec.md) ·
 [data model](specs/001-call-data-dashboard/data-model.md) ·
-[quickstart](specs/001-call-data-dashboard/quickstart.md). Spend page:
+[quickstart](specs/001-call-data-dashboard/quickstart.md). Campaign spend page:
 [spec](specs/002-spend-nonlead-view/spec.md) ·
 [data model](specs/002-spend-nonlead-view/data-model.md) ·
-[quickstart](specs/002-spend-nonlead-view/quickstart.md). Agents, Paths and Scoring:
+[quickstart](specs/002-spend-nonlead-view/quickstart.md). Agents, Call steps and Call quality:
 [spec](specs/003-agent-analysis-scoring/spec.md) ·
 [data model](specs/003-agent-analysis-scoring/data-model.md) ·
 [quickstart](specs/003-agent-analysis-scoring/quickstart.md).

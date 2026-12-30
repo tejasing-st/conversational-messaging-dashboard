@@ -33,8 +33,9 @@ Clicks through the real app in Chrome, using the browser-testable scenarios from
    Then call `tabs_context_mcp` (createIfEmpty) and open http://localhost:5173 in the group's
    tab.
 4. **Navigation.** The app has no URL routes. Switch pages with the nav buttons: Upload data,
-   Dashboard, Ask a question, Spend, Agents, Paths, Scoring, Call history, AI spend. Use `find`
-   to get a button's ref, then click it.
+   Dashboard, Ask a question, Campaign spend, Agents, Call steps, Call quality, Find a call, AI spend. Use `find`
+   to get a button's ref, then click it. Tab names changed on 2026-12-30 (Spend → Campaign spend, Paths → Call
+   steps, Scoring → Call quality, Call history → Find a call); page titles match the tabs.
 5. **Reading the page.** Check figures with `get_page_text`, which is cheaper and exact. Take a
    screenshot only to look at a chart or layout, or when text can't be found. The tool blocks
    some `javascript_tool` results that return long page text ("BLOCKED: Cookie/query string
@@ -100,7 +101,7 @@ exact expected text and figures that were seen. Add a new suite the same way.
 | scoring | analyze scoring | 3: 6, 8 $, 9 | Validated |
 | ask | ask-question | 4: 1–5, 8, 12 · 6, 9, 10, 11 $ | Validated |
 | ai-spend | spend-report | 4: 13, 14 | Validated |
-| takeaways | insights | 4: 16, 17, 18 + Agents, Paths, Scoring | Validated (saved path; fresh = $) |
+| takeaways | insights | 4: 16, 17, 18 + Agents, Call steps, Call quality | Validated (saved path; fresh = $) |
 | ai-scale | ai-e2e | 4: all AI features at volume | Validated $ (D) |
 | upload-errors | bad-files | 1: 7, 8, 9 · 2: 12 · 3: 10 | Validated (D) |
 | service-down | outage | 2: 11 · 3: 13 · 4: 15 | Validated (D) |
@@ -217,7 +218,7 @@ To change the ID, triple-click the box, type the new ID, then click **Show histo
 
 #### spend (aliases: analyze spend). Spec 2 sc 1–10. Validated 2026-12-29
 
-1. Click **Spend**, wait 2 s and read the page with `get_page_text`. The tables are
+1. Click **Campaign spend**, wait 2 s and read the page with `get_page_text`. The tables are
    tab-separated. Each money or rate cell is followed by its badge and a caption line (for
    example "$24,000.00 across 861 calls").
 2. Expected in latest mode (validated again 2026-12-30, unchanged):
@@ -283,7 +284,7 @@ To change the ID, triple-click the box, type the new ID, then click **Show histo
 The page has a "Count calls by" radio group and an "Agents" radio group (All agents, Human
 agents, AI agents).
 
-1. sc 3: click **Paths**, wait 2 s and read the page with `get_page_text` (max_chars 9000).
+1. sc 3: click **Call steps**, wait 2 s and read the page with `get_page_text` (max_chars 9000).
    Expected:
    - "Overall booking rate: 30.5% (1,204 of 3,945 answered calls)".
    - The note "Paths with fewer than 30 answered calls are combined into Other paths."
@@ -311,7 +312,7 @@ agents, AI agents).
 
 #### scoring (aliases: analyze scoring). Spec 3 sc 6, 8 $ and 9. Validated 2026-12-29 (sc 9 fixed and re-run the same day)
 
-1. sc 6: click **Scoring**, wait 2 s and read the page with `get_page_text` (max_chars 8000).
+1. sc 6: click **Call quality**, wait 2 s and read the page with `get_page_text` (max_chars 8000).
    Expected:
    - "How calls are scored": the rules text starts with "Key steps are Identify need, Qualify
      and Offer booking".
@@ -386,8 +387,8 @@ reading line, an "Answer" table, the confidence rule line and a bar chart when g
 3. sc 3: Metric = Cost per lead, then Group by = Campaign. Expected: the reading ends "out of
    leads", 13 rows. The first is Display - Regional Awareness $90.91 ("$6,000.00 ÷ 66 leads").
    Search - Brand Terms is $32.26. Direct - Listed Number and Website - Organic show "—" with
-   "No budget", and No campaign shows "—" with "No campaign". Every value equals the Spend
-   page.
+   "No budget", and No campaign shows "—" with "No campaign". Every value equals the Campaign
+   spend page.
 4. sc 4: Metric = Spend, then Group by = Agent. Expected: the note "Spend isn't tracked by
    agent" is listed, and with `javascript_tool` the answer table has 33 body rows (32 agents
    plus "No agent"), each "— Spend isn't tracked by agent".
@@ -466,19 +467,19 @@ suite, step 6) first, and open a panel without `paid` only when its page and mod
      reads "Booking rate (of answered calls): 30.5%"; "Booked share of calls" is the 24.1% share.
    - If saved: "Saved takeaways for this data (no new AI cost)." and the cost-log count is
      unchanged.
-2. sc 18: the same on **Spend**. The cited values are things like "$9.86 per $1", "53.9%",
+2. sc 18: the same on **Campaign spend**. The cited values are things like "$9.86 per $1", "53.9%",
    "$3.41 per $1" and "$29,938.22". Every one must be found in the page text outside the panel.
 3. sc 17:
    - Closing and reopening shows the same takeaways with the "Saved takeaways…" line at $0.00.
    - **$** (only with `paid`): switch to **All versions** and reopen. Expect fresh takeaways
-     without the "Saved" line, at about $0.03 (Dashboard) or $0.06 (Spend). Switch back to
+     without the "Saved" line, at about $0.03 (Dashboard) or $0.06 (Campaign spend). Switch back to
      latest.
 4. Press Escape: the panel closes, `side-panel-open` is removed, focus returns to the header
    button, and reopening shows the same takeaways. Validated 2026-12-30.
-5. The same on **Agents**, **Scoring** and **Paths**. On Paths pick **AI agents** first: the
-   request body carries `agent_type: "ai"`, and a Paths filter change clears the panel. Cited
+5. The same on **Agents**, **Call quality** and **Call steps**. On Call steps pick **AI agents** first: the
+   request body carries `agent_type: "ai"`, and a Call steps filter change clears the panel. Cited
    figures use names such as "AI Assistant 1 (AI agent): booking rate", "Path Greeting → … :
-   booking rate", "+69.5 pts", or "All agents: Good share". Scoring never cites judge reasons or
+   booking rate", "+69.5 pts", or "All agents: Good share". Call quality never cites judge reasons or
    call IDs.
 
 #### ai-scale (aliases: ai-e2e). $ and D. All spec 4 AI features at volume. Validated 2026-12-29
@@ -526,7 +527,7 @@ with the restore (the `upload` suite), then `live_check.py` must pass 20 of 20.
    - Upload the sample `campaigns.csv` with **Replace**, without re-uploading calls. On
      Dashboard there are 13 campaign rows (first "Search - Core Services 861", last "No
      campaign 144") and no "Unknown campaign".
-5. Spec 2 sc 12: upload `calls_one_row.csv` to Calls with **Replace**, then open Spend.
+5. Spec 2 sc 12: upload `calls_one_row.csv` to Calls with **Replace**, then open Campaign spend.
    Expected: the period "Sep 1, 2026 – Sep 1, 2026, 1 day" and Total "$1,430.00" (one day of
    every budget) for 1 call, with a Low badge.
 6. Restore: run the `upload` suite steps 1–3, then
@@ -552,12 +553,12 @@ with a spend offset. No AI call can be made while it runs.
    else will be sent."):
    - **Dashboard**, AI takeaways opened (saved): the cap line above the saved takeaways, which
      still load with "Saved takeaways for this data (no new AI cost)."
-   - **Spend**, AI takeaways opened (not saved): the cap line only, no takeaways, no request.
+   - **Campaign spend**, AI takeaways opened (not saved): the cap line only, no takeaways, no request.
    - **Ask**: the cap line; **Ask**, every quick question and **Browse questions** are
      disabled; the dropdowns still answer (Booking rate gives 30.5%).
-   - **Call history** `c_000001`: the "AI summary" section shows the cap line and the saved
+   - **Find a call** `c_000001`: the "AI summary" section shows the cap line and the saved
      summary loads by itself, with no **Summarise this call** button.
-   - **Scoring**: "AI spend has reached the $250 project cap, so no more AI calls will be made.
+   - **Call quality**: "AI spend has reached the $250 project cap, so no more AI calls will be made.
      Results so far are kept." The judge results stay and **Score a sample with AI** is
      disabled.
    - **AI spend**: "Spend outside the app" shows the offset and Total is over $250.
@@ -573,12 +574,12 @@ again in a minute." with **Try again**.
 
 1. AI down (stop 8003):
    - **AI spend**: the message and **Try again** instead of the page.
-   - **Scoring**: the score bands stay; the "AI judge" section shows the message.
+   - **Call quality**: the score bands stay; the "AI judge" section shows the message.
    - **Ask**: the question box area shows the message with **Try again** and **Ask** is
      disabled, but the dropdowns still answer (Metric = Booking rate gives 30.5%).
    - **Dashboard** (and every page with takeaways): opening **AI takeaways** shows the message
      with **Try again** in the panel.
-2. Ingestion down (stop 8001): **Spend** and **Dashboard** show the message with **Try again**
+2. Ingestion down (stop 8001): **Campaign spend** and **Dashboard** show the message with **Try again**
    below the header.
 3. Restore: `./stop.sh`, then `./run.sh` in the background; wait for `/api/health` to report
    every service ok, then run `live_check.py` (24 of 24).
@@ -587,7 +588,7 @@ again in a minute." with **Try again**.
 
 - **ai-off, no-key variant** (D): expect "AI takeaways are off. Add a Claude key to turn them
   on." in place of the header button, "AI questions are off…" on Ask, "AI summaries are off…"
-  in Call history and "AI scoring is off…" on Scoring, with saved results still shown. It can't
+  in Find a call and "AI scoring is off…" on Call quality, with saved results still shown. It can't
   be started with an environment variable: an empty `ANTHROPIC_API_KEY` falls back to the
   `.env` file. It needs the owner to move `.env` aside for the run, so ask first. Until then it
   is covered by the Vitest tests (`/test-ui AiTakeaways`, `AskPage`, `CallHistoryPage`).

@@ -61,6 +61,14 @@ Owner decisions taken before the spec was written:
   mark), as the Dashboard does; keep it? → A: Keep it; spec 1 FR-018 now describes the switch,
   and FR-119 and US4 follow it.
 
+### Session 2026-12-30
+
+- Q: Which tab names should the marketer see? → A: Rename only the unclear ones: Spend → "Campaign
+  spend", Paths → "Call steps", Scoring → "Call quality", Call history → "Find a call". Dashboard,
+  Ask a question, Agents, AI spend and Upload data keep their names. Each page title matches its
+  tab. FR-101 now says
+  "Campaign spend".
+
 ## User Scenarios & Testing *(mandatory)*
 
 The user is the same marketer as in spec 1 (technical skill roughly 3-4 out of 10). Their main
@@ -202,8 +210,8 @@ gives correct per-call numbers.
 
 **Page and period**
 
-- **FR-101**: The app MUST have a "Spend" page reachable from the main navigation next to
-  "Dashboard".
+- **FR-101**: The app MUST have a spend page, labelled "Campaign spend" in the navigation and as
+  its title (renamed from "Spend"), reachable from the main navigation after "Ask a question".
 - **FR-102**: The period MUST run from the earliest to the latest call start date in the data
   for the selected version mode, in UTC, counting both days. The page MUST show it as
   "[start date] – [end date], [N] days" (e.g., "Sep 1, 2026 – Oct 30, 2026, 60 days").

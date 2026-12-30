@@ -62,7 +62,7 @@ export default function ScoringPage() {
 
   return (
     <div>
-      <PageHeader title="Scoring">
+      <PageHeader title="Call quality">
         <div className="header-controls">
           <VersionToggle value={mode} onChange={setMode} />
           <AiTakeaways page="scoring" versionMode={mode} available={!loading && !error && !!view?.has_data} />

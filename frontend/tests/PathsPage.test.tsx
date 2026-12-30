@@ -76,7 +76,7 @@ describe("Paths page", () => {
     const labels = within(screen.getByRole("navigation", { name: "Main" }))
       .getAllByRole("button")
       .map((button) => button.textContent);
-    expect(labels.indexOf("Paths")).toBe(labels.indexOf("Agents") + 1);
+    expect(labels.indexOf("Call steps")).toBe(labels.indexOf("Agents") + 1);
   });
 
   it("shows Loading… while fetching", () => {

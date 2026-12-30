@@ -194,7 +194,7 @@ describe("Spend page: navigation and states", () => {
     const labels = within(screen.getByRole("navigation", { name: "Main" }))
       .getAllByRole("button")
       .map((button) => button.textContent);
-    expect(labels.indexOf("Spend")).toBe(labels.indexOf("Ask a question") + 1);
+    expect(labels.indexOf("Campaign spend")).toBe(labels.indexOf("Ask a question") + 1);
   });
 
   it("requests the latest-version spend view", async () => {

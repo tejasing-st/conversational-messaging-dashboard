@@ -60,7 +60,7 @@ export default function CallHistoryPage() {
 
   return (
     <div>
-      <h2>Call history</h2>
+      <h2>Find a call</h2>
       <p>Type a call ID to see every version of that call and what changed between versions.</p>
       <form onSubmit={onSubmit} style={{ display: "flex", gap: 8, alignItems: "center" }}>
         <label htmlFor="call-id">Call ID</label>

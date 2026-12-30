@@ -1,6 +1,7 @@
 /**
- * App shell: page title plus navigation between Dashboard, Ask a question, Spend, Agents, Paths,
- * Scoring, Call History and AI spend, with Upload data at the right end of the bar.
+ * App shell: page title plus navigation between Dashboard, Ask a question, Campaign spend,
+ * Agents, Call steps, Call quality, Find a call and AI spend, with Upload data at the right end of
+ * the bar. Tab names are written for marketers; code keys keep the original page names.
  */
 import { useState } from "react";
 import UploadPage from "./pages/UploadPage";
@@ -19,11 +20,11 @@ type PageKey = "upload" | "dashboard" | "ask" | "spend" | "agents" | "paths" | "
 const PAGES: { key: PageKey; label: string }[] = [
   { key: "dashboard", label: "Dashboard" },
   { key: "ask", label: "Ask a question" },
-  { key: "spend", label: "Spend" },
+  { key: "spend", label: "Campaign spend" },
   { key: "agents", label: "Agents" },
-  { key: "paths", label: "Paths" },
-  { key: "scoring", label: "Scoring" },
-  { key: "history", label: "Call history" },
+  { key: "paths", label: "Call steps" },
+  { key: "scoring", label: "Call quality" },
+  { key: "history", label: "Find a call" },
   { key: "ai-spend", label: "AI spend" },
   { key: "upload", label: "Upload data" },
 ];
