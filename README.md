@@ -34,7 +34,7 @@ This installs every dependency, starts all services and the UI, and prints the a
    or *Replace* for each. Each upload reports rows loaded, repeats ignored, rows skipped and
    rows loaded with a warning.
 
-   ![Upload data: locations.csv merged, 8 rows loaded, none skipped](docs/screenshots/upload.jpg)
+   ![Upload data: one card per file, each with Merge or Replace](docs/screenshots/upload.jpg)
 2. **Dashboard:** the numbers for the latest version of each call (5,000 calls for the sample
    data; every page counts each call once, using its latest update).
 
@@ -51,7 +51,7 @@ This installs every dependency, starts all services and the UI, and prints the a
    it read the question as dropdowns. Change any dropdown to re-ask without AI (the dropdowns
    work with no key).
 
-   ![Ask a question: cost per lead grouped by campaign, with the AI reading and the computed table](docs/screenshots/ask-a-question.jpg)
+   ![Ask a question: cost per lead by campaign, answered in the side panel with the AI reading and the computed table](docs/screenshots/ask-a-question.jpg)
 4. **Campaign spend:** estimated spend (daily budget × days in the data: $85,800.00 over 60 days for the
    sample) by campaign, channel and location, with cost per call, lead and booking, return on
    spend, and the share and dollars that went to "Not qualified" callers. Rows above the average
