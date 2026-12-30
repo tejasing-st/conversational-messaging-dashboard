@@ -63,6 +63,10 @@ Owner decisions taken before the spec was written:
 
 ### Session 2026-12-30
 
+- Q: Which dates set the spend period? → A: Local call dates, the same rule as the Dashboard
+  (spec 1 FR-016). The sample period becomes Aug 31 – Oct 29, 2026, still 60 days, so spend is
+  unchanged. FR-102 updated.
+
 - Q: Which tab names should the marketer see? → A: Rename only the unclear ones: Spend → "Campaign
   spend", Paths → "Call steps", Scoring → "Call quality", Call history → "Find a call". Dashboard,
   Ask a question, Agents, AI spend and Upload data keep their names. Each page title matches its
@@ -218,8 +222,9 @@ gives correct per-call numbers.
 - **FR-101**: The app MUST have a spend page, labelled "Campaign spend" in the navigation and as
   its title (renamed from "Spend"), reachable from the main navigation after "Ask a question".
 - **FR-102**: The period MUST run from the earliest to the latest call start date in the data
-  for the selected version mode, in UTC, counting both days. The page MUST show it as
-  "[start date] – [end date], [N] days" (e.g., "Sep 1, 2026 – Oct 30, 2026, 60 days").
+  for the selected version mode, using each call's local start date at its location (UTC when
+  unknown; spec 1 FR-016), counting both days. The page MUST show it as
+  "[start date] – [end date], [N] days" (e.g., "Aug 31, 2026 – Oct 29, 2026, 60 days").
 - **FR-103**: A campaign's spend MUST equal its daily budget × the number of days in the period.
 
 **Campaign table (F4)**

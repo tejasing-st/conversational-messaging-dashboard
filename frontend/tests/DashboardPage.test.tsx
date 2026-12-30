@@ -166,10 +166,10 @@ describe("DashboardPage", () => {
     expect(section).toHaveTextContent("Shares of all 5,000 calls");
   });
 
-  it("labels calls by day as UTC and lists every day including zero days", async () => {
+  it("labels calls by day in location time and lists every day including zero days", async () => {
     vi.stubGlobal("fetch", vi.fn().mockImplementation(() => Promise.resolve(json(200, summary()))));
     render(<DashboardPage />);
-    const section = await screen.findByRole("region", { name: "Calls per day (UTC)" });
+    const section = await screen.findByRole("region", { name: "Calls per day (location time)" });
     const rows = within(within(section).getByRole("table")).getAllByRole("row");
     expect(rows).toHaveLength(4);
     expect(rows[2]).toHaveTextContent("Oct 13, 2026");
@@ -208,7 +208,7 @@ describe("DashboardPage", () => {
     render(<DashboardPage />);
     const outcome = await screen.findByRole("region", { name: "Calls by outcome" });
     const campaign = screen.getByRole("region", { name: "Calls by campaign" });
-    const day = screen.getByRole("region", { name: "Calls per day (UTC)" });
+    const day = screen.getByRole("region", { name: "Calls per day (location time)" });
     const grid = outcome.parentElement as HTMLElement;
     expect(grid).toHaveClass("chart-grid");
     expect(Array.from(grid.children)).toEqual([outcome, campaign, day]);

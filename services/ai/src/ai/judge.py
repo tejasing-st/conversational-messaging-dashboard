@@ -7,13 +7,15 @@ reserved against the budget first and logged after.
 """
 
 import asyncio
+import time
 from typing import Any, Literal
 
 from pydantic import BaseModel, Field
 
-from ai.budget import Budget, LimitReached, estimate_cost
+from ai.budget import Budget, CallQuality, LimitReached, estimate_cost
 from ai.clients import ServiceUnavailable
 from ai.config import Settings
+from ai.feature_call import elapsed_ms
 from ai.model_client import ClaudeUnavailable, ModelClient
 from ai.models import JudgeRunResult, JudgeSummary, Verdict
 from ai.store import Store
@@ -24,6 +26,8 @@ JUDGE_LIMIT_MESSAGE = ("AI judge spend has reached the $15 limit, so no more cal
                        "Results so far are kept.")
 CAP_MESSAGE = ("AI spend has reached the $250 project cap, so no more AI calls will be made. "
                "Results so far are kept.")
+# Bump when SYSTEM_PROMPT or build_prompt changes; logged with every call (constitution IX).
+PROMPT_VERSION = "judge-v1"
 MAX_TOKENS = 1000
 PARALLEL = 8
 BANDS = ("Good", "OK", "Poor")
@@ -151,18 +155,22 @@ async def run_judge(*, settings: Settings, store: Store, budget: Budget, model: 
                 prompt = build_prompt(call, conversation)
                 try:
                     reservation = await budget.reserve(
-                        "judge", estimate_cost(settings.model, SYSTEM_PROMPT + prompt, MAX_TOKENS))
+                        "judge", estimate_cost(settings.model_for("judge"),
+                                             SYSTEM_PROMPT + prompt, MAX_TOKENS))
                 except LimitReached as limit:
                     stop["kind"] = limit.kind
                     return
+                started = time.perf_counter()
                 try:
                     result = await model.parse(system=SYSTEM_PROMPT, prompt=prompt,
-                                               output_model=JudgeVerdict, max_tokens=MAX_TOKENS)
+                                               output_model=JudgeVerdict, max_tokens=MAX_TOKENS,
+                                               model=settings.model_for("judge"))
                 except ClaudeUnavailable as error:
                     await budget.release(reservation)
                     raise ServiceUnavailable("Claude") from error
+                quality = CallQuality(PROMPT_VERSION, elapsed_ms(started), result.stop_reason)
                 call_cost = await budget.record_usage(reservation, result.usage,
-                                                      call_id=item["call_id"])
+                                                      call_id=item["call_id"], quality=quality)
                 counts["cost"] += call_cost
                 parsed = result.parsed
                 if result.stop_reason == "end_turn" and parsed is not None \

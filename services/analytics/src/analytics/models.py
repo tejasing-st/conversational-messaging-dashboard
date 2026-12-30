@@ -67,9 +67,9 @@ class LabeledCount(BaseModel):
 
 
 class DayCount(BaseModel):
-    """Calls started on one UTC date."""
+    """Calls started on one local date (the location's timezone; UTC when unknown)."""
 
-    date: dt.date = Field(description="UTC date of started_at")
+    date: dt.date = Field(description="Local date of started_at at the call's location")
     count: int
 
 
@@ -205,7 +205,7 @@ class ChartBar(BaseModel):
 
 
 class Period(BaseModel):
-    """Days from the first to the last call start date, UTC, both counted (FR-102)."""
+    """Days from the first to the last local call start date, both counted (FR-102)."""
 
     start: dt.date
     end: dt.date

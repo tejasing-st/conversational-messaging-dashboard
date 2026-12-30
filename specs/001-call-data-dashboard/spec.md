@@ -59,6 +59,11 @@ messy data, F3 core call-performance dashboard."
   spend", Paths → "Call steps", Scoring → "Call quality", Call history → "Find a call". Dashboard,
   Ask a question, Agents, AI spend and Upload data keep their names. Each page title matches its
   tab. FR-019 names the call page.
+- Q: Which date does a call count on in "calls per day"? → A: Its location's local date (the
+  location's IANA timezone), not the UTC date: an 8 pm call in Los Angeles is an evening call. A
+  call with no known location or timezone uses its UTC date. The same rule is used by the spend
+  period and by Ask, so pages agree. On the sample data 322 of 5,000 calls move one day; the
+  period stays 60 days (Aug 31 – Oct 29, 2026). FR-016 updated.
 - Q: Keep the "Count calls by" switch (Latest / All versions)? → A: No. Remove it from every page;
   every page counts the latest version of each call, with no line explaining it. Find a call still
   lists every version of a call. The services keep their version mode option (default latest); the
@@ -263,8 +268,9 @@ shown, with the outcome changing from empty to qualified_lead.
   so shares add up to 100%.
 - **FR-015**: Dashboard MUST show total revenue and two clearly labeled averages: revenue per
   call (total revenue ÷ all calls) and average booking value (total revenue ÷ booked calls).
-- **FR-016**: Dashboard MUST show calls over time, grouped by day in UTC, and label the chart as
-  UTC. Days in the range with no calls MUST be shown as zero.
+- **FR-016**: Dashboard MUST show calls over time, grouped by each call's local start date at
+  its location (UTC when the location or its timezone is unknown), and label the chart "Calls per
+  day (location time)". Days in the range with no calls MUST be shown as zero.
 - **FR-017**: Dashboard MUST show average call duration, labeled "Average call length (includes
   ring time)".
 - **FR-017a**: Dashboard MUST show the count and share of calls per campaign, including "No

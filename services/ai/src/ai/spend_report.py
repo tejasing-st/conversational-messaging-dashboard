@@ -8,7 +8,7 @@ full precision and each figure is rounded to the cent once (FR-312). No key is n
 from collections import defaultdict
 
 from ai.config import Settings
-from ai.models import PURPOSE_LABELS, BreakdownRow, CostLogEntry, SpendReport
+from ai.models import PURPOSE_LABELS, BreakdownRow, purpose_label, CostLogEntry, QualityRow, SpendReport
 from ai.store import CostRow, Store, now_utc
 
 RECENT = 20
@@ -50,6 +50,33 @@ def _breakdown(rows: list[CostRow], key_of, label_of, keys: list[str] | None = N
     return out
 
 
+def _quality(rows: list[CostRow]) -> list[QualityRow]:
+    """Unusable answers, average time and prompt versions per purpose.
+
+    Rows logged before the quality columns existed have no stop reason; they count towards a
+    purpose's presence but not its figures, so old data never looks like a failure.
+
+    Args:
+        rows: Cost-log rows.
+
+    Returns:
+        One row per purpose in the log: known purposes in fixed order, then others by name.
+    """
+    seen = {row.purpose for row in rows}
+    order = [p for p in PURPOSE_LABELS if p in seen] + sorted(seen - set(PURPOSE_LABELS))
+    out = []
+    for purpose in order:
+        logged = [r for r in rows if r.purpose == purpose and r.stop_reason is not None]
+        times = [r.latency_ms for r in logged if r.latency_ms is not None]
+        out.append(QualityRow(
+            key=purpose, label=purpose_label(purpose), calls=len(logged),
+            unusable=sum(1 for r in logged if r.stop_reason != "end_turn"),
+            avg_seconds=round(sum(times) / len(times) / 1000, 1) if times else None,
+            prompt_versions=sorted({r.prompt_version for r in logged if r.prompt_version}),
+        ))
+    return out
+
+
 def build_report(store: Store, settings: Settings) -> SpendReport:
     """Build the spend report from the cost log and the outside-spend offset.
 
@@ -71,10 +98,11 @@ def build_report(store: Store, settings: Settings) -> SpendReport:
         total_usd=_cents(total),
         cap_usd=settings.project_cap_usd,
         left_usd=max(0.0, _cents(settings.project_cap_usd - total)),
-        by_purpose=_breakdown(rows, lambda r: r.purpose, lambda k: PURPOSE_LABELS.get(k, k),
+        by_purpose=_breakdown(rows, lambda r: r.purpose, purpose_label,
                               purposes + sorted({r.purpose for r in rows} - set(purposes))),
         by_model=_breakdown(rows, lambda r: r.model, lambda k: k),
         recent=[CostLogEntry(**row.__dict__) for row in rows[:RECENT]],
+        quality=_quality(rows),
     )
 
 
@@ -114,4 +142,20 @@ def render_markdown(report: SpendReport) -> str:
     ]
     lines += _table("By purpose", "Purpose", report.by_purpose)
     lines += _table("By model", "Model", report.by_model)
+    lines += _quality_table(report.quality)
     return "\n".join(lines)
+
+
+def _quality_table(rows: list[QualityRow]) -> list[str]:
+    """Markdown table of answer quality by purpose (calls logged with quality data only)."""
+    lines = ["## Answer quality by purpose", "",
+             "Counts only calls logged with a prompt version and stop reason.", "",
+             "| Purpose | Calls | Unusable answers | Average seconds | Prompt versions |",
+             "|---|---:|---:|---:|---|"]
+    for r in rows:
+        seconds = "-" if r.avg_seconds is None else f"{r.avg_seconds:.1f}"
+        versions = ", ".join(r.prompt_versions) or "-"
+        lines.append(f"| {r.label} | {r.calls:,} | {r.unusable:,} | {seconds} | {versions} |")
+    if not rows:
+        lines.append("| No AI calls yet | 0 | 0 | - | - |")
+    return lines + [""]

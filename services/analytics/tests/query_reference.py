@@ -26,6 +26,17 @@ def latest(calls: list[dict[str, str]]) -> list[dict[str, str]]:
     return list(newest.values())
 
 
+def local_day(row: dict[str, str]):
+    """The call's start date at its location (IANA timezone from locations.csv; UTC if unknown)."""
+    from datetime import datetime, timezone
+    from zoneinfo import ZoneInfo
+
+    zones = {loc["location_id"]: loc["timezone"] for loc in read("locations.csv")}
+    start = datetime.fromisoformat(row["started_at"].replace("Z", "+00:00"))
+    name = zones.get(row.get("location_id") or "")
+    return start.astimezone(ZoneInfo(name) if name else timezone.utc).date()
+
+
 def ratio(top: float, bottom: float) -> tuple[float | None, float, float]:
     """(value, numerator, denominator); value None when nothing to divide by."""
     return (top / bottom if bottom else None, top, bottom)
@@ -70,12 +81,12 @@ def booking_rate_by_agent_type(rows) -> dict[str, tuple]:
 
 
 def revenue_by_week(rows) -> dict[str, float]:
-    """Revenue summed by ISO week start (Monday), from started_at dates."""
-    from datetime import date, timedelta
+    """Revenue summed by ISO week start (Monday), from local start dates."""
+    from datetime import timedelta
 
     out: dict[str, float] = defaultdict(float)
     for row in rows:
-        day = date.fromisoformat(row["started_at"][:10])
+        day = local_day(row)
         week = (day - timedelta(days=day.weekday())).isoformat()
         out[week] += float(row["revenue_usd"] or 0)
     return dict(out)
@@ -83,9 +94,7 @@ def revenue_by_week(rows) -> dict[str, float]:
 
 def spend_total(rows) -> float:
     """Paid campaigns' daily budgets × days from first to last call date."""
-    days = sorted(r["started_at"][:10] for r in rows)
-    from datetime import date
-
-    span = (date.fromisoformat(days[-1]) - date.fromisoformat(days[0])).days + 1
+    days = sorted(local_day(r) for r in rows)
+    span = (days[-1] - days[0]).days + 1
     return sum(float(c["daily_budget_usd"]) for c in read("campaigns.csv")
                if float(c["daily_budget_usd"]) > 0) * span

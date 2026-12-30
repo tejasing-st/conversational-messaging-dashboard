@@ -13,6 +13,7 @@ from datetime import date, datetime, timedelta, timezone
 from typing import Any
 
 from analytics.confidence import confidence
+from analytics.local_time import Zones, local_date, zones_by_location
 from analytics.models import (
     DayCount,
     LabeledCount,
@@ -135,16 +136,17 @@ def _outcome_breakdown(calls: list[Call]) -> list[LabeledCount]:
     ]
 
 
-def _calls_by_day(calls: list[Call]) -> list[DayCount]:
-    """Calls per UTC date of started_at, with empty days filled as 0 (FR-016).
+def _calls_by_day(calls: list[Call], zones: Zones | None = None) -> list[DayCount]:
+    """Calls per local start date, with empty days filled as 0 (FR-016).
 
     Args:
         calls: The calls being counted.
+        zones: Location ID to timezone; a call with no known zone uses its UTC date.
 
     Returns:
         One entry per day from the first to the last call date.
     """
-    counts: Counter[date] = Counter(_when(call["started_at"]).date() for call in calls)
+    counts: Counter[date] = Counter(local_date(call, zones) for call in calls)
     days: list[DayCount] = []
     day, last = min(counts), max(counts)
     while day <= last:
@@ -192,6 +194,7 @@ def compute_summary(
     calls: list[Call],
     campaigns: list[dict[str, Any]],
     version_mode: VersionMode = VersionMode.latest,
+    locations: list[dict[str, Any]] | None = None,
 ) -> MetricsSummary:
     """Compute every dashboard metric (data-model.md "Derived metrics").
 
@@ -199,6 +202,7 @@ def compute_summary(
         calls: Every stored call version from Ingestion.
         campaigns: Every stored campaign from Ingestion.
         version_mode: "latest" counts one version per call; "all" counts every version.
+        locations: Every stored location, for local call dates; None counts UTC dates.
 
     Returns:
         The metrics summary; rates and averages carry their numerator and denominator.
@@ -226,7 +230,7 @@ def compute_summary(
         revenue_per_call=_ratio(revenue, total, "calls", NO_CALLS_NOTE, missing),
         average_booking_value=_ratio(revenue, booked, "booked calls",
                                      NO_BOOKED_CALLS_NOTE if total else NO_CALLS_NOTE),
-        calls_by_day=_calls_by_day(rows) if total else [],
+        calls_by_day=_calls_by_day(rows, zones_by_location(locations or [])) if total else [],
         average_duration_seconds=_ratio(seconds, total, "calls", NO_CALLS_NOTE, missing),
         calls_by_campaign=_calls_by_campaign(rows, campaigns) if total else [],
     )

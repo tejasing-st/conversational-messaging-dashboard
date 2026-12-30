@@ -1,0 +1,27 @@
+{
+  "_about": "Golden eval set (constitution IX). Run before changing a prompt or a purpose's model: scripts/run_evals.py. Judge labels are the rule bands for these sample calls; summaries and takeaways are graded by the same checks the features apply.",
+  "question": [
+    {"question": "Which channel had the highest booking rate?", "expect": {"supported": true, "metric": "booking_rate", "group_by": "channel"}},
+    {"question": "What was the cost per lead for each campaign?", "expect": {"supported": true, "metric": "cost_per_lead", "group_by": "campaign"}},
+    {"question": "How many calls did each location get?", "expect": {"supported": true, "metric": "calls", "group_by": "location"}},
+    {"question": "What is our answer rate?", "expect": {"supported": true, "metric": "answer_rate", "group_by": "none"}},
+    {"question": "Do human or AI agents book more of their answered calls?", "expect": {"supported": true, "metric": "booking_rate", "group_by": "agent_type"}},
+    {"question": "How much revenue did we make each week?", "expect": {"supported": true, "metric": "revenue", "group_by": "week"}},
+    {"question": "Which campaign has the biggest share of not qualified calls?", "expect": {"supported": true, "metric": "non_lead_share", "group_by": "campaign"}},
+    {"question": "What is the average call length by channel?", "expect": {"supported": true, "metric": "average_duration", "group_by": "channel"}},
+    {"question": "Which agents have the highest share of calls rated Poor?", "expect": {"supported": true, "metric": "poor_share", "group_by": "agent"}},
+    {"question": "Which campaign has the best return on spend?", "expect": {"supported": true, "metric": "return_on_spend", "group_by": "campaign"}},
+    {"question": "What will the weather be like tomorrow?", "expect": {"supported": false}},
+    {"question": "Which of our competitors charges the least?", "expect": {"supported": false}}
+  ],
+  "call_summary": ["c_000113", "c_000330", "c_004259", "c_004880", "c_002042"],
+  "judge": [
+    {"call_id": "c_000330", "band": "Good"},
+    {"call_id": "c_000755", "band": "Good"},
+    {"call_id": "c_004880", "band": "OK"},
+    {"call_id": "c_002042", "band": "OK"},
+    {"call_id": "c_004259", "band": "Poor"},
+    {"call_id": "c_001811", "band": "Poor"}
+  ],
+  "insights": ["dashboard", "spend"]
+}

@@ -247,7 +247,7 @@ function GroupSection({ title, groupLabel, groups, total }: GroupSectionProps) {
 }
 
 /**
- * Calls per UTC day as a bar chart and table (FR-016).
+ * Calls per local day (each call on its location's date) as a bar chart and table (FR-016).
  * @param props - Day counts from the gateway, every day included.
  * @returns The section.
  */
@@ -257,7 +257,7 @@ function DaySection({ days }: { days: components["schemas"]["DayCount"][] }) {
   const [boxRef, width] = useElementWidth<HTMLDivElement>(FALLBACK_CHART_WIDTH);
   return (
     <section aria-labelledby={id} className="chart-wide" style={{ marginBottom: 24, minWidth: 0 }}>
-      <h3 id={id}>Calls per day (UTC)</h3>
+      <h3 id={id}>Calls per day (location time)</h3>
       <div ref={boxRef} className="chart-box">
         <BarChart width={width} height={CHART_HEIGHT} data={data} margin={{ right: 16 }}>
           <CartesianGrid strokeDasharray="3 3" />
@@ -272,7 +272,7 @@ function DaySection({ days }: { days: components["schemas"]["DayCount"][] }) {
         <table style={tableStyle}>
           <thead>
             <tr>
-              <th style={cellStyle}>Date (UTC)</th>
+              <th style={cellStyle}>Date (location time)</th>
               <th style={cellStyle}>Calls</th>
             </tr>
           </thead>

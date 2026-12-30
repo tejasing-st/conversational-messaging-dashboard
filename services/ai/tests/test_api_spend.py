@@ -6,7 +6,7 @@ from ai.config import Settings
 from ai.main import create_app
 
 REPORT_KEYS = {"as_of", "logged_usd", "outside_usd", "total_usd", "cap_usd", "left_usd",
-               "by_purpose", "by_model", "recent"}
+               "by_purpose", "by_model", "recent", "quality"}
 
 
 def _client(tmp_path, key=None) -> TestClient:

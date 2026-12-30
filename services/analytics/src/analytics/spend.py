@@ -16,6 +16,7 @@ from pydantic import BaseModel
 
 from analytics.confidence import confidence
 from analytics.history import CHANNEL_LABELS, UNKNOWN_LOCATION
+from analytics.local_time import Zones, local_date, zones_by_location
 from analytics.metrics import NO_CAMPAIGN, UNKNOWN_CAMPAIGN, _when, latest_versions
 from analytics.models import (
     ChartBar,
@@ -64,18 +65,19 @@ RowT = TypeVar("RowT", bound=_Labeled)
 ModelT = TypeVar("ModelT", bound=BaseModel)
 
 
-def compute_period(calls: list[Call]) -> Period | None:
-    """Return the period: first to last UTC start date, both days counted (FR-102).
+def compute_period(calls: list[Call], zones: Zones | None = None) -> Period | None:
+    """Return the period: first to last local start date, both days counted (FR-102).
 
     Args:
         calls: The call versions being counted.
+        zones: Location ID to timezone; None (or an unknown zone) counts UTC dates.
 
     Returns:
         The period, or None when there are no calls.
     """
     if not calls:
         return None
-    dates: list[date] = [_when(call["started_at"]).date() for call in calls]
+    dates: list[date] = [local_date(call, zones) for call in calls]
     start, end = min(dates), max(dates)
     return Period(start=start, end=end, days=(end - start).days + 1)
 
@@ -543,7 +545,7 @@ def compute_spend_view(
         The spend view; an empty state when no calls are loaded.
     """
     rows = latest_versions(calls) if version_mode == VersionMode.latest else list(calls)
-    period = compute_period(rows)
+    period = compute_period(rows, zones_by_location(locations))
     if period is None:
         return SpendView(version_mode=version_mode, has_data=False, empty_message=EMPTY_MESSAGE,
                          campaigns=[], channels=[], locations=[], chart=[],

@@ -487,6 +487,13 @@ export interface components {
             ai_enabled: boolean;
             /** Model */
             model: string;
+            /**
+             * Models
+             * @description Model used by each cost-log purpose
+             */
+            models?: {
+                [key: string]: string;
+            };
             /** Judge Spend Usd */
             judge_spend_usd: number;
             /** Judge Limit Usd */
@@ -802,6 +809,21 @@ export interface components {
             /** Call Id */
             call_id?: string | null;
             /**
+             * Prompt Version
+             * @description Prompt version sent; empty for calls logged before v1.1.0
+             */
+            prompt_version?: string | null;
+            /**
+             * Latency Ms
+             * @description How long the call took
+             */
+            latency_ms?: number | null;
+            /**
+             * Stop Reason
+             * @description How the answer ended: end_turn, refusal, max_tokens, ...
+             */
+            stop_reason?: string | null;
+            /**
              * Purpose Label
              * @description Plain label for the purpose, e.g. "AI takeaways"
              */
@@ -827,7 +849,7 @@ export interface components {
         };
         /**
          * DateRange
-         * @description First and last call start date (UTC) of the loaded data.
+         * @description First and last local call start date of the loaded data.
          */
         DateRange: {
             /**
@@ -843,13 +865,13 @@ export interface components {
         };
         /**
          * DayCount
-         * @description Calls started on one UTC date.
+         * @description Calls started on one local date (the location's timezone; UTC when unknown).
          */
         DayCount: {
             /**
              * Date
              * Format: date
-             * @description UTC date of started_at
+             * @description Local date of started_at at the call's location
              */
             date: string;
             /** Count */
@@ -868,6 +890,75 @@ export interface components {
             judge_band: string;
             /** Reason */
             reason: string;
+        };
+        /**
+         * EvalCase
+         * @description One golden case's result on one model.
+         */
+        EvalCase: {
+            /** Model */
+            model: string;
+            /**
+             * Purpose
+             * @description "question", "call_summary", "judge" or "insights"
+             */
+            purpose: string;
+            /**
+             * Case
+             * @description The question, call ID or page
+             */
+            case: string;
+            /** Passed */
+            passed: boolean;
+            /**
+             * Note
+             * @description What was expected and what came back
+             */
+            note: string;
+        };
+        /**
+         * EvalReport
+         * @description The golden set's results per model (constitution IX).
+         */
+        EvalReport: {
+            /** Rows */
+            rows: components["schemas"]["EvalRow"][];
+            /** Cases */
+            cases: components["schemas"]["EvalCase"][];
+            /** Total Cost Usd */
+            total_cost_usd: number;
+        };
+        /**
+         * EvalRequest
+         * @description Which models to run the golden set on.
+         */
+        EvalRequest: {
+            /**
+             * Models
+             * @description Model IDs from the price table, e.g. claude-haiku-5-5
+             */
+            models: string[];
+        };
+        /**
+         * EvalRow
+         * @description Pass count, cost and time for one model and purpose.
+         */
+        EvalRow: {
+            /** Model */
+            model: string;
+            /** Purpose */
+            purpose: string;
+            /** Cases */
+            cases: number;
+            /** Passed */
+            passed: number;
+            /**
+             * Cost Usd
+             * @description Rounded to a tenth of a cent
+             */
+            cost_usd: number;
+            /** Avg Seconds */
+            avg_seconds: number | null;
         };
         /**
          * Figure
@@ -917,12 +1008,12 @@ export interface components {
         Filters: {
             /**
              * Date From
-             * @description Call start date (UTC), included
+             * @description Local call start date, included
              */
             date_from?: string | null;
             /**
              * Date To
-             * @description Call start date (UTC), included
+             * @description Local call start date, included
              */
             date_to?: string | null;
             /**
@@ -1281,7 +1372,7 @@ export interface components {
         };
         /**
          * Period
-         * @description Days from the first to the last call start date, UTC, both counted (FR-102).
+         * @description Days from the first to the last local call start date, both counted (FR-102).
          */
         Period: {
             /**
@@ -1308,6 +1399,36 @@ export interface components {
             details?: {
                 [key: string]: unknown;
             } | null;
+        };
+        /**
+         * QualityRow
+         * @description Answer quality for one purpose, from calls logged with quality data (constitution IX).
+         */
+        QualityRow: {
+            /** Key */
+            key: string;
+            /** Label */
+            label: string;
+            /**
+             * Calls
+             * @description Calls logged with quality data
+             */
+            calls: number;
+            /**
+             * Unusable
+             * @description Calls whose answer did not end normally (not end_turn)
+             */
+            unusable: number;
+            /**
+             * Avg Seconds
+             * @description Average call time; empty with no data
+             */
+            avg_seconds: number | null;
+            /**
+             * Prompt Versions
+             * @description Prompt versions seen, sorted
+             */
+            prompt_versions: string[];
         };
         /**
          * QueryAnswer
@@ -1600,6 +1721,11 @@ export interface components {
              * @description The 20 newest entries
              */
             recent: components["schemas"]["CostLogEntry"][];
+            /**
+             * Quality
+             * @description Per purpose present in the log: unusable answers, average time, prompts
+             */
+            quality?: components["schemas"]["QualityRow"][];
         };
         /**
          * SpendRow

@@ -71,6 +71,16 @@ Owner decisions recorded after `/speckit-converge` compared the code with this s
 
 ### Session 2026-12-30
 
+- Q: Which model does each AI feature use? → A: Per purpose (constitution v1.1.0 V). Call
+  summaries, question readings and the transcript rewrite (bulk, simple work) default to Haiku
+  5.5; the judge and takeaways stay on Sonnet 5.6 (owner decision). `AI_MODEL` puts every
+  purpose on one model; `AI_MODEL_<PURPOSE>` sets one. Saved answers are kept. FR-327 added.
+- Q: How is AI answer quality checked? → A: A golden eval set (services/ai/evals/golden.json:
+  12 questions, 5 summaries, 6 judge labels, 2 takeaway pages) run by `scripts/run_evals.py
+  --yes-spend`, which calls `POST /ai/evals`; every call is logged as purpose "eval". Every logged
+  call records its prompt version, time and stop reason, and the spend report shows unusable
+  answers and average time per purpose. FR-321 extended, FR-328 added.
+
 - Q: Keep the "Count calls by" switch (Latest / All versions)? → A: No. Remove it from every page;
   every page counts the latest version of each call, with no line explaining it. Find a call still
   lists every version of a call. The services keep their version mode option (default latest); the
@@ -345,7 +355,9 @@ the saved summary at no cost.
 **AI governance (all AI features)**
 
 - **FR-321**: Every AI call (question, insights, call summary) MUST be logged with model,
-  purpose, input and output tokens, cost and time, in the same log as the judge and rewrite.
+  purpose, input and output tokens, cost and time, in the same log as the judge and rewrite. Each
+  row MUST also record the prompt version, the call's duration and its stop reason; the spend
+  report MUST show, per purpose, unusable answers, average seconds and the prompt versions seen.
 - **FR-322**: Every AI call MUST be refused before it is sent if it would take total spend
   (app-logged plus outside spend plus open reservations) past $250. The marketer MUST see a
   plain message.
@@ -356,6 +368,17 @@ the saved summary at no cost.
   views and the question dropdowns MUST keep working.
 - **FR-325**: All AI-written text MUST be labelled as AI-written.
 - **FR-326**: The Claude key MUST never appear in logs, responses, exports or the repository.
+- **FR-327**: Each AI purpose MUST have its own model setting. Defaults: call summaries, question
+  readings and transcript rewrites on Haiku 5.5; judge and takeaways on Sonnet 5.6. `AI_MODEL`
+  sets every purpose; `AI_MODEL_<PURPOSE>` sets one and wins. Requests to a model without
+  server-side refusal fallback MUST NOT send the fallback settings. `GET /ai/status` lists the
+  model per purpose.
+- **FR-328**: A golden eval set MUST cover questions, call summaries, the judge and takeaways,
+  graded by plain code (expected metric and grouping, or a refusal; summary with both lists;
+  labelled band; takeaways passing the figure check). `POST /ai/evals` runs it on up to three
+  models from the price table and needs a key; each call is guarded by the $250 cap and logged
+  as purpose "eval". `scripts/run_evals.py` refuses to run without `--yes-spend` and writes
+  docs/evals.md.
 
 ### Key Entities
 

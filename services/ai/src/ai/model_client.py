@@ -2,9 +2,11 @@
 
 Uses the official anthropic SDK (async) with the key passed explicitly, so no other credential
 source is used by accident. Requests use structured output (`messages.parse` with a Pydantic
-model), effort `medium` set explicitly, and server-side refusal fallbacks
-(`fallbacks="default"`, beta `server-side-fallback-2026-07-01`). The raw response is read too,
-so token usage is logged even when the answer cannot be parsed.
+model), effort `medium` set explicitly, and, on models that have it, server-side refusal
+fallbacks (`fallbacks="default"`, beta `server-side-fallback-2026-07-01`). Haiku has no
+server-side fallback, so its requests leave both out. Each request names its model, so one client
+serves every purpose. The raw response is read too, so token usage is logged even when the answer
+cannot be parsed.
 """
 
 from dataclasses import dataclass, field
@@ -15,6 +17,8 @@ from pydantic import BaseModel
 
 FALLBACK_BETA = "server-side-fallback-2026-07-01"
 EFFORT = "medium"
+# Models with no server-side refusal fallback: sending `fallbacks` to them is refused.
+NO_FALLBACK_PREFIXES = ("claude-haiku-",)
 
 
 class ClaudeUnavailable(Exception):
@@ -44,9 +48,24 @@ class ModelClient(Protocol):
     """Interface the judge and rewrite use; tests pass a fake."""
 
     async def parse(self, *, system: str, prompt: str, output_model: type[BaseModel],
-                    max_tokens: int) -> ModelResult:
-        """Send one request and return its parsed output, stop reason and usage."""
+                    max_tokens: int, model: str | None = None) -> ModelResult:
+        """Send one request (to `model`, or the client's default) and return its parsed output,
+        stop reason and usage."""
         ...
+
+
+def request_options(model: str) -> dict[str, Any]:
+    """Extra request fields for a model: the refusal-fallback beta where the model supports it.
+
+    Args:
+        model: Model ID.
+
+    Returns:
+        `betas` and `fallbacks` for models with server-side fallback; empty for Haiku.
+    """
+    if model.startswith(NO_FALLBACK_PREFIXES):
+        return {}
+    return {"betas": [FALLBACK_BETA], "fallbacks": "default"}
 
 
 def usage_entries(data: dict[str, Any]) -> list[ModelUsage]:
@@ -84,14 +103,21 @@ class AnthropicModelClient:
 
         Args:
             api_key: The Claude key (never logged).
-            model: Model ID, e.g. claude-sonnet-5-6.
+            model: Default model ID, used when a request names none.
         """
         self._client = anthropic.AsyncAnthropic(api_key=api_key)
         self.model = model
 
     async def parse(self, *, system: str, prompt: str, output_model: type[BaseModel],
-                    max_tokens: int) -> ModelResult:
+                    max_tokens: int, model: str | None = None) -> ModelResult:
         """Send one structured-output request.
+
+        Args:
+            system: System prompt.
+            prompt: User-turn text.
+            output_model: Pydantic model for structured output.
+            max_tokens: Output token limit.
+            model: Model for this request; the client's default when None.
 
         Returns:
             Parsed output (None unless stop_reason is end_turn and the answer matches the
@@ -101,15 +127,15 @@ class AnthropicModelClient:
             ClaudeUnavailable: On connection errors, timeouts or any error status from the API.
         """
         try:
+            chosen = model or self.model
             raw = await self._client.beta.messages.with_raw_response.parse(
-                model=self.model,
+                model=chosen,
                 max_tokens=max_tokens,
                 system=system,
                 messages=[{"role": "user", "content": prompt}],
                 output_config={"effort": EFFORT},
                 output_format=output_model,
-                betas=[FALLBACK_BETA],
-                fallbacks="default",
+                **request_options(chosen),
             )
         except (anthropic.APIConnectionError, anthropic.APIStatusError) as error:
             # Network, timeout, key, rate-limit or server problem: the run stops with a 502.

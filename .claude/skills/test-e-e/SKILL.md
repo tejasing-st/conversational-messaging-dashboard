@@ -155,14 +155,14 @@ so saved takeaways and readings are reset (see Rules).
    - Average booking value $359.55, "across 1,204 booked calls".
    - Average call length (includes ring time) 3m 27s.
    - Layout (screenshot): the pages use the full window width. "Calls by outcome" and "Calls
-     by campaign" sit side by side (one column below 900 px wide), and "Calls per day (UTC)"
+     by campaign" sit side by side (one column below 900 px wide), and "Calls per day (location time)"
      spans the full width below them. Every campaign name shows on the campaign chart.
    - Calls by outcome, "Shares of all 5,000 calls": Booked 1,204 (24.1%), Qualified lead
      1,080 (21.6%), Not qualified 1,620 (32.4%), Missed 686 (13.7%), Voicemail 369 (7.4%),
      Unknown / not yet classified 41 (0.8%).
    - Calls by campaign: 13 rows. The first is "Search - Core Services 861 17.2%" and the last is
      "No campaign 144 2.9%".
-   - "Calls per day (UTC)" chart, with a "Show daily numbers" toggle.
+   - "Calls per day (location time)" chart, with a "Show daily numbers" toggle.
    - Spec 3 sc 11 and 12: every rate and share has a confidence badge, "High: based on N calls"
      (for example "High: based on 5000 calls" and "High: based on 1204 calls"). The confidence
      rule line starts with "Confidence: High = at least 100 calls and under 10% with no outcome
@@ -409,11 +409,13 @@ reading line, an "Answer" table, the confidence rule line and a bar chart when g
    - Logged by the app, "Spend outside the app" ($0.00 unless `AI_SPEND_OFFSET_USD` is set),
      Total, "Cap $250.00" and Left. Total = logged + outside, and Left = $250 − total.
    - A **Download report** button.
-   - "By purpose" with exactly 5 rows: AI judge, Transcript rewrite, Questions, AI takeaways,
-     Call summaries. "Recent AI calls" uses the same names. They come from the server's
+   - "By purpose" with the 5 fixed rows: AI judge, Transcript rewrite, Questions, AI takeaways,
+     Call summaries, plus "Model evaluation" once the golden eval set has been run. "Recent AI calls" uses the same names. They come from the server's
      `purpose_label` field (`live_check.py ai` checks every cost-log row has one).
-   - "By model" with one row (`claude-sonnet-5-6`) whose call count equals the cost-log row
-     count.
+   - "By model" with `claude-sonnet-5-6` and, once Haiku has been used (call summaries,
+     questions, evals), `claude-haiku-5-5`; the call counts add up to the cost-log row count.
+   - `curl -s localhost:8003/ai/status` lists `models`: Haiku for `call_summary`, `question`
+     and `rewrite`; Sonnet for `judge` and `insights`.
    - "Recent AI calls" with 20 rows, newest first.
    - Run `python3 .claude/skills/test-api/live_check.py ai`: the logged total equals the
      cost-log sum to the cent.

@@ -113,7 +113,8 @@ def test_cap_is_409(tmp_path) -> None:
 def test_near_cap_is_409_with_its_own_message(tmp_path) -> None:
     """Under the cap but too close for this call's worst case: refused without claiming the cap
     was reached (the status still says cap_reached false, so the wording must match it)."""
-    settings, store, budget = _setup(tmp_path, offset=249.999)
+    # Questions run on Haiku, so the worst case is a fraction of a cent.
+    settings, store, budget = _setup(tmp_path, offset=249.9999)
     assert not budget.cap_reached()
     with pytest.raises(FeatureError) as err:
         _call(settings, budget, QueueModelClient([]))

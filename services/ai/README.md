@@ -29,11 +29,24 @@ Tests (`uv run pytest`) use a fake model client. No test calls the real model.
 | Variable | Default | Meaning |
 |----------|---------|---------|
 | `ANTHROPIC_API_KEY` | none | Claude key. With no key, AI is off |
-| `AI_MODEL` | `claude-sonnet-5-6` | Model for every AI feature (owner choice) |
+| `AI_MODEL` | none | When set, one model for every purpose (overrides the defaults below) |
+| `AI_MODEL_<PURPOSE>` | see below | Model for one purpose, e.g. `AI_MODEL_CALL_SUMMARY`; wins over `AI_MODEL` |
 | `AI_SPEND_OFFSET_USD` | `0` | AI spend made outside this app, counted toward the $250 cap |
 | `ANALYTICS_URL` | `http://localhost:8002` | Judge sample, question options and answers, page figures |
 | `INGESTION_URL` | `http://localhost:8001` | Where calls and conversations come from |
 | `AI_DB_PATH` | `services/ai/data/ai.db` | SQLite file for judge results, saved readings, takeaways, summaries and the cost log (gitignored) |
+
+Default model per purpose (constitution V: bulk work on the cheapest suitable model):
+
+| Purpose | Default model | Why |
+|---------|---------------|-----|
+| `call_summary` | `claude-haiku-5-5` | Bulk; passed 5/5 on the golden set, same as Sonnet |
+| `question` | `claude-haiku-5-5` | Bulk; passed 12/12, same as Sonnet, at ~1/20 of the cost |
+| `rewrite` | `claude-haiku-5-5` | One-off bulk job |
+| `judge` | `claude-sonnet-5-6` | Owner decision (more careful reading) |
+| `insights` | `claude-sonnet-5-6` | Owner decision (advice the marketer reads) |
+
+Haiku has no server-side refusal fallback, so requests to it leave out the fallback settings.
 
 Each value is read from the environment first. If a value is not set there, the service reads
 it from the repository's `.env` file. `.env` is gitignored. To turn AI on, add one line to it:
@@ -50,7 +63,7 @@ settings' `repr`.
 | Method | Path | What it does |
 |--------|------|--------------|
 | GET | `/health` | `{"status": "ok"}` |
-| GET | `/ai/status` | Whether AI is on, the model, judge spend and limit, total spend and cap, `cap_reached` (spec 4 screens use this, not `limit_reached`) |
+| GET | `/ai/status` | Whether AI is on, the main model and the model per purpose (`models`), judge spend and limit, total spend and cap, `cap_reached` (spec 4 screens use this, not `limit_reached`) |
 | POST | `/ai/judge-runs` | Judges the sample. Calls already scored for the same version are skipped, so a repeat run costs nothing. Answers `409` with no key |
 | GET | `/ai/judge-summary` | Stored verdicts for the current sample. Analytics reads it. Never calls the model |
 | POST | `/ai/rewrites` | Rewrites up to 120 transcripts. Used only by `scripts/rewrite_transcripts.py`. Answers `409` with no key |
@@ -59,13 +72,14 @@ settings' `repr`.
 | POST | `/ai/takeaways` | Body `{page: dashboard\|spend, version_mode}`. Fetches that page's figures from Analytics and returns 3 to 5 checked takeaways, or `unchecked` |
 | POST | `/ai/call-summaries` | Body `{call_id}`. Summary, what went well and what could be better for the call's latest version. `404` for an unknown call or a call with no conversation |
 | GET | `/ai/spend` | The AI spend report: logged, outside, total, cap, left; by purpose (always all five) and by model; the 20 newest calls. Works with no key |
-| GET | `/ai/spend/report.md` | The same report as a markdown download (`Content-Disposition: attachment; filename="ai-spend.md"`) |
+| GET | `/ai/spend/report.md` | The same report as a markdown download (`Content-Disposition: attachment; filename="ai-spend.md"`), including "Answer quality by purpose" |
+| POST | `/ai/evals` | Body `{models: [...]}` (1 to 3 IDs from the price table). Runs the golden eval set on each model, logs every call as purpose `eval`, returns pass counts, cost and time. Paid; `409` with no key, `422` for an unknown model |
 
 When Analytics, Ingestion or Claude cannot be reached, a route answers `502` with a message
 that names the service. With no key the AI feature routes answer `409` with the feature's "off"
 message; at the $250 cap they answer `409` with "AI spend has reached the $250 cap. Nothing else
-will be sent." The gateway exposes every route above except `/ai/rewrites`, `/ai/cost-log` and
-`/ai/judge-summary`.
+will be sent." The gateway exposes every route above except `/ai/rewrites`, `/ai/cost-log`,
+`/ai/judge-summary` and `/ai/evals`.
 
 ## Spec 4 features
 
@@ -121,6 +135,24 @@ will be sent." The gateway exposes every route above except `/ai/rewrites`, `/ai
 - **After each call.** The real token usage is logged and priced, and the log row replaces the
   reservation. A server-side fallback model gets its own row at its own price. A model that is
   not in the price table is priced at the highest listed rate.
+- **Quality on every row.** Each cost-log row also records the prompt version
+  (`PROMPT_VERSION` in each feature module, e.g. `summary-v1`), how long the call took and its
+  stop reason. The spend report's "Answer quality by purpose" table shows unusable answers,
+  average seconds and the prompt versions seen. Rows logged before this change have none.
+
+## Golden eval set
+
+`evals/golden.json` holds 12 questions (two out of scope), 5 calls to summarise, 6 judge labels
+(two per band) and 2 takeaway pages. Run it before changing a prompt or a purpose's model:
+
+```bash
+python3 scripts/run_evals.py --yes-spend --models claude-haiku-5-5,claude-sonnet-5-6
+```
+
+It refuses to run without `--yes-spend`, writes `docs/evals.md`, and every call goes through the
+$250 cap. The run on 2026-12-30 cost $0.23: Haiku passed 25/25 cases, Sonnet 23/25 (two judge
+cases read as OK where the rule label is Good). Bump the module's `PROMPT_VERSION` when its
+prompt changes.
 
 ## Transcript rewrite (done once)
 

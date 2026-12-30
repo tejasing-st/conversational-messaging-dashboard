@@ -38,11 +38,11 @@ def ref(mode) -> dict:
 
 
 def test_period_is_60_days(view, ref) -> None:
-    """The sample period runs Sep 1 to Oct 30, 2026: 60 days (SC-101)."""
+    """The sample period runs Aug 31 to Oct 29, 2026 in location time: 60 days (SC-101)."""
     assert view.period is not None
     assert view.period.days == ref["period_days"] == 60
-    assert view.period.start.isoformat() == ref["period_start"] == "2026-09-01"
-    assert view.period.end.isoformat() == ref["period_end"] == "2026-10-30"
+    assert view.period.start.isoformat() == ref["period_start"] == "2026-08-31"
+    assert view.period.end.isoformat() == ref["period_end"] == "2026-10-29"
 
 
 def test_total_spend_is_85800(view, ref) -> None:

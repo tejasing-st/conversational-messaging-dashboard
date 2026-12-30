@@ -21,10 +21,10 @@ class FakeModelClient:
         self._respond = respond or (lambda _s, _p: verdict("Good", "All key steps happened."))
 
     async def parse(self, *, system: str, prompt: str, output_model: type, max_tokens: int,
-                    ) -> ModelResult:
+                    model: str | None = None) -> ModelResult:
         """Record the request and return the scripted result."""
         self.requests.append({"system": system, "prompt": prompt, "output_model": output_model,
-                              "max_tokens": max_tokens})
+                              "max_tokens": max_tokens, "model": model})
         return self._respond(system, prompt)
 
 
@@ -65,10 +65,10 @@ class QueueModelClient(FakeModelClient):
         self.results = list(results or [])
 
     async def parse(self, *, system: str, prompt: str, output_model: type, max_tokens: int,
-                    ) -> ModelResult:
+                    model: str | None = None) -> ModelResult:
         """Record the request and return the next queued result."""
         self.requests.append({"system": system, "prompt": prompt, "output_model": output_model,
-                              "max_tokens": max_tokens})
+                              "max_tokens": max_tokens, "model": model})
         if not self.results:
             raise AssertionError("QueueModelClient called more times than results were queued")
         return self.results.pop(0)

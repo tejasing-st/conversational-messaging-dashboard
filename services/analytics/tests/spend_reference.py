@@ -8,6 +8,7 @@ text (FR-102 to FR-117) directly rather than the implementation's structure.
 import csv
 from datetime import datetime, timezone
 from pathlib import Path
+from zoneinfo import ZoneInfo
 
 SAMPLE = Path(__file__).resolve().parents[3] / "sample-data"
 CHANNEL_NAMES = {
@@ -94,7 +95,10 @@ def reference(mode: str = "latest") -> dict:
     campaigns = {c["campaign_id"]: c for c in read("campaigns.csv")}
     location_names = {loc["location_id"]: loc["name"] for loc in read("locations.csv")}
 
-    dates = [_utc(r["started_at"]).date() for r in calls]
+    # Each call counts on its local start date (its location's timezone; UTC when unknown).
+    zones = {loc["location_id"]: ZoneInfo(loc["timezone"]) for loc in read("locations.csv")}
+    dates = [_utc(r["started_at"]).astimezone(zones.get(r["location_id"], timezone.utc)).date()
+             for r in calls]
     days = (max(dates) - min(dates)).days + 1
     spend = {cid: float(c["daily_budget_usd"]) * days for cid, c in campaigns.items()}
 

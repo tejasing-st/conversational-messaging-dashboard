@@ -926,7 +926,7 @@
           "end"
         ],
         "title": "DateRange",
-        "description": "First and last call start date (UTC) of the loaded data."
+        "description": "First and last local call start date of the loaded data."
       },
       "DayCount": {
         "properties": {
@@ -934,7 +934,7 @@
             "type": "string",
             "format": "date",
             "title": "Date",
-            "description": "UTC date of started_at"
+            "description": "Local date of started_at at the call's location"
           },
           "count": {
             "type": "integer",
@@ -947,7 +947,7 @@
           "count"
         ],
         "title": "DayCount",
-        "description": "Calls started on one UTC date."
+        "description": "Calls started on one local date (the location's timezone; UTC when unknown)."
       },
       "Disagreement": {
         "properties": {
@@ -1072,7 +1072,7 @@
               }
             ],
             "title": "Date From",
-            "description": "Call start date (UTC), included"
+            "description": "Local call start date, included"
           },
           "date_to": {
             "anyOf": [
@@ -1085,7 +1085,7 @@
               }
             ],
             "title": "Date To",
-            "description": "Call start date (UTC), included"
+            "description": "Local call start date, included"
           },
           "campaigns": {
             "items": {
@@ -1755,7 +1755,7 @@
           "days"
         ],
         "title": "Period",
-        "description": "Days from the first to the last call start date, UTC, both counted (FR-102)."
+        "description": "Days from the first to the last local call start date, both counted (FR-102)."
       },
       "Problem": {
         "properties": {

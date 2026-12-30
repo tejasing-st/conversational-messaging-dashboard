@@ -28,6 +28,8 @@ from ai.model_client import ModelClient
 from ai.models import Takeaway, TakeawayFigure, TakeawaysRequest, TakeawaysResult
 from ai.store import Store
 
+# Bump when SYSTEM_PROMPT or build_prompt changes; logged with every call (constitution IX).
+PROMPT_VERSION = "takeaways-v1"
 MAX_TOKENS = 1500
 MIN_KEPT = 3
 MAX_KEPT = 5
@@ -448,7 +450,8 @@ async def run_takeaways(*, settings: Settings, store: Store, budget: Budget,
         outcome = await call_model(
             settings=settings, budget=budget, model=model, feature=FEATURES["insights"],
             system=SYSTEM_PROMPT.format(page=page_name), prompt=build_prompt(figures),
-            output_model=ModelTakeaways, max_tokens=MAX_TOKENS)
+            output_model=ModelTakeaways, max_tokens=MAX_TOKENS,
+            prompt_version=PROMPT_VERSION)
         cost = outcome.cost_usd
         if not isinstance(outcome.parsed, ModelTakeaways):
             return TakeawaysResult(status="unchecked", message=UNCHECKED_MESSAGE)

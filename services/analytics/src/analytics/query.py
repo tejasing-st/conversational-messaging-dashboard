@@ -9,12 +9,13 @@ service only picks a StructuredQuestion from the allowed list, and this module c
 from collections import defaultdict
 from collections.abc import Callable
 from dataclasses import dataclass
-from datetime import date, timedelta
+from datetime import date, timedelta, tzinfo
 from typing import Any
 
 from analytics.agents import calls_for_mode
 from analytics.confidence import figure_with_confidence
 from analytics.history import CHANNEL_LABELS, UNKNOWN_LOCATION
+from analytics.local_time import local_date, zones_by_location
 from analytics.metrics import NO_CAMPAIGN, OUTCOMES, UNKNOWN_CAMPAIGN, UNKNOWN_OUTCOME
 from analytics.models import Figure, Period, RowKind, VersionMode
 from analytics.question_presets import QUESTION_GROUPS, quick_questions
@@ -143,11 +144,12 @@ class _Context:
     agent_names: dict[str, str]
     agent_types: dict[str, str]
     conversations: dict[str, Row]
+    zones: dict[str, tzinfo]
 
 
-def _day(call: Row) -> date:
-    """UTC start date of a call."""
-    return date.fromisoformat(call["started_at"][:10])
+def _day(call: Row, ctx: "_Context") -> date:
+    """Local start date of a call (its location's timezone; UTC when unknown)."""
+    return local_date(call, ctx.zones)
 
 
 def _fmt_date(day: date) -> str:
@@ -197,7 +199,7 @@ def _group_of(group: str, ctx: _Context) -> Callable[[Row], tuple[str, str]]:
 
     def week(call: Row) -> tuple[str, str]:
         """Monday-start week."""
-        monday = _week(_day(call))
+        monday = _week(_day(call, ctx))
         return monday.isoformat(), f"Week of {_fmt_date(monday)}"
 
     return {
@@ -210,7 +212,7 @@ def _group_of(group: str, ctx: _Context) -> Callable[[Row], tuple[str, str]]:
         "agent_type": lambda c: (_agent_type(c, ctx), type_labels[_agent_type(c, ctx)]),
         "outcome": lambda c: (c.get("outcome") or "unknown",
                               outcome_labels.get(c.get("outcome") or "unknown", UNKNOWN_OUTCOME)),
-        "day": lambda c: (_day(c).isoformat(), _fmt_date(_day(c))),
+        "day": lambda c: (_day(c, ctx).isoformat(), _fmt_date(_day(c, ctx))),
         "week": week,
     }[group]
 
@@ -370,7 +372,7 @@ def _apply_filters(calls: list[Row], filters: Filters, ctx: _Context, *,
     """Keep the calls that match every filter."""
     def keep(call: Row) -> bool:
         """True when the call passes every filter."""
-        day = _day(call)
+        day = _day(call, ctx)
         if filters.date_from and day < filters.date_from:
             return False
         if filters.date_to and day > filters.date_to:
@@ -480,6 +482,7 @@ def _context(campaigns: list[Row], locations: list[Row], conversations: list[Row
         agent_names={a["agent_id"]: a.get("name") or a["agent_id"] for a in agents},
         agent_types={a["agent_id"]: a["type"] for a in agents},
         conversations={c["call_id"]: c for c in conversations},
+        zones=zones_by_location(locations),
     )
 
 
@@ -505,7 +508,7 @@ def compute_query(question: StructuredQuestion, calls: list[Row], campaigns: lis
     ctx = _context(campaigns, locations, conversations, agents)
     metric, group, filters = question.metric.value, question.group_by.value, question.filters
     counted = calls_for_mode(calls, question.version_mode)
-    data_period = compute_period(counted)
+    data_period = compute_period(counted, ctx.zones)
     base = dict(question=question, metric_label=METRICS[metric].label,
                 metric_kind=METRICS[metric].kind, denominator_label=_denominator(metric, group))
     if data_period is None:
@@ -561,7 +564,7 @@ def query_options(calls: list[Row], campaigns: list[Row], locations: list[Row],
         Options for the reading panel and the AI reader.
     """
     latest = calls_for_mode(calls, VersionMode.latest)
-    period = compute_period(latest)
+    period = compute_period(latest, zones_by_location(locations))
     campaign_opts = [Option(key=c["campaign_id"], label=c["name"]) for c in campaigns]
     if any(not c.get("campaign_id") for c in latest):
         campaign_opts.append(Option(key="none", label=NO_CAMPAIGN))

@@ -83,8 +83,15 @@ the constitution and the existing code.
   $10 output per million tokens; cache reads not used). Estimated judge run: ~100 × (~1.5k in +
   ~150 out) ≈ $0.45, well under $15.
 - **Justification for the costlier tier** (Principle V): owner decision, for more realistic
-  rewritten transcripts and a more reliable judge; volumes are small (≈200 calls total).
-- **Alternatives**: Haiku 5.5 (cheapest; rejected by owner).
+  rewritten transcripts and a more reliable judge; volumes were expected to be small (≈200
+  calls total).
+- **Alternatives**: Haiku 5.5 (cheapest; rejected by owner at the time).
+- **Update 2026-12-30 (constitution v1.1.0)**: the expected volume did not hold: the cost log shows
+  4,869 rewrite calls ($31.50) and 200 judge calls ($0.79), all on Sonnet. Models are now set per
+  purpose (`AI_MODEL_<PURPOSE>`, spec 4 FR-327). The rewrite, a bulk job, defaults to Haiku 5.5.
+  The judge stays on Sonnet (owner decision); on the golden set (docs/evals.md) Sonnet matched
+  4 of 6 judge labels and Haiku 6 of 6, at about a twentieth of the cost, so the judge is the
+  first candidate to move once a bigger labelled set confirms it.
 
 ## R8. Budget guards
 

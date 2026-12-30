@@ -115,10 +115,17 @@ call in the filter, unanswered and not qualified included (Principle VI).
 
 ## R7. Model and cost **(owner model choice)**
 
-- **Decision**: One configured model, `AI_MODEL` (default `claude-sonnet-5-6`), for questions,
-  takeaways and summaries.
-- **Written justification for the costlier tier**: owner decision of 2026-12-29 (spec
-  Clarifications).
+- **Decision (updated 2026-12-30, constitution v1.1.0)**: a model per purpose (FR-327).
+  Question readings and call summaries default to `claude-haiku-5-5`; takeaways stay on
+  `claude-sonnet-5-6`. `AI_MODEL` sets every purpose, `AI_MODEL_<PURPOSE>` one.
+- **Why**: before the change every purpose ran on Sonnet, and the bulk purposes cost the most:
+  call summaries 18,049 calls ($83.73), question readings 3,571 ($33.62). On the golden set
+  (docs/evals.md, run 2026-12-30 for $0.23) Haiku passed 12/12 questions and 5/5 summaries, the
+  same as Sonnet, at about a twentieth of the cost (questions $0.005 vs $0.090).
+- **Written justification for the costlier tier (takeaways)**: owner decision; takeaways are few
+  (100 calls, $4.39 so far) and are read by the marketer as advice. Haiku passed 2/2 takeaway
+  pages too, so takeaways can move once a bigger set confirms it.
+- **Previous decision**: one model, Sonnet, for every purpose (owner decision of 2026-12-29).
 - **Rough cost per uncached request** ($2 / $10 per million input / output tokens):
 
   | Request | Input tokens | Output tokens | Cost |

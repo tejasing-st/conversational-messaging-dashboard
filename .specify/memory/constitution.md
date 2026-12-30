@@ -1,3 +1,13 @@
+<!--
+Sync impact report (1.0.0 -> 1.1.0, 2026-12-30)
+- Principle V expanded: models are chosen per purpose; bulk work defaults to the cheapest model;
+  a written justification must use measured eval results and real call volumes.
+- Principle IX added: AI quality and evaluation (versioned prompts, golden eval set, quality
+  logging).
+- Development Workflow: paid AI runs need a stated budget, a written purpose and owner approval.
+- Templates: no change needed. Specs updated: spec 1 FR-016, spec 2 FR-102, spec 3 research R7,
+  spec 4 FR-321, FR-327, FR-328 and research R7.
+-->
 # Conversational Messaging Dashboard Constitution
 
 ## Core Principles
@@ -33,8 +43,10 @@ makes them pass (Red-Green-Refactor). Core data logic MUST have tests.
 - Core dashboard views MUST work without any LLM.
 - Every LLM call MUST be logged with model, purpose, and cost.
 - A hard budget guard MUST block LLM calls that would exceed the $250 API cap.
-- The cheapest suitable model MUST be the default; using a costlier model MUST be justified
-  in writing.
+- The model MUST be chosen per purpose (for example call summaries, question readings, the
+  judge). Bulk or simple work MUST default to the cheapest suitable model; using a costlier model
+  for a purpose MUST be justified in writing, with measured eval results (Principle IX) and the
+  purpose's real call volume.
 
 ### VI. Data Integrity and Messy-Data Handling
 
@@ -53,6 +65,15 @@ no jargon, and actionable results.
 Secrets (including API keys) MUST NOT be committed. Configuration secrets MUST be supplied via
 environment variables.
 
+### IX. AI Quality and Evaluation
+
+- Every prompt MUST carry a version in code, and every logged AI call MUST record that prompt
+  version, how long the call took and how it ended (stop reason), so quality is tracked per
+  purpose alongside cost.
+- A golden eval set MUST cover every AI purpose, graded by plain code. It MUST be run on the
+  candidate model(s) before a prompt or a purpose's model is changed, and the result recorded.
+- Eval runs are paid AI calls: they go through the same budget guard and cost log as features.
+
 ## Technology & Runtime Constraints
 
 - Backend: Python with FastAPI.
@@ -70,6 +91,9 @@ environment variables.
 - A change is complete only when its tests pass, docstrings, service README, and OpenAPI spec
   are updated, and no secret is present in the diff.
 - `/speckit-analyze` MUST report no constitution conflicts before implementation begins.
+- Automated tests MUST NOT call a real model. A paid AI run (an eval, a bulk rewrite, an
+  end-to-end check) MUST have a stated budget, a written purpose and the owner's approval before
+  it starts, and its cost MUST be explained in the decision summary.
 
 ## Governance
 
@@ -78,4 +102,4 @@ amendment MUST bump the version using semantic versioning (MAJOR: principle remo
 redefinition; MINOR: new or materially expanded principle; PATCH: clarification). Compliance
 MUST be checked at `/speckit-analyze` and during review.
 
-**Version**: 1.0.0 | **Ratified**: 2026-12-28 | **Last Amended**: 2026-12-28
+**Version**: 1.1.0 | **Ratified**: 2026-12-28 | **Last Amended**: 2026-12-30

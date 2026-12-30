@@ -23,6 +23,8 @@ from ai.model_client import ModelClient
 from ai.models import CallSummary, CallSummaryRequest
 from ai.store import Store
 
+# Bump when SYSTEM_PROMPT or build_prompt changes; logged with every call (constitution IX).
+PROMPT_VERSION = "summary-v1"
 MAX_TOKENS = 800
 MAX_ITEMS = 3
 NO_CALL_MESSAGE = "No call with this ID."
@@ -149,7 +151,8 @@ async def summarise_call(*, settings: Settings, store: Store, budget: Budget,
         outcome = await call_model(
             settings=settings, budget=budget, model=model, feature=FEATURES["call_summary"],
             system=SYSTEM_PROMPT, prompt=build_prompt(latest, conversation, agent_type),
-            output_model=ModelSummary, max_tokens=MAX_TOKENS, call_id=call_id)
+            output_model=ModelSummary, max_tokens=MAX_TOKENS, call_id=call_id,
+            prompt_version=PROMPT_VERSION)
         cost = outcome.cost_usd
         parsed = outcome.parsed
         if not isinstance(parsed, ModelSummary):

@@ -60,8 +60,8 @@ class SortOrder(str, Enum):
 class Filters(BaseModel):
     """Optional filters; lists OR within a field, fields AND together (data-model.md Filters)."""
 
-    date_from: dt.date | None = Field(default=None, description="Call start date (UTC), included")
-    date_to: dt.date | None = Field(default=None, description="Call start date (UTC), included")
+    date_from: dt.date | None = Field(default=None, description="Local call start date, included")
+    date_to: dt.date | None = Field(default=None, description="Local call start date, included")
     campaigns: list[str] = Field(default_factory=list,
                                  description='Campaign IDs; "none" = calls with no campaign')
     channels: list[str] = Field(default_factory=list, description="Channel keys")
@@ -87,7 +87,7 @@ class StructuredQuestion(BaseModel):
 
 
 class DateRange(BaseModel):
-    """First and last call start date (UTC) of the loaded data."""
+    """First and last local call start date of the loaded data."""
 
     start: dt.date
     end: dt.date

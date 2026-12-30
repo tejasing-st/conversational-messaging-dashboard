@@ -14,12 +14,28 @@ they are not git tags.
 
 ### Added
 
+- AI model per purpose (constitution v1.1.0): call summaries, question readings and transcript
+  rewrites default to Claude Haiku 5.5; the judge and takeaways stay on Sonnet 5.6. Set
+  `AI_MODEL` for one model everywhere or `AI_MODEL_<PURPOSE>` for one purpose. `GET /ai/status`
+  lists the model per purpose. Saved answers are kept.
+- Every cost-log row records the prompt version, how long the call took and how it ended. The
+  AI spend report adds "Answer quality by purpose" (unusable answers, average seconds, prompt
+  versions).
+- Golden eval set (`services/ai/evals/golden.json`), `POST /ai/evals` and
+  `scripts/run_evals.py --yes-spend`, which writes `docs/evals.md`. Eval calls are logged as
+  "Model evaluation" inside the $250 cap. First run: $0.23; Haiku 25/25, Sonnet 23/25.
+
 - Dashboard: a "Booking rate" tile after "Answer rate", counted out of answered calls (30.5%,
   "1,204 of 3,945 answered calls" on the sample data; 28.2% across all versions), with its
   confidence badge. It matches the booking rate on Agents, Paths and Ask. AI takeaways on the
   Dashboard can cite it ("Booking rate (of answered calls)").
 
 ### Changed
+
+- Calls count on their location's local date (each location's timezone), not the UTC date: the
+  Dashboard chart is now "Calls per day (location time)", and the spend period and Ask date
+  filters and day/week groups use the same dates. On the sample data 322 of 5,000 calls move one
+  day; the period is Aug 31 – Oct 29, 2026, still 60 days, so spend figures don't change.
 
 - Tab names, written for marketers: "Spend" is now "Campaign spend", "Paths" is "Call steps",
   "Scoring" is "Call quality" and "Call history" is "Find a call". Each page title matches its

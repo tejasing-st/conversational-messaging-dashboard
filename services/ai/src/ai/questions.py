@@ -28,6 +28,8 @@ from ai.names import resolve_name, suggest_names
 from ai.store import Store
 
 MAX_QUESTION_CHARS = 500
+# Bump when SYSTEM_PROMPT or build_prompt changes; logged with every call (constitution IX).
+PROMPT_VERSION = "question-v1"
 MAX_TOKENS = 1000
 MAX_NOTES = 5
 LENGTH_MESSAGE = "Questions can be up to 500 characters."
@@ -221,7 +223,8 @@ async def answer_question(*, settings: Settings, store: Store, budget: Budget,
         outcome = await call_model(
             settings=settings, budget=budget, model=model, feature=FEATURES["question"],
             system=build_system_prompt(options), prompt=build_prompt(question),
-            output_model=ModelReading, max_tokens=MAX_TOKENS)
+            output_model=ModelReading, max_tokens=MAX_TOKENS,
+            prompt_version=PROMPT_VERSION)
         cost = outcome.cost_usd
         if not isinstance(outcome.parsed, ModelReading):
             return QuestionResult(status="unreadable", message=UNREADABLE_MESSAGE)

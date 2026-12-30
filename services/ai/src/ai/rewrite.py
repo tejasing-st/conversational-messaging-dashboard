@@ -8,16 +8,20 @@ are inputs the model must follow, never outputs, so they cannot change.
 """
 
 import asyncio
+import time
 
 from pydantic import BaseModel, Field
 
-from ai.budget import Budget, LimitReached, estimate_cost
+from ai.budget import Budget, CallQuality, LimitReached, estimate_cost
 from ai.clients import ServiceUnavailable
 from ai.config import Settings
+from ai.feature_call import elapsed_ms
 from ai.judge import AI_OFF_MESSAGE, CAP_MESSAGE, FAILURE_REASONS, OUTCOME_NAMES, STEP_NAMES, AiOff
 from ai.model_client import ClaudeUnavailable, ModelClient
 
 MAX_ITEMS = 120
+# Bump when SYSTEM_PROMPT or build_prompt changes; logged with every call (constitution IX).
+PROMPT_VERSION = "rewrite-v1"
 MAX_TOKENS = 2000
 PARALLEL = 8
 COULD_NOT_REWRITE = "AI could not rewrite"
@@ -133,19 +137,23 @@ async def run_rewrites(*, settings: Settings, budget: Budget, model: ModelClient
             prompt = build_prompt(item)
             try:
                 reservation = await budget.reserve(
-                    "rewrite", estimate_cost(settings.model, SYSTEM_PROMPT + prompt, MAX_TOKENS))
+                    "rewrite", estimate_cost(settings.model_for("rewrite"),
+                                             SYSTEM_PROMPT + prompt, MAX_TOKENS))
             except LimitReached:
                 state["capped"] = True
                 return skipped
+            started = time.perf_counter()
             try:
                 result = await model.parse(system=SYSTEM_PROMPT, prompt=prompt,
                                            output_model=RewrittenTranscript,
-                                           max_tokens=MAX_TOKENS)
+                                           max_tokens=MAX_TOKENS,
+                                           model=settings.model_for("rewrite"))
             except ClaudeUnavailable as error:
                 await budget.release(reservation)
                 raise ServiceUnavailable("Claude") from error
+            quality = CallQuality(PROMPT_VERSION, elapsed_ms(started), result.stop_reason)
             state["cost"] += await budget.record_usage(reservation, result.usage,
-                                                       call_id=item.call_id)
+                                                       call_id=item.call_id, quality=quality)
             text = getattr(result.parsed, "transcript", "") or ""
             if result.stop_reason != "end_turn" or not text.strip():
                 return _failed(item, result.stop_reason if result.parsed is None else "invalid_output")

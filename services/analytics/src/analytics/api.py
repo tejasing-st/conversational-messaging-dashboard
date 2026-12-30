@@ -65,12 +65,12 @@ async def metrics_summary(
     """Return the core dashboard metrics (spec FR-012 to FR-017a)."""
     client = _ingestion(request)
     try:
-        calls, campaigns = await asyncio.gather(
-            client.fetch_call_versions(), client.fetch_campaigns()
+        calls, campaigns, locations = await asyncio.gather(
+            client.fetch_call_versions(), client.fetch_campaigns(), client.fetch_locations()
         )
     except IngestionUnavailable as error:
         raise ProblemError(502, str(error), {"service": "Ingestion"}) from error
-    return await asyncio.to_thread(compute_summary, calls, campaigns, version_mode)
+    return await asyncio.to_thread(compute_summary, calls, campaigns, version_mode, locations)
 
 
 @router.get(

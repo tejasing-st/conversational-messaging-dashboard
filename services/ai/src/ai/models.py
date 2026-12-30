@@ -20,6 +20,13 @@ PURPOSE_LABELS: dict[str, str] = {
     "insights": "AI takeaways",
     "call_summary": "Call summaries",
 }
+# Purposes outside the five fixed spend-page rows; listed after them only when used.
+OTHER_PURPOSE_LABELS: dict[str, str] = {"eval": "Model evaluation"}
+
+
+def purpose_label(purpose: str) -> str:
+    """Plain label for a cost-log purpose, or the purpose itself if unknown."""
+    return PURPOSE_LABELS.get(purpose) or OTHER_PURPOSE_LABELS.get(purpose, purpose)
 
 
 class AiStatus(BaseModel):
@@ -27,6 +34,8 @@ class AiStatus(BaseModel):
 
     ai_enabled: bool = Field(description="True when a Claude key is configured")
     model: str
+    models: dict[str, str] = Field(
+        default_factory=dict, description="Model used by each cost-log purpose")
     judge_spend_usd: float
     judge_limit_usd: float
     total_spend_usd: float = Field(description="Spend logged by the app plus the offset")
@@ -87,6 +96,11 @@ class CostLogEntry(BaseModel):
     output_tokens: int
     cost_usd: float
     call_id: str | None = None
+    prompt_version: str | None = Field(
+        default=None, description="Prompt version sent; empty for calls logged before v1.1.0")
+    latency_ms: int | None = Field(default=None, description="How long the call took")
+    stop_reason: str | None = Field(
+        default=None, description="How the answer ended: end_turn, refusal, max_tokens, ...")
 
     @computed_field(description="Plain label for the purpose, e.g. \"AI takeaways\"")
     @property
@@ -96,7 +110,7 @@ class CostLogEntry(BaseModel):
         Returns:
             The label the AI spend page shows.
         """
-        return PURPOSE_LABELS.get(self.purpose, self.purpose)
+        return purpose_label(self.purpose)
 
 
 # --- spec 4: questions (data-model.md QuestionRequest / QuestionResult) ---------------------
@@ -149,6 +163,17 @@ class BreakdownRow(BaseModel):
     cost_usd: float = Field(description="Rounded to the cent")
 
 
+class QualityRow(BaseModel):
+    """Answer quality for one purpose, from calls logged with quality data (constitution IX)."""
+
+    key: str
+    label: str
+    calls: int = Field(description="Calls logged with quality data")
+    unusable: int = Field(description="Calls whose answer did not end normally (not end_turn)")
+    avg_seconds: float | None = Field(description="Average call time; empty with no data")
+    prompt_versions: list[str] = Field(description="Prompt versions seen, sorted")
+
+
 class SpendReport(BaseModel):
     """What AI has cost so far, against the $250 cap (spec 4 F11)."""
 
@@ -162,6 +187,9 @@ class SpendReport(BaseModel):
         description="All five purposes in fixed order, zeros where unused")
     by_model: list[BreakdownRow] = Field(description="Cost descending")
     recent: list[CostLogEntry] = Field(description="The 20 newest entries")
+    quality: list[QualityRow] = Field(
+        default_factory=list,
+        description="Per purpose present in the log: unusable answers, average time, prompts")
 
 
 # --- spec 4: AI takeaways (data-model.md TakeawaysRequest / TakeawaysResult) ----------------
@@ -221,3 +249,42 @@ class CallSummary(BaseModel):
     could_be_better: list[str] = Field(min_length=1, max_length=3)
     cached: bool = False
     cost_usd: float = 0.0
+
+
+# --- model evaluation (constitution IX; spec 4 FR-327) ---------------------------------------
+
+
+class EvalRequest(BaseModel):
+    """Which models to run the golden set on."""
+
+    models: list[str] = Field(min_length=1, max_length=3,
+                              description="Model IDs from the price table, e.g. claude-haiku-5-5")
+
+
+class EvalCase(BaseModel):
+    """One golden case's result on one model."""
+
+    model: str
+    purpose: str = Field(description='"question", "call_summary", "judge" or "insights"')
+    case: str = Field(description="The question, call ID or page")
+    passed: bool
+    note: str = Field(description="What was expected and what came back")
+
+
+class EvalRow(BaseModel):
+    """Pass count, cost and time for one model and purpose."""
+
+    model: str
+    purpose: str
+    cases: int
+    passed: int
+    cost_usd: float = Field(description="Rounded to a tenth of a cent")
+    avg_seconds: float | None
+
+
+class EvalReport(BaseModel):
+    """The golden set's results per model (constitution IX)."""
+
+    rows: list[EvalRow]
+    cases: list[EvalCase]
+    total_cost_usd: float

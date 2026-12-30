@@ -1082,6 +1082,14 @@
             "type": "string",
             "title": "Model"
           },
+          "models": {
+            "additionalProperties": {
+              "type": "string"
+            },
+            "type": "object",
+            "title": "Models",
+            "description": "Model used by each cost-log purpose"
+          },
           "judge_spend_usd": {
             "type": "number",
             "title": "Judge Spend Usd"
@@ -1683,6 +1691,42 @@
             ],
             "title": "Call Id"
           },
+          "prompt_version": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Prompt Version",
+            "description": "Prompt version sent; empty for calls logged before v1.1.0"
+          },
+          "latency_ms": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Latency Ms",
+            "description": "How long the call took"
+          },
+          "stop_reason": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Stop Reason",
+            "description": "How the answer ended: end_turn, refusal, max_tokens, ..."
+          },
           "purpose_label": {
             "type": "string",
             "title": "Purpose Label",
@@ -1759,7 +1803,7 @@
           "end"
         ],
         "title": "DateRange",
-        "description": "First and last call start date (UTC) of the loaded data."
+        "description": "First and last local call start date of the loaded data."
       },
       "DayCount": {
         "properties": {
@@ -1767,7 +1811,7 @@
             "type": "string",
             "format": "date",
             "title": "Date",
-            "description": "UTC date of started_at"
+            "description": "Local date of started_at at the call's location"
           },
           "count": {
             "type": "integer",
@@ -1780,7 +1824,7 @@
           "count"
         ],
         "title": "DayCount",
-        "description": "Calls started on one UTC date."
+        "description": "Calls started on one local date (the location's timezone; UTC when unknown)."
       },
       "Disagreement": {
         "properties": {
@@ -1810,6 +1854,140 @@
         ],
         "title": "Disagreement",
         "description": "A call where the AI judge's band differs from the rule band (FR-219)."
+      },
+      "EvalCase": {
+        "properties": {
+          "model": {
+            "type": "string",
+            "title": "Model"
+          },
+          "purpose": {
+            "type": "string",
+            "title": "Purpose",
+            "description": "\"question\", \"call_summary\", \"judge\" or \"insights\""
+          },
+          "case": {
+            "type": "string",
+            "title": "Case",
+            "description": "The question, call ID or page"
+          },
+          "passed": {
+            "type": "boolean",
+            "title": "Passed"
+          },
+          "note": {
+            "type": "string",
+            "title": "Note",
+            "description": "What was expected and what came back"
+          }
+        },
+        "type": "object",
+        "required": [
+          "model",
+          "purpose",
+          "case",
+          "passed",
+          "note"
+        ],
+        "title": "EvalCase",
+        "description": "One golden case's result on one model."
+      },
+      "EvalReport": {
+        "properties": {
+          "rows": {
+            "items": {
+              "$ref": "#/components/schemas/EvalRow"
+            },
+            "type": "array",
+            "title": "Rows"
+          },
+          "cases": {
+            "items": {
+              "$ref": "#/components/schemas/EvalCase"
+            },
+            "type": "array",
+            "title": "Cases"
+          },
+          "total_cost_usd": {
+            "type": "number",
+            "title": "Total Cost Usd"
+          }
+        },
+        "type": "object",
+        "required": [
+          "rows",
+          "cases",
+          "total_cost_usd"
+        ],
+        "title": "EvalReport",
+        "description": "The golden set's results per model (constitution IX)."
+      },
+      "EvalRequest": {
+        "properties": {
+          "models": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "maxItems": 3,
+            "minItems": 1,
+            "title": "Models",
+            "description": "Model IDs from the price table, e.g. claude-haiku-5-5"
+          }
+        },
+        "type": "object",
+        "required": [
+          "models"
+        ],
+        "title": "EvalRequest",
+        "description": "Which models to run the golden set on."
+      },
+      "EvalRow": {
+        "properties": {
+          "model": {
+            "type": "string",
+            "title": "Model"
+          },
+          "purpose": {
+            "type": "string",
+            "title": "Purpose"
+          },
+          "cases": {
+            "type": "integer",
+            "title": "Cases"
+          },
+          "passed": {
+            "type": "integer",
+            "title": "Passed"
+          },
+          "cost_usd": {
+            "type": "number",
+            "title": "Cost Usd",
+            "description": "Rounded to a tenth of a cent"
+          },
+          "avg_seconds": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Avg Seconds"
+          }
+        },
+        "type": "object",
+        "required": [
+          "model",
+          "purpose",
+          "cases",
+          "passed",
+          "cost_usd",
+          "avg_seconds"
+        ],
+        "title": "EvalRow",
+        "description": "Pass count, cost and time for one model and purpose."
       },
       "Figure": {
         "properties": {
@@ -1917,7 +2095,7 @@
               }
             ],
             "title": "Date From",
-            "description": "Call start date (UTC), included"
+            "description": "Local call start date, included"
           },
           "date_to": {
             "anyOf": [
@@ -1930,7 +2108,7 @@
               }
             ],
             "title": "Date To",
-            "description": "Call start date (UTC), included"
+            "description": "Local call start date, included"
           },
           "campaigns": {
             "items": {
@@ -2745,7 +2923,7 @@
           "days"
         ],
         "title": "Period",
-        "description": "Days from the first to the last call start date, UTC, both counted (FR-102)."
+        "description": "Days from the first to the last local call start date, both counted (FR-102)."
       },
       "Problem": {
         "properties": {
@@ -2772,6 +2950,59 @@
         ],
         "title": "Problem",
         "description": "Shared error shape for all services."
+      },
+      "QualityRow": {
+        "properties": {
+          "key": {
+            "type": "string",
+            "title": "Key"
+          },
+          "label": {
+            "type": "string",
+            "title": "Label"
+          },
+          "calls": {
+            "type": "integer",
+            "title": "Calls",
+            "description": "Calls logged with quality data"
+          },
+          "unusable": {
+            "type": "integer",
+            "title": "Unusable",
+            "description": "Calls whose answer did not end normally (not end_turn)"
+          },
+          "avg_seconds": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Avg Seconds",
+            "description": "Average call time; empty with no data"
+          },
+          "prompt_versions": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Prompt Versions",
+            "description": "Prompt versions seen, sorted"
+          }
+        },
+        "type": "object",
+        "required": [
+          "key",
+          "label",
+          "calls",
+          "unusable",
+          "avg_seconds",
+          "prompt_versions"
+        ],
+        "title": "QualityRow",
+        "description": "Answer quality for one purpose, from calls logged with quality data (constitution IX)."
       },
       "QueryAnswer": {
         "properties": {
@@ -3387,6 +3618,14 @@
             "type": "array",
             "title": "Recent",
             "description": "The 20 newest entries"
+          },
+          "quality": {
+            "items": {
+              "$ref": "#/components/schemas/QualityRow"
+            },
+            "type": "array",
+            "title": "Quality",
+            "description": "Per purpose present in the log: unusable answers, average time, prompts"
           }
         },
         "type": "object",

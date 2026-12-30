@@ -3,6 +3,11 @@
 The Claude key comes from ANTHROPIC_API_KEY in the environment or, when that is unset, from
 the repository's .env file (gitignored). A variable already in the environment wins. The key is
 kept out of repr and str and is never logged or returned by any route.
+
+Models are chosen per purpose (constitution V): bulk, simple work (call summaries, transcript
+rewrites, question readings) runs on the cheapest model, Haiku; the judge and takeaways, where
+the owner wants more careful reading, stay on Sonnet. AI_MODEL, when set, puts every purpose on
+one model; AI_MODEL_<PURPOSE> (for example AI_MODEL_CALL_SUMMARY) sets one purpose and wins.
 """
 
 import os
@@ -13,7 +18,17 @@ from pathlib import Path
 REPO_ROOT = Path(__file__).resolve().parents[4]
 DEFAULT_ENV_FILE = REPO_ROOT / ".env"
 DEFAULT_DB_PATH = Path(__file__).resolve().parents[2] / "data" / "ai.db"
-DEFAULT_MODEL = "claude-sonnet-5-6"
+SONNET = "claude-sonnet-5-6"
+HAIKU = "claude-haiku-5-5"
+DEFAULT_MODEL = SONNET
+# Default model per cost-log purpose. A purpose missing here uses the main model.
+DEFAULT_MODELS: dict[str, str] = {
+    "call_summary": HAIKU,
+    "rewrite": HAIKU,
+    "question": HAIKU,
+    "judge": SONNET,
+    "insights": SONNET,
+}
 JUDGE_LIMIT_USD = 15.0
 PROJECT_CAP_USD = 250.0
 
@@ -24,6 +39,7 @@ class Settings:
 
     api_key: str | None = field(repr=False)
     model: str = DEFAULT_MODEL
+    models: dict[str, str] = field(default_factory=lambda: dict(DEFAULT_MODELS))
     analytics_url: str = "http://localhost:8002"
     ingestion_url: str = "http://localhost:8001"
     db_path: Path = DEFAULT_DB_PATH
@@ -35,6 +51,10 @@ class Settings:
     def ai_enabled(self) -> bool:
         """True when a Claude key is configured."""
         return bool(self.api_key)
+
+    def model_for(self, purpose: str) -> str:
+        """The model a purpose's calls use; the main model when the purpose has no entry."""
+        return self.models.get(purpose, self.model)
 
     def __str__(self) -> str:
         """Same as repr, so the key never shows."""
@@ -91,9 +111,16 @@ def load_settings(env: Mapping[str, str] | None = None,
             value = file_values.get(name, default)
         return value or default
 
+    main_model = get("AI_MODEL")
+    models = {purpose: main_model or default for purpose, default in DEFAULT_MODELS.items()}
+    names = set(env) | set(file_values)
+    for name in names:
+        if name.startswith("AI_MODEL_") and get(name):
+            models[name[len("AI_MODEL_"):].lower()] = get(name)
     return Settings(
         api_key=get("ANTHROPIC_API_KEY") or None,
-        model=get("AI_MODEL", DEFAULT_MODEL),
+        model=main_model or DEFAULT_MODEL,
+        models=models,
         analytics_url=get("ANALYTICS_URL", "http://localhost:8002"),
         ingestion_url=get("INGESTION_URL", "http://localhost:8001"),
         db_path=Path(get("AI_DB_PATH", str(DEFAULT_DB_PATH))),

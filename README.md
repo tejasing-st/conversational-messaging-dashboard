@@ -98,6 +98,10 @@ Details: [AI service README](services/ai/README.md).
 To write the AI spend breakdown to `docs/ai-spend.md`, run `make ai-spend` while the app is
 running. It gives the same figures as the page's *Download report* button.
 
+Each AI purpose has its own model: bulk work (call summaries, question readings) runs on Haiku
+5.5, and the judge and takeaways on Sonnet 5.6. A golden eval set checks the choice before a
+prompt or model changes; the latest results are in [docs/evals.md](docs/evals.md).
+
 Press `Ctrl+C` in the terminal to stop everything, or run `./stop.sh` (or `make stop`) from any
 terminal. It stops this app's processes and frees ports 8000, 8001, 8002, 8003 and 5173. If another
 program is using one of those ports, it is named and left alone; `./stop.sh --force` stops it too.
@@ -151,6 +155,7 @@ Each part has its own README:
 | `scripts/generate_conversations.py` | Rebuilds `sample-data/conversations.csv` from the calls (same output every run) |
 | `scripts/rewrite_transcripts.py` | One-off: had the AI rewrite 132 sample transcripts (already done and committed) |
 | `scripts/export_ai_spend.py` | Writes the AI spend report to `docs/ai-spend.md` (`make ai-spend`) |
+| `scripts/run_evals.py` | Paid: runs the golden eval set on chosen models and writes `docs/evals.md` (needs `--yes-spend`) |
 | `specs/001-call-data-dashboard/` | Spec 1: upload, cleaning, dashboard, call history |
 | `specs/002-spend-nonlead-view/` | Spec 2: Campaign spend page (spend, cost per result, non-leads) |
 | `specs/003-agent-analysis-scoring/` | Spec 3: Agents, Call steps and Call quality pages, AI judge, confidence badges |
@@ -181,9 +186,9 @@ Defaults work out of the box. Override these with environment variables if neede
 | `INGESTION_DB_PATH` | `services/ingestion/data/ingestion.db` | Ingestion |
 | `INGESTION_URL` | `http://localhost:8001` | Analytics, gateway |
 | `ANALYTICS_URL` | `http://localhost:8002` | Gateway, AI |
-| `AI_URL` | `http://localhost:8003` | Analytics, gateway, `scripts/export_ai_spend.py` |
+| `AI_URL` | `http://localhost:8003` | Analytics, gateway, `scripts/export_ai_spend.py`, `scripts/run_evals.py` |
 | `ANTHROPIC_API_KEY` | none (AI off) | AI service only; put it in `.env` |
-| `AI_MODEL` | `claude-sonnet-5-6` | AI service |
+| `AI_MODEL`, `AI_MODEL_<PURPOSE>` | per purpose: Haiku 5.5 for summaries, questions and rewrites; Sonnet 5.6 for judge and takeaways | AI service ([details](services/ai/README.md#configuration)) |
 | `AI_SPEND_OFFSET_USD` | `0` | AI service: spend outside the app, counted toward the $250 cap |
 | `AI_DB_PATH` | `services/ai/data/ai.db` | AI service |
 | `VITE_GATEWAY_URL` | `http://localhost:8000` | UI |

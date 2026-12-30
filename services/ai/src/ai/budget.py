@@ -42,6 +42,15 @@ def estimate_cost(model: str, text: str, max_tokens: int) -> float:
     return (input_tokens * price_in + max_tokens * price_out) / 1_000_000
 
 
+@dataclass(frozen=True)
+class CallQuality:
+    """What is logged about a call besides its cost (constitution IX)."""
+
+    prompt_version: str | None = None
+    latency_ms: int | None = None
+    stop_reason: str | None = None
+
+
 class LimitReached(Exception):
     """Raised when a call would pass the judge limit ("judge") or the project cap ("cap")."""
 
@@ -127,21 +136,26 @@ class Budget:
                 self._open.remove(reservation)
 
     async def record(self, reservation: Reservation, model: str, input_tokens: int,
-                     output_tokens: int, call_id: str | None = None) -> CostRow:
+                     output_tokens: int, call_id: str | None = None,
+                     quality: CallQuality | None = None) -> CostRow:
         """Log a finished call and replace its reservation by the actual cost.
 
         Returns:
             The cost log row.
         """
+        q = quality or CallQuality()
         async with self._lock:
             row = self.store.add_cost(model, reservation.purpose, input_tokens, output_tokens,
-                                      cost_usd(model, input_tokens, output_tokens), call_id)
+                                      cost_usd(model, input_tokens, output_tokens), call_id,
+                                      prompt_version=q.prompt_version, latency_ms=q.latency_ms,
+                                      stop_reason=q.stop_reason)
             if reservation in self._open:
                 self._open.remove(reservation)
             return row
 
     async def record_usage(self, reservation: Reservation, usage: list[ModelUsage],
-                           call_id: str | None = None) -> float:
+                           call_id: str | None = None,
+                           quality: CallQuality | None = None) -> float:
         """Log every usage part of one request and settle its reservation.
 
         The first part replaces the reservation; later parts (a server-side fallback model)
@@ -152,20 +166,23 @@ class Budget:
             reservation: The money held for the request.
             usage: Usage by model, in the order the API reported it.
             call_id: The call the request was about, if any.
+            quality: Prompt version, latency and stop reason, logged on every part.
 
         Returns:
             The request's total cost in US dollars.
         """
+        q = quality or CallQuality()
         total = 0.0
         for index, part in enumerate(usage):
             if index == 0:
                 await self.record(reservation, part.model, part.input_tokens,
-                                  part.output_tokens, call_id=call_id)
+                                  part.output_tokens, call_id=call_id, quality=q)
             else:
                 self.store.add_cost(part.model, reservation.purpose, part.input_tokens,
                                     part.output_tokens,
                                     cost_usd(part.model, part.input_tokens, part.output_tokens),
-                                    call_id)
+                                    call_id, prompt_version=q.prompt_version,
+                                    latency_ms=q.latency_ms, stop_reason=q.stop_reason)
             total += cost_usd(part.model, part.input_tokens, part.output_tokens)
         if not usage:
             await self.release(reservation)

@@ -4,6 +4,10 @@ Tables: the cost log, judge results, and the spec 4 saved answers (readings, tak
 summaries). judge_results is keyed by (call_id, updated_at): a new verdict for the same call
 version replaces the stored one, never adds a second row. The saved-answer tables work the same
 way on their own keys. Cost log rows are never deleted.
+
+Each cost-log row also records the prompt version, how long the call took and how it ended
+(constitution IX), so answer quality can be tracked per purpose. Rows logged before these
+columns existed keep NULLs; an older file gains the columns when it is opened.
 """
 
 import json
@@ -21,7 +25,10 @@ CREATE TABLE IF NOT EXISTS cost_log (
     input_tokens INTEGER NOT NULL,
     output_tokens INTEGER NOT NULL,
     cost_usd REAL NOT NULL,
-    call_id TEXT
+    call_id TEXT,
+    prompt_version TEXT,
+    latency_ms INTEGER,
+    stop_reason TEXT
 );
 CREATE TABLE IF NOT EXISTS judge_results (
     call_id TEXT NOT NULL,
@@ -63,6 +70,10 @@ CREATE TABLE IF NOT EXISTS call_summaries (
 """
 
 
+# Columns added to cost_log after its first release, with their SQL types.
+_COST_LOG_ADDED = {"prompt_version": "TEXT", "latency_ms": "INTEGER", "stop_reason": "TEXT"}
+
+
 def now_utc() -> str:
     """Current time as ISO 8601 UTC text ending in 'Z'."""
     return datetime.now(timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ")
@@ -90,6 +101,9 @@ class CostRow:
     output_tokens: int
     cost_usd: float
     call_id: str | None
+    prompt_version: str | None = None
+    latency_ms: int | None = None
+    stop_reason: str | None = None
 
 
 @dataclass(frozen=True)
@@ -124,6 +138,10 @@ class Store:
             if columns and "conversation_hash" not in columns:
                 conn.execute("DROP TABLE call_summaries")
             conn.executescript(_SCHEMA)
+            present = {row[1] for row in conn.execute("PRAGMA table_info(cost_log)")}
+            for name, sql_type in _COST_LOG_ADDED.items():
+                if name not in present:
+                    conn.execute(f"ALTER TABLE cost_log ADD COLUMN {name} {sql_type}")
 
     def _connect(self) -> sqlite3.Connection:
         """Open a connection with rows readable by column name."""
@@ -132,8 +150,20 @@ class Store:
         return conn
 
     def add_cost(self, model: str, purpose: str, input_tokens: int, output_tokens: int,
-                 cost_usd: float, call_id: str | None) -> CostRow:
+                 cost_usd: float, call_id: str | None, *, prompt_version: str | None = None,
+                 latency_ms: int | None = None, stop_reason: str | None = None) -> CostRow:
         """Log one AI call.
+
+        Args:
+            model: Model that served (this part of) the call.
+            purpose: Cost-log purpose, e.g. "judge" or "call_summary".
+            input_tokens: Input tokens used.
+            output_tokens: Output tokens used.
+            cost_usd: Cost in US dollars.
+            call_id: The call the request was about, if any.
+            prompt_version: Version of the prompt that was sent.
+            latency_ms: How long the request took, in milliseconds.
+            stop_reason: How the answer ended (end_turn, refusal, max_tokens, ...).
 
         Returns:
             The stored row.
@@ -142,11 +172,14 @@ class Store:
         with self._connect() as conn:
             cur = conn.execute(
                 "INSERT INTO cost_log (at, model, purpose, input_tokens, output_tokens, cost_usd,"
-                " call_id) VALUES (?, ?, ?, ?, ?, ?, ?)",
-                (at, model, purpose, input_tokens, output_tokens, cost_usd, call_id),
+                " call_id, prompt_version, latency_ms, stop_reason)"
+                " VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)",
+                (at, model, purpose, input_tokens, output_tokens, cost_usd, call_id,
+                 prompt_version, latency_ms, stop_reason),
             )
             row_id = int(cur.lastrowid)
-        return CostRow(row_id, at, model, purpose, input_tokens, output_tokens, cost_usd, call_id)
+        return CostRow(row_id, at, model, purpose, input_tokens, output_tokens, cost_usd, call_id,
+                       prompt_version, latency_ms, stop_reason)
 
     def spend(self, purpose: str | None = None) -> float:
         """Total logged cost, for one purpose or all."""

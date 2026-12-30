@@ -16,7 +16,7 @@ Reference figures were computed from `sample-data/` on 2026-12-29.
 
 | # | Scenario | Expected |
 |---|----------|----------|
-| 1 | Open Spend page (latest version) | Period "Sep 1, 2026 – Oct 30, 2026, 60 days"; total spend $85,800.00 (SC-101) |
+| 1 | Open Spend page (latest version) | Period "Aug 31, 2026 – Oct 29, 2026, 60 days" (local dates); total spend $85,800.00 (SC-101) |
 | 2 | Campaign "Search - Brand Terms" row | Spend $9,000.00; 634 calls; non-lead share 33.6% — 213 of 634 calls; tagged "Above average non-leads" (all calls 32.4%) |
 | 3 | "Website - Organic" and "Direct - Listed Number" rows | Spend $0.00; cost numbers "—" with "No budget"; at bottom of table |
 | 4 | "No campaign" row | Calls 144; spend "—" with "No campaign"; non-lead share shown |

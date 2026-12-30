@@ -29,6 +29,7 @@ def test_all_mode_counts_every_version() -> None:
     ]
     respx.get(f"{INGESTION}/call-versions").mock(return_value=httpx.Response(200, json=calls))
     respx.get(f"{INGESTION}/campaigns").mock(return_value=httpx.Response(200, json=CAMPAIGNS))
+    respx.get(f"{INGESTION}/locations").mock(return_value=httpx.Response(200, json=[]))
     client = _client()
     all_body = client.get("/metrics/summary", params={"version_mode": "all"}).json()
     assert (all_body["version_mode"], all_body["total_calls"]) == ("all", 2)

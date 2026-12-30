@@ -79,9 +79,9 @@ export function formatDateTime(isoDateTime: string): string {
 }
 
 /**
- * Format the spend period, e.g. "Sep 1, 2026 – Oct 30, 2026, 60 days" (spec 2 FR-102).
- * @param start - First UTC date, YYYY-MM-DD.
- * @param end - Last UTC date, YYYY-MM-DD.
+ * Format the spend period, e.g. "Aug 31, 2026 – Oct 29, 2026, 60 days" (spec 2 FR-102).
+ * @param start - First local call date, YYYY-MM-DD.
+ * @param end - Last local call date, YYYY-MM-DD.
  * @param days - Days in the period, both ends counted.
  * @returns The formatted period.
  */

@@ -11,6 +11,8 @@ from ai.clients import ServiceUnavailable
 from ai.errors import ProblemError
 from ai.feature_call import FeatureError
 from ai.judge import AI_OFF_MESSAGE, CAP_MESSAGE, JUDGE_LIMIT_MESSAGE, AiOff, judge_summary, run_judge
+from ai.budget import PRICES
+from ai.models import EvalReport, EvalRequest
 from ai.models import (
     AiStatus,
     CallSummary,
@@ -25,6 +27,7 @@ from ai.models import (
     TakeawaysRequest,
     TakeawaysResult,
 )
+from ai.evals import run_evals
 from ai.questions import answer_question
 from ai.summaries import summarise_call
 from ai.takeaways import run_takeaways
@@ -58,7 +61,7 @@ def ai_status(request: Request) -> AiStatus:
     elif judge_reached:
         message = JUDGE_LIMIT_MESSAGE
     return AiStatus(
-        ai_enabled=settings.ai_enabled, model=settings.model,
+        ai_enabled=settings.ai_enabled, model=settings.model, models=dict(settings.models),
         judge_spend_usd=store.spend("judge"), judge_limit_usd=settings.judge_limit_usd,
         total_spend_usd=store.spend() + settings.spend_offset_usd,
         project_cap_usd=settings.project_cap_usd, limit_reached=judge_reached or cap_reached,
@@ -210,6 +213,30 @@ async def call_summaries(body: CallSummaryRequest, request: Request) -> CallSumm
         return await summarise_call(settings=state.settings, store=state.store,
                                     budget=state.budget, model=state.model_client,
                                     ingestion=state.ingestion, request=body)
+    except FeatureError as error:
+        raise ProblemError(error.status, error.message) from error
+    except ServiceUnavailable as error:
+        raise _unavailable(error, FEATURE_UNAVAILABLE) from error
+
+
+@router.post(
+    "/ai/evals",
+    response_model=EvalReport,
+    responses={409: {"model": Problem, "description": "AI is off (no key) or the $250 cap"},
+               422: {"model": Problem, "description": "A model is not in the price table"},
+               502: {"model": Problem, "description": "Analytics, Ingestion or Claude down"}},
+    tags=["ai"],
+)
+async def evals(body: EvalRequest, request: Request) -> EvalReport:
+    """Run the golden eval set on the given models (constitution IX; paid, logged as "eval")."""
+    unknown = [m for m in body.models if m not in PRICES]
+    if unknown:
+        raise ProblemError(422, f"Unknown model: {', '.join(unknown)}.")
+    state = request.app.state
+    try:
+        return await run_evals(settings=state.settings, budget=state.budget,
+                               model=state.model_client, analytics=state.analytics,
+                               ingestion=state.ingestion, models=body.models)
     except FeatureError as error:
         raise ProblemError(error.status, error.message) from error
     except ServiceUnavailable as error:
