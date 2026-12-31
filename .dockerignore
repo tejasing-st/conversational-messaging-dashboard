@@ -1,0 +1,23 @@
+# Keep secrets, local data and build output out of every image.
+.env
+.env.*
+!.env.example
+**/.venv
+**/__pycache__
+**/.pytest_cache
+**/node_modules
+**/dist
+**/data
+**/*.db
+**/*.sqlite*
+**/tests
+frontend/tests
+.git
+.claude
+specs
+docs
+test-data
+sample-data
+*.pdf
+*.pem
+*.key

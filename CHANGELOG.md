@@ -14,6 +14,12 @@ they are not git tags.
 
 ### Added
 
+- Deployment with Docker Compose on one server (`compose.yaml`, `deploy/`, `docs/deploy.md`):
+  an image per Python service, a Caddy front proxy that serves the built UI, proxies `/api`,
+  gets HTTPS certificates by itself and asks for a login (basic auth; refuses to start without
+  one). Only the proxy is published; SQLite data lives in named volumes; `.env` stays out of
+  every image.
+
 - Ask a question answers up to 3 questions in one message (FR-302a). One AI call reads them all;
   the answer panel shows each question as a heading with its own answer, and a note covers any
   past the 3rd. Question prompt `question-v2`: readings saved under the older prompt are read
@@ -36,6 +42,9 @@ they are not git tags.
   Dashboard can cite it ("Booking rate (of answered calls)").
 
 ### Changed
+
+- `.env.example` no longer sets `AI_MODEL`, which put every purpose on Sonnet and overrode the
+  per-purpose defaults; it is shown commented out instead.
 
 - The app opens on the Dashboard instead of Upload data.
 

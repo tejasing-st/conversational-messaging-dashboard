@@ -1,0 +1,28 @@
+# SITE_ADDRESS is a domain (dashboard.example.com) for automatic HTTPS, or :80 for plain HTTP
+# when trying the stack locally. BASIC_AUTH_HASH is made from BASIC_AUTH_PASSWORD at start-up
+# by caddy-entrypoint.sh.
+{$SITE_ADDRESS::80} {
+	encode gzip
+
+	basic_auth {
+		{$BASIC_AUTH_USER} {$BASIC_AUTH_HASH}
+	}
+
+	request_body {
+		max_size 100MB
+	}
+
+	handle /api/* {
+		reverse_proxy gateway:8000 {
+			transport http {
+				read_timeout 5m
+			}
+		}
+	}
+
+	handle {
+		root * /srv
+		try_files {path} /index.html
+		file_server
+	}
+}

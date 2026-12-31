@@ -106,6 +106,13 @@ Press `Ctrl+C` in the terminal to stop everything, or run `./stop.sh` (or `make 
 terminal. It stops this app's processes and frees ports 8000, 8001, 8002, 8003 and 5173. If another
 program is using one of those ports, it is named and left alone; `./stop.sh --force` stops it too.
 
+## Deploying
+
+One server with Docker Compose: `cp .env.example .env`, set `SITE_ADDRESS` (your domain, for
+automatic HTTPS) and `BASIC_AUTH_USER` / `BASIC_AUTH_PASSWORD`, then `docker compose up -d
+--build`. Caddy serves the UI, proxies `/api` to the gateway and asks for the login; the Python
+services are not published. Full steps, backups and limits: [docs/deploy.md](docs/deploy.md).
+
 ## Tests
 
 ```bash
