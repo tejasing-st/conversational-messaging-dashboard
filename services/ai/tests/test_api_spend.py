@@ -5,7 +5,7 @@ from fastapi.testclient import TestClient
 from ai.config import Settings
 from ai.main import create_app
 
-REPORT_KEYS = {"as_of", "logged_usd", "outside_usd", "total_usd", "cap_usd", "left_usd",
+REPORT_KEYS = {"as_of", "logged_usd", "outside_usd", "total_usd",
                "by_purpose", "by_model", "recent", "quality"}
 
 
@@ -21,7 +21,7 @@ def test_spend_works_with_no_key(tmp_path) -> None:
     assert response.status_code == 200
     body = response.json()
     assert set(body) == REPORT_KEYS
-    assert (body["outside_usd"], body["total_usd"], body["left_usd"]) == (2.5, 2.5, 247.5)
+    assert (body["outside_usd"], body["total_usd"]) == (2.5, 2.5)
     assert len(body["by_purpose"]) == 5
 
 
@@ -32,4 +32,4 @@ def test_markdown_download(tmp_path) -> None:
     assert response.headers["content-type"].startswith("text/markdown")
     assert response.headers["content-disposition"] == 'attachment; filename="ai-spend.md"'
     assert response.text.startswith("# AI spend")
-    assert "$247.50" in response.text
+    assert "$2.50" in response.text and "Cap" not in response.text

@@ -15,14 +15,15 @@ features in the product. Owner decisions (2026-12-29):
   allowed list (a metric, filters, a grouping and a version mode). The app computes the
   numbers itself and shows how it read the question. Questions outside the list get a plain
   "can't answer that yet". The stronger model tier (Sonnet) is used, by owner choice.
-- **F11**: a new AI spend page shows the total against the $250 cap, a breakdown by purpose and
+- **F11**: a new AI spend page shows the total spend, a breakdown by purpose and
   model, and recent AI calls. An export writes the spend breakdown as a document for the
   decision summary.
 - **F12**: custom questions count as an in-product AI feature. Two more are added: plain-English
   insights on the Dashboard and Spend pages, and a one-click AI summary of a call in Call
   history.
-- Core views keep working without a key. Every AI call is logged and stops at the $250 cap.
-- **Limits**: the new AI features have no separate spend limit; only the $250 cap applies.
+- Core views keep working without a key. Every AI call is logged with its cost.
+- **Limits**: the app sets no spending limit (removed 2026-12-30); the Claude key's own limit
+  applies.
 
 ## Clarifications
 
@@ -59,8 +60,8 @@ Owner decisions recorded after `/speckit-converge` compared the code with this s
   soon as it opens, with no inner "Get AI takeaways" button; keep that? → A: Keep and record it.
 - Q: With no key, should the takeaways header button stay (showing "off" inside the panel) or be
   replaced? → A: Replaced by the "off" text, as US3/AC4 and FR-324 say.
-- Q: At the $250 cap, how do saved takeaways and summaries stay visible? → A: They load
-  automatically (saved ones cost nothing); with nothing saved, only the cap message shows.
+- Q: At the $250 cap, how do saved takeaways and summaries stay visible? → A: Superseded on
+  2026-12-30: the app no longer has a cap.
 - Q: Where should the Ask page's ready-made questions (one-click buttons and the "Browse
   questions" list) live? → A: Served by Analytics with the query options, so the UI only renders
   them (FR-306a).
@@ -95,6 +96,11 @@ Owner decisions recorded after `/speckit-converge` compared the code with this s
   message has N questions. I answered the first 3; ask the others separately." The dropdowns
   follow the first question. Saved readings record the prompt version; readings saved under an
   older prompt are read again once. FR-302a added, FR-309 extended.
+- Q: Keep the app's own $250 cap and $15 judge limit? → A: No (owner decision). The app stops no
+  call at any amount and shows no cap or amount left; every call is still logged with its cost,
+  and the Claude key's own limit applies (a refused request is reported like any other Claude
+  failure). FR-310, FR-322, FR-323 and FR-328 changed; spec 3 FR-221 and FR-222 and
+  constitution V (v1.2.0) changed with it.
 
 ## User Scenarios & Testing *(mandatory)*
 
@@ -143,8 +149,7 @@ what can be asked.
 ### User Story 2 - See what the AI has cost (Priority: P2)
 
 The marketer, or the person submitting the project, opens an "AI spend" page. It shows:
-- Total AI spend so far against the $250 cap, counting spend made outside the app.
-- How much is left.
+- Total AI spend so far, counting spend made outside the app.
 - A breakdown by purpose (judge, rewrite, questions, insights, call summaries) and by model,
   each with calls, tokens and cost.
 - The most recent AI calls.
@@ -163,19 +168,19 @@ the cost log to the cent. Run the export; the document must show the same figure
 **Acceptance Scenarios**:
 
 1. **Given** the current cost log, **When** the AI spend page opens, **Then** it shows total
-   spend (app-logged plus the configured outside spend), the $250 cap, the amount left, and a
+   spend (app-logged plus the configured outside spend) and a
    table by purpose and by model with calls, input tokens, output tokens and cost.
 2. **Given** outside spend is configured, **When** the page opens, **Then** that amount is
    shown as its own line ("Spend outside the app") and counted in the total.
 3. **Given** the cost log, **When** the export command runs or "Download report" is pressed,
    **Then** it gives a document with the
-   date, the total, the cap, the amount left, and the purpose and model breakdowns. The figures
+   date, the total and the purpose and model breakdowns. The figures
    match the page.
 4. **Given** the AI service is not running, **When** the page opens, **Then** it shows a plain
    message that AI spend can't be loaded right now, with "Try again". The other pages are
    unaffected.
 5. **Given** no AI call has ever been made, **When** the page opens, **Then** it shows $0.00
-   spent and the full $250 left, with no error.
+   spent, with no error.
 
 ---
 
@@ -253,11 +258,9 @@ the saved summary at no cost.
   only read-only questions, so it gets "can't answer that yet".
 - **AI answer in the wrong shape, cut off or refused**: the marketer sees "The AI couldn't read
   that question. Try rephrasing it." The call is still logged with its cost.
-- **$250 cap reached**: every AI button says AI spend has reached the cap and nothing else
-  will be sent. Questions can still be answered through the dropdowns. Saved takeaways and
-  summaries stay visible: opening the takeaways panel, or opening a call in Call history, loads
-  the saved ones automatically (they cost nothing) under the cap message; with nothing saved,
-  only the cap message shows.
+- **The Claude key's own limit is reached**: Claude refuses the request and the marketer sees
+  the plain "can't reach" message for that feature. Saved answers and the dropdowns keep
+  working.
 - **AI service down or Claude unreachable**: a plain "can't reach" message with "Try again".
   The rest of the page works.
 - **Version mode**: questions, takeaways and figures respect the page's version mode (latest by
@@ -307,8 +310,8 @@ the saved summary at no cost.
 - **FR-306a**: The Ask page MUST offer ready-made questions: up to 6 one-click "Try:" buttons
   (the 3 examples first, then extras) and a "Browse questions" list of 42 questions in 7 topics.
   Picking either puts the question in the box and asks it straight away (an AI question, logged
-  and capped like a typed one). Both lists come from Analytics with the query options; the UI
-  only renders them. They are disabled with no key, at the cap, or while a question is being
+  like a typed one). Both lists come from Analytics with the query options; the UI
+  only renders them. They are disabled with no key or while a question is being
   answered. Each question uses only the allowed list and names no campaign, agent or location.
 - **FR-307**: A name in the question that isn't in the loaded data MUST be reported, with the
   closest known names offered. It MUST NOT be silently dropped or guessed.
@@ -323,7 +326,6 @@ the saved summary at no cost.
 - **FR-310**: The app MUST provide an "AI spend" page. It MUST show:
   - total AI spend: app-logged spend plus the configured spend made outside the app, shown as
     its own line;
-  - the $250 cap and the amount left;
   - a breakdown by purpose and by model, each with calls, input tokens, output tokens and cost;
   - the 20 most recent AI calls.
 - **FR-311**: The purposes MUST include judge, rewrite, question, insights and call summary.
@@ -371,11 +373,10 @@ the saved summary at no cost.
   purpose, input and output tokens, cost and time, in the same log as the judge and rewrite. Each
   row MUST also record the prompt version, the call's duration and its stop reason; the spend
   report MUST show, per purpose, unusable answers, average seconds and the prompt versions seen.
-- **FR-322**: Every AI call MUST be refused before it is sent if it would take total spend
-  (app-logged plus outside spend plus open reservations) past $250. The marketer MUST see a
-  plain message.
-- **FR-323**: Questions, insights and call summaries MUST NOT have a separate spend limit (owner
-  decision). They are bounded only by the $250 project cap in FR-322. Repeat requests are kept
+- **FR-322**: The app MUST NOT stop AI calls at any spend amount and MUST NOT show a cap or an
+  amount left (owner decision, 2026-12-30). Total spend stays visible on the AI spend page.
+- **FR-323**: Questions, insights and call summaries MUST NOT have a spend limit (owner
+  decision). Repeat requests are kept
   cheap by the saved readings, takeaways and summaries (FR-309, FR-317, FR-320).
 - **FR-324**: With no key, every AI button MUST be replaced by a plain "off" message. All core
   views and the question dropdowns MUST keep working.
@@ -389,7 +390,7 @@ the saved summary at no cost.
 - **FR-328**: A golden eval set MUST cover questions, call summaries, the judge and takeaways,
   graded by plain code (expected metric and grouping, or a refusal; summary with both lists;
   labelled band; takeaways passing the figure check). `POST /ai/evals` runs it on up to three
-  models from the price table and needs a key; each call is guarded by the $250 cap and logged
+  models from the price table and needs a key; each call is logged
   as purpose "eval". `scripts/run_evals.py` refuses to run without `--yes-spend` and writes
   docs/evals.md.
 
@@ -407,7 +408,7 @@ the saved summary at no cost.
 - **Call summary**: summary, what went well and what could be better, for one call version.
 - **AI cost log entry** (from spec 3): time, model, purpose, tokens in and out, cost, and
   optional call ID. It gains purposes question, insights and call summary.
-- **AI spend report**: totals by purpose and model, outside spend, cap and amount left, as of a
+- **AI spend report**: totals by purpose and model, and outside spend, as of a
   date.
 
 ## Success Criteria *(mandatory)*
@@ -453,5 +454,5 @@ the saved summary at no cost.
 - **Out of scope**: multi-turn chat, saving or sharing questions, scheduled reports, questions
   across transcripts (only the structured fields), questions about conversation paths or steps,
   and editing data through questions.
-- **Dependencies**: this spec depends on spec 3's AI service, cost log and $250 guard, and on
+- **Dependencies**: this spec depends on spec 3's AI service and cost log, and on
   the existing metric definitions in specs 1 to 3.

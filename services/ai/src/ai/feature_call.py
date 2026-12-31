@@ -4,14 +4,13 @@ Every feature request follows the same steps (spec 4 data-model.md "States"; res
 R13):
 
 1. Look for a saved result. A hit is returned with no reservation and no model call.
-2. On a miss, refuse when no key is set (409, the feature's "off" message) or when the call
-   would pass the $250 cap (409).
+2. On a miss, refuse when no key is set (409, the feature's "off" message).
 3. Otherwise reserve the worst-case cost, call the feature's model (Settings.model_for), log
    every usage part with the feature's purpose, prompt version, latency and stop reason, and
    settle the reservation. When Claude can't be reached the reservation is
    released, nothing is logged, and ServiceUnavailable("Claude") is raised.
 
-Spec 4 features have no limit of their own: only the $250 cap applies (FR-323).
+The app sets no spending limit (FR-323, changed 2026-12-30); the Claude key's own limit applies.
 """
 
 import time
@@ -21,14 +20,11 @@ from typing import TypeVar
 
 from pydantic import BaseModel
 
-from ai.budget import Budget, CallQuality, LimitReached, estimate_cost
+from ai.budget import Budget, CallQuality, estimate_cost
 from ai.clients import ServiceUnavailable
 from ai.config import Settings
 from ai.model_client import ClaudeUnavailable, ModelClient
 
-CAP_MESSAGE = "AI spend has reached the $250 cap. Nothing else will be sent."
-# Spend is under the cap, but this call's worst-case cost would pass it.
-NEAR_CAP_MESSAGE = "AI spend is too close to the $250 cap for this request, so nothing was sent."
 
 T = TypeVar("T")
 
@@ -56,7 +52,7 @@ class FeatureError(Exception):
         """Create the error.
 
         Args:
-            status: HTTP status to return (409 for "off" and "cap", 404 for unknown calls).
+            status: HTTP status to return (409 for "off", 404 for unknown calls).
             message: Plain message for the marketer.
         """
         super().__init__(message)
@@ -104,7 +100,7 @@ async def call_model(*, settings: Settings, budget: Budget, model: ModelClient |
 
     Args:
         settings: Service settings (key presence and model name).
-        budget: Reservations and the $250 cap.
+        budget: Reservations and the cost log.
         model: The model client; None when no key is set.
         feature: The feature making the call.
         system: System prompt.
@@ -119,17 +115,14 @@ async def call_model(*, settings: Settings, budget: Budget, model: ModelClient |
         The parsed output (None when the answer was unusable), stop reason and cost.
 
     Raises:
-        FeatureError: 409 when the key is missing or the cap would be passed.
+        FeatureError: 409 when the key is missing.
         ServiceUnavailable: "Claude" when Claude can't be reached.
     """
     if not settings.ai_enabled or model is None:
         raise FeatureError(409, feature.off_message)
     model_id = model_id or settings.model_for(feature.purpose)
-    try:
-        reservation = await budget.reserve(
-            feature.purpose, estimate_cost(model_id, system + prompt, max_tokens))
-    except LimitReached as error:
-        raise FeatureError(409, CAP_MESSAGE if budget.cap_reached() else NEAR_CAP_MESSAGE) from error
+    reservation = await budget.reserve(
+        feature.purpose, estimate_cost(model_id, system + prompt, max_tokens))
     started = time.perf_counter()
     try:
         result = await model.parse(system=system, prompt=prompt, output_model=output_model,

@@ -11,7 +11,7 @@ so the eval measures the prompts the marketer actually gets. Grading is plain co
 - judge: the band matches the labelled band (the rule band for that sample call);
 - insights: the takeaways pass the feature's figure check (status "ok").
 
-Every call is reserved against the $250 cap and logged with purpose "eval" and the prompt
+Every call is logged with purpose "eval" and the prompt
 version it measured, so eval spend shows on the AI spend page. Nothing is saved as a feature
 answer.
 """
@@ -114,7 +114,7 @@ async def run_evals(*, settings: Settings, budget: Budget, model: ModelClient | 
 
     Args:
         settings: Service settings (key presence).
-        budget: Reservations and the $250 cap.
+        budget: Reservations and the cost log.
         model: The model client; None when no key is set.
         analytics: Analytics client (query options and page views).
         ingestion: Ingestion client (call versions, conversations, agents).
@@ -125,7 +125,7 @@ async def run_evals(*, settings: Settings, budget: Budget, model: ModelClient | 
         Per model and purpose: cases, passes, cost and average time; plus every case.
 
     Raises:
-        FeatureError: 409 when the key is missing or the cap would be passed.
+        FeatureError: 409 when the key is missing.
         ServiceUnavailable: When Analytics, Ingestion or Claude can't be reached.
     """
     if not settings.ai_enabled or model is None:

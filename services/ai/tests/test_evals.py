@@ -1,7 +1,7 @@
 """Golden eval set and runner (constitution IX; spec 4 FR-327).
 
 The runner sends each golden case through the same prompts the features use, once per model,
-logs every call under purpose "eval" (inside the $250 cap) and grades the answers with plain
+logs every call under purpose "eval" and grades the answers with plain
 code. Tests use fakes only: no test calls the real model.
 """
 
@@ -101,7 +101,7 @@ def test_run_evals_grades_each_model_and_logs_eval_spend(tmp_path) -> None:
     """Each case runs once per model; results are graded and every call is logged as "eval"."""
     settings = Settings(api_key="sk-ant-test", db_path=tmp_path / "ai.db")
     store = Store(settings.db_path)
-    budget = Budget(store, 15.0, 250.0, 0.0)
+    budget = Budget(store)
     good_reading = ModelReadings(questions=[
         ModelReading(supported=True, metric="booking_rate", group_by="channel")])
     refusal = ModelReadings(questions=[

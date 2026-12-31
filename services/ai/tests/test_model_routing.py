@@ -75,7 +75,7 @@ def _setup(tmp_path):
     """Settings, store and budget for one test."""
     settings = Settings(api_key="sk-ant-test", db_path=tmp_path / "ai.db")
     store = Store(settings.db_path)
-    budget = Budget(store, settings.judge_limit_usd, settings.project_cap_usd, 0.0)
+    budget = Budget(store)
     return settings, store, budget
 
 
@@ -131,7 +131,7 @@ def test_judge_uses_the_judge_model(tmp_path) -> None:
     settings = Settings(api_key="sk-ant-test", db_path=tmp_path / "ai.db",
                         models={"judge": "claude-test-judge"})
     store = Store(settings.db_path)
-    budget = Budget(store, 15.0, 250.0, 0.0)
+    budget = Budget(store)
     asyncio.run(run_judge(settings=settings, store=store, budget=budget, model=model,
                           analytics=FakeAnalytics(["c1"]), ingestion=FakeIngestion(["c1"])))
     assert model.requests and {r["model"] for r in model.requests} == {"claude-test-judge"}

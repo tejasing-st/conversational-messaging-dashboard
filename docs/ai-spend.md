@@ -7,8 +7,6 @@ As of 2026-12-29 11:11:44 UTC
 | Logged by the app | $1.52 |
 | Spend outside the app | $0.00 |
 | Total | $1.52 |
-| Cap | $250.00 |
-| Left | $248.48 |
 
 ## By purpose
 

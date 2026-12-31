@@ -3,7 +3,7 @@
 
 Posts to `POST /ai/evals` on the running AI service, which holds the Claude key, sends every
 golden case (services/ai/evals/golden.json) through the features' own prompts once per model,
-logs each call as purpose "eval" inside the $250 cap, and grades the answers. The results are
+logs each call as purpose "eval", and grades the answers. The results are
 written to `docs/evals.md` (or `--out`).
 
 This spends real money (a run of two models costs well under $1), so it refuses to run without

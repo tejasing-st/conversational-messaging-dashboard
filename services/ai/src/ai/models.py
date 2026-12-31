@@ -37,14 +37,7 @@ class AiStatus(BaseModel):
     models: dict[str, str] = Field(
         default_factory=dict, description="Model used by each cost-log purpose")
     judge_spend_usd: float
-    judge_limit_usd: float
     total_spend_usd: float = Field(description="Spend logged by the app plus the offset")
-    project_cap_usd: float
-    limit_reached: bool = Field(description="Judge limit or project cap reached")
-    cap_reached: bool = Field(
-        default=False,
-        description="Logged spend plus outside spend has reached the $250 cap (spec 4). Spec 4 "
-                    "buttons use this, not limit_reached, which also covers the $15 judge limit")
     message: str | None = None
 
 
@@ -67,7 +60,6 @@ class JudgeSummary(BaseModel):
     sample_size: int
     verdicts: list[Verdict]
     judge_spend_usd: float
-    judge_limit_usd: float
     message: str | None = None
 
 
@@ -79,8 +71,6 @@ class JudgeRunResult(BaseModel):
     failed_now: int
     run_cost_usd: float = Field(description="0 when every call was already judged")
     judge_spend_usd: float
-    judge_limit_usd: float
-    limit_reached: bool
     message: str | None = None
 
 
@@ -181,14 +171,12 @@ class QualityRow(BaseModel):
 
 
 class SpendReport(BaseModel):
-    """What AI has cost so far, against the $250 cap (spec 4 F11)."""
+    """What AI has cost so far (spec 4 F11)."""
 
     as_of: str = Field(description="When the report was built (UTC)")
     logged_usd: float = Field(description="Sum of the cost log, rounded to the cent")
     outside_usd: float = Field(description="AI_SPEND_OFFSET_USD: spend outside the app")
     total_usd: float = Field(description="Logged plus outside")
-    cap_usd: float
-    left_usd: float = Field(description="Cap minus total, never below 0")
     by_purpose: list[BreakdownRow] = Field(
         description="All five purposes in fixed order, zeros where unused")
     by_model: list[BreakdownRow] = Field(description="Cost descending")

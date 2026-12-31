@@ -4,9 +4,7 @@
  * Shown only for calls with conversation data. The AI service reads the call itself and sends
  * Claude only the transcript, steps, objection flag, outcome, duration and agent type.
  *
- * At the $250 cap the panel asks for the summary straight away: a saved one costs nothing and is
- * shown under the cap message; with nothing saved the service refuses (409) and only the cap
- * message shows. When the AI status can't be loaded, the panel says so with "Try again".
+ * When the AI status can't be loaded, the panel says so with "Try again".
  */
 import { useCallback, useEffect, useState } from "react";
 
@@ -20,8 +18,6 @@ type AiStatus = components["schemas"]["AiStatus"];
 
 /** Shown in place of the button when no key is set. */
 export const SUMMARIES_OFF = "AI summaries are off. Add a Claude key to turn them on.";
-/** Shown in place of the button when the $250 cap is reached. */
-export const SUMMARIES_CAP = "AI spend has reached the $250 cap. Nothing else will be sent.";
 
 /**
  * The summary button and result for one call.
@@ -55,17 +51,8 @@ export default function CallSummaryPanel({ callId }: { callId: string }) {
       .finally(() => setBusy(false));
   }, [callId]);
 
-  const atCap = Boolean(status?.ai_enabled && status.cap_reached);
-
-  // At the cap, fetch the saved summary once: it costs nothing, and the service refuses (409)
-  // when there is none, so nothing is ever sent to Claude.
-  useEffect(() => {
-    if (atCap) run();
-  }, [atCap, run]);
-
-  const blocked = status && !status.ai_enabled ? SUMMARIES_OFF : atCap ? SUMMARIES_CAP : null;
-  // At the cap a refusal just means "no saved summary"; the cap message already says why.
-  const shownError = atCap && error?.status === 409 ? null : error;
+  const blocked = status && !status.ai_enabled ? SUMMARIES_OFF : null;
+  const shownError = error;
   return (
     <section aria-label="AI summary" style={{ border: "1px solid var(--line)", borderRadius: 8, padding: 12, marginTop: 16 }}>
       <h3 style={{ marginTop: 0 }}>AI summary</h3>

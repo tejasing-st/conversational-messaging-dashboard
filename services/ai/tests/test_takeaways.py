@@ -12,7 +12,7 @@ from takeaway_views import agents_view, paths_view, scoring_view, spend_view, su
 from ai.budget import Budget
 from ai.clients import AnalyticsClient, IngestionClient, ServiceUnavailable
 from ai.config import Settings
-from ai.feature_call import CAP_MESSAGE, FeatureError
+from ai.feature_call import FeatureError
 from ai.models import TakeawaysRequest
 from ai.store import Store
 from ai.takeaways import Citation, ModelTakeaway, ModelTakeaways, run_takeaways
@@ -39,8 +39,7 @@ def _setup(tmp_path, key=KEY, offset=0.0):
     settings = Settings(api_key=key, db_path=tmp_path / "ai.db", spend_offset_usd=offset,
                         analytics_url=A, ingestion_url=I)
     store = Store(settings.db_path)
-    return settings, store, Budget(store, settings.judge_limit_usd, settings.project_cap_usd,
-                                   offset)
+    return settings, store, Budget(store, offset)
 
 
 def _backends(upload_id=3):
@@ -131,16 +130,12 @@ def test_unchecked_is_not_saved_so_next_press_retries(tmp_path, outcome) -> None
 
 
 @respx.mock
-def test_no_key_cap_and_analytics_down(tmp_path) -> None:
-    """No key and the cap are 409; Analytics down is ServiceUnavailable("Analytics")."""
+def test_no_key_and_analytics_down(tmp_path) -> None:
+    """No key is 409; Analytics down is ServiceUnavailable("Analytics")."""
     _backends()
     with pytest.raises(FeatureError) as err:
         run(tmp_path, None, setup=_setup(tmp_path, key=None))
     assert err.value.message == "AI takeaways are off. Add a Claude key to turn them on."
-    (tmp_path / "cap").mkdir()
-    with pytest.raises(FeatureError) as err:
-        run(tmp_path, QueueModelClient([]), setup=_setup(tmp_path / "cap", offset=250.0))
-    assert (err.value.status, err.value.message) == (409, CAP_MESSAGE)
     respx.get(f"{A}/metrics/summary").mock(side_effect=httpx.ConnectError("down"))
     with pytest.raises(ServiceUnavailable) as down:
         run(tmp_path, QueueModelClient([]))

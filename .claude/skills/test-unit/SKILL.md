@@ -33,7 +33,7 @@ Notes:
 - Gateway has no business logic of its own. Its unit tests are the forwarding helpers; every
   route test is an API test (`/test-api gateway`).
 - AI: every file except `test_api*.py` and `test_health.py` is a unit test. That includes the
-  query reading, name matching, takeaway figure check, spend report, budget and cap, and caches.
+  query reading, name matching, takeaway figure check, spend report, cost logging, and caches.
   They all use the fake model client in `tests/fakes.py`.
 - Analytics unit tests include the independent sample-data reference checks
   (`test_sample_data_*.py`) and the performance checks (`test_*_performance.py`).

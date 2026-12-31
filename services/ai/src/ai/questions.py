@@ -210,7 +210,7 @@ async def answer_question(*, settings: Settings, store: Store, budget: Budget,
     Args:
         settings: Service settings.
         store: Saved readings and the cost log.
-        budget: Reservations and the $250 cap.
+        budget: Reservations and the cost log.
         model: The model client; None when no key is set.
         analytics: Analytics client (options and POST /query).
         ingestion: Ingestion client (data state).
@@ -220,7 +220,7 @@ async def answer_question(*, settings: Settings, store: Store, budget: Budget,
         The QuestionResult.
 
     Raises:
-        FeatureError: 422 for empty or too-long text; 409 when off or at the cap.
+        FeatureError: 422 for empty or too-long text; 409 when off.
         ServiceUnavailable: When Ingestion, Analytics or Claude can't be reached.
     """
     question = request.question.strip()

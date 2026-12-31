@@ -178,7 +178,7 @@ export function json(status: number, body: unknown): Response {
  */
 export function withAiStatus(pageFetch: (...args: never[]) => unknown) {
   return (url: string, init?: RequestInit) => url.endsWith("/api/ai/status")
-    ? Promise.resolve(new Response(JSON.stringify({ ai_enabled: false, cap_reached: false, limit_reached: false }),
+    ? Promise.resolve(new Response(JSON.stringify({ ai_enabled: false }),
       { status: 200, headers: { "content-type": "application/json" } }))
     : (pageFetch as unknown as (u: string, i?: RequestInit) => Promise<Response>)(url, init);
 }
@@ -520,7 +520,7 @@ describe("Spend page AI takeaways (spec 4 T047)", () => {
   it("opening the panel writes takeaways for the spend page", async () => {
     const fetchMock = vi.fn((url: string) => {
       if (url.endsWith("/api/ai/status")) {
-        return Promise.resolve(json(200, { ai_enabled: true, cap_reached: false, limit_reached: false }));
+        return Promise.resolve(json(200, { ai_enabled: true }));
       }
       if (url.endsWith("/api/ai/takeaways")) {
         return Promise.resolve(json(200, { status: "unchecked", dropped: 3, cached: false, cost_usd: 0, takeaways: [],

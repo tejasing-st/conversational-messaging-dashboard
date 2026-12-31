@@ -11,8 +11,7 @@ every answer, and writes one JSON line per case to --out (plus a summary line at
     summaries   Summarise answered calls and check structure, leaks, injection and outcome.
     judge       Run the AI judge once on the loaded data.
 
-Every paid call is logged by the AI service and counts toward the $250 cap; the service refuses
-calls past the cap, so this script cannot overspend. Never prints or sends the Claude key.
+Every paid call is logged by the AI service with its cost. Never prints or sends the Claude key.
 
 Usage (from the repository root, app running):
     python3 scripts/ai_e2e.py upload --dir test-data/synthetic

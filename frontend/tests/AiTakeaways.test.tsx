@@ -10,7 +10,7 @@ import { json } from "./SpendPage.test";
 
 const UNAVAILABLE = "The dashboard can't reach the data right now. Please try again in a minute.";
 const OFF = "AI takeaways are off. Add a Claude key to turn them on.";
-const CAP = "AI spend has reached the $250 cap. Nothing else will be sent.";
+const REFUSED = "There are no figures on this page to read.";
 const UNCHECKED = "The AI answer could not be checked against the page, so no takeaways are shown.";
 
 /**
@@ -19,8 +19,8 @@ const UNCHECKED = "The AI answer could not be checked against the page, so no ta
  * @returns The status.
  */
 function status(overrides: Record<string, unknown> = {}) {
-  return { ai_enabled: true, model: "claude-sonnet-5-6", judge_spend_usd: 0, judge_limit_usd: 15,
-    total_spend_usd: 1, project_cap_usd: 250, limit_reached: false, cap_reached: false, message: null, ...overrides };
+  return { ai_enabled: true, model: "claude-sonnet-5-6", judge_spend_usd: 0,
+    total_spend_usd: 1, message: null, ...overrides };
 }
 
 /**
@@ -119,33 +119,12 @@ describe("AI takeaways", () => {
     expect(mock.mock.calls.some(([url]) => url.endsWith("/api/ai/takeaways"))).toBe(false);
   });
 
-  it("at the cap still shows saved takeaways, with the cap message", async () => {
-    vi.stubGlobal("fetch", mockFetch(status({ cap_reached: true }), [() => json(200, result({ cached: true, cost_usd: 0 }))]));
+  it("a refusal (409) shows its message and no Try again", async () => {
+    vi.stubGlobal("fetch", mockFetch(status(), [() => json(409, { message: REFUSED, details: null })]));
     render(<AiTakeaways page="dashboard" versionMode="latest" />);
     await openPanel();
-    expect(await screen.findByRole("list", { name: "AI takeaways" })).toBeInTheDocument();
-    expect(screen.getByText(CAP)).toBeInTheDocument();
-  });
-
-  it("at the cap with nothing saved shows the cap message and no Try again", async () => {
-    vi.stubGlobal("fetch", mockFetch(status({ cap_reached: true }), [() => json(409, { message: CAP, details: null })]));
-    render(<AiTakeaways page="dashboard" versionMode="latest" />);
-    await openPanel();
-    expect(await screen.findByRole("alert")).toHaveTextContent(CAP);
+    expect(await screen.findByRole("alert")).toHaveTextContent(REFUSED);
     expect(screen.queryByRole("button", { name: "Try again" })).toBeNull();
-  });
-
-  it("uses cap_reached, not limit_reached, for the cap message", async () => {
-    vi.stubGlobal("fetch", mockFetch(status({ limit_reached: true }), []));
-    const { unmount } = render(<AiTakeaways page="dashboard" versionMode="latest" />);
-    await openPanel();
-    expect(await screen.findByText(TAKEAWAYS_LOADING)).toBeInTheDocument();
-    expect(screen.queryByText(CAP)).toBeNull();
-    unmount();
-    vi.stubGlobal("fetch", mockFetch(status({ limit_reached: true, cap_reached: true }), []));
-    render(<AiTakeaways page="dashboard" versionMode="latest" />);
-    await openPanel();
-    expect(await screen.findByText(CAP)).toBeInTheDocument();
   });
 
   it("shows can't reach with Try again", async () => {

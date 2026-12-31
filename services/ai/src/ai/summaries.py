@@ -115,7 +115,7 @@ async def summarise_call(*, settings: Settings, store: Store, budget: Budget,
     Args:
         settings: Service settings.
         store: Saved summaries and the cost log.
-        budget: Reservations and the $250 cap.
+        budget: Reservations and the cost log.
         model: The model client; None when no key is set.
         ingestion: Ingestion client (versions, conversation, agents).
         request: The call ID.
@@ -124,7 +124,7 @@ async def summarise_call(*, settings: Settings, store: Store, budget: Budget,
         The CallSummary.
 
     Raises:
-        FeatureError: 404 for an unknown call or no conversation; 409 when off or at the cap;
+        FeatureError: 404 for an unknown call or no conversation; 409 when off;
             502 when the answer is unusable (its cost is logged).
         ServiceUnavailable: When Ingestion or Claude can't be reached.
     """

@@ -402,7 +402,7 @@ async def run_takeaways(*, settings: Settings, store: Store, budget: Budget,
     Args:
         settings: Service settings.
         store: Saved takeaways and the cost log.
-        budget: Reservations and the $250 cap.
+        budget: Reservations and the cost log.
         model: The model client; None when no key is set.
         analytics: Analytics client (page views).
         ingestion: Ingestion client (data state).
@@ -412,7 +412,7 @@ async def run_takeaways(*, settings: Settings, store: Store, budget: Budget,
         The TakeawaysResult.
 
     Raises:
-        FeatureError: 409 when off, at the cap, or when the page has no figures.
+        FeatureError: 409 when off or when the page has no figures.
         ServiceUnavailable: When Ingestion, Analytics or Claude can't be reached.
     """
     page, vm = request.page, request.version_mode

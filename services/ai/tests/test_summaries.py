@@ -10,7 +10,7 @@ from fakes import QueueModelClient, failure, parsed_result
 from ai.budget import Budget
 from ai.clients import IngestionClient
 from ai.config import Settings
-from ai.feature_call import CAP_MESSAGE, FeatureError
+from ai.feature_call import FeatureError
 from ai.models import CallSummaryRequest
 from ai.store import Store
 from ai.summaries import (
@@ -53,8 +53,7 @@ def _setup(tmp_path, key=KEY, offset=0.0):
     settings = Settings(api_key=key, db_path=tmp_path / "ai.db", spend_offset_usd=offset,
                         analytics_url=A, ingestion_url=I)
     store = Store(settings.db_path)
-    return settings, store, Budget(store, settings.judge_limit_usd, settings.project_cap_usd,
-                                   offset)
+    return settings, store, Budget(store, offset)
 
 
 def _backends(versions=None, conversation=CONVERSATION):
@@ -191,14 +190,10 @@ def test_unusable_answer_is_502_with_cost_logged(tmp_path, outcome) -> None:
 
 
 @respx.mock
-def test_no_key_and_cap(tmp_path) -> None:
-    """No key: 'AI summaries are off…'. Cap: the cap message."""
+def test_no_key(tmp_path) -> None:
+    """No key: 'AI summaries are off…'."""
     _backends()
     with pytest.raises(FeatureError) as err:
         run(tmp_path, None, setup=_setup(tmp_path, key=None))
     assert (err.value.status, err.value.message) == (
         409, "AI summaries are off. Add a Claude key to turn them on.")
-    (tmp_path / "cap").mkdir()
-    with pytest.raises(FeatureError) as err:
-        run(tmp_path, QueueModelClient([]), setup=_setup(tmp_path / "cap", offset=250.0))
-    assert (err.value.status, err.value.message) == (409, CAP_MESSAGE)

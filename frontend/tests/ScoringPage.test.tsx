@@ -70,8 +70,8 @@ function scoringView(overrides: Record<string, unknown> = {}) {
  * @returns The status.
  */
 function status(overrides: Record<string, unknown> = {}) {
-  return { ai_enabled: true, model: "claude-sonnet-5-6", judge_spend_usd: 0.42, judge_limit_usd: 15,
-    total_spend_usd: 0.42, project_cap_usd: 250, limit_reached: false, message: null, ...overrides };
+  return { ai_enabled: true, model: "claude-sonnet-5-6", judge_spend_usd: 0.42,
+    total_spend_usd: 0.42, message: null, ...overrides };
 }
 
 /**
@@ -133,7 +133,7 @@ describe("Scoring page", () => {
       if (url.includes("/api/ai/judge-runs")) {
         runs += 1;
         return Promise.resolve(json(200, { scored_now: 100, skipped_cached: 0, failed_now: 0, run_cost_usd: 0.33,
-          judge_spend_usd: 0.75, judge_limit_usd: 15, limit_reached: false, message: null }));
+          judge_spend_usd: 0.75, message: null }));
       }
       return Promise.reject(new Error(`unexpected ${url}`));
     }));
@@ -169,15 +169,15 @@ describe("Scoring page", () => {
       run: () => {
         runs += 1;
         return json(200, { scored_now: 98, skipped_cached: 0, failed_now: 2, run_cost_usd: 0.45,
-          judge_spend_usd: 0.87, judge_limit_usd: 15, limit_reached: false, message: null });
+          judge_spend_usd: 0.87, message: null });
       },
     });
     render(<ScoringPage />);
-    expect(await screen.findByText("AI judge spend: $0.42 of $15")).toBeInTheDocument();
+    expect(await screen.findByText("AI judge spend: $0.42")).toBeInTheDocument();
     expect(screen.getByText(NOTE)).toBeInTheDocument();
     await userEvent.click(screen.getByRole("button", { name: "Score a sample with AI" }));
     expect(await screen.findByText("Run cost: $0.45")).toBeInTheDocument();
-    expect(await screen.findByText("AI judge spend: $0.87 of $15")).toBeInTheDocument();
+    expect(await screen.findByText("AI judge spend: $0.87")).toBeInTheDocument();
     expect(screen.getByText("83 of 98 calls the judge scored")).toBeInTheDocument();
     const disagreements = screen.getByRole("table", { name: "Disagreements" });
     expect(within(disagreements).getByText("c_000123")).toBeInTheDocument();
@@ -199,14 +199,6 @@ describe("Scoring page", () => {
     expect(screen.getByRole("button", { name: "Score a sample with AI" })).toBeDisabled();
   });
 
-  it("disables the button and says so when the limit is reached", async () => {
-    const limit = "AI judge spend has reached the $15 limit, so no more calls were scored.";
-    routeFetch({ status: () => json(200, status({ judge_spend_usd: 15, limit_reached: true, message: limit })) });
-    render(<ScoringPage />);
-    expect(await screen.findByText(limit)).toBeInTheDocument();
-    expect(screen.getByRole("button", { name: "Score a sample with AI" })).toBeDisabled();
-  });
-
   it("keeps the bands and offers Try again when the AI service is down", async () => {
     // The AI service stays down until the marketer presses Try again (the takeaways button
     // also asks for the status when the page opens).
@@ -223,7 +215,7 @@ describe("Scoring page", () => {
     expect(screen.getByRole("table", { name: "Score bands" })).toBeInTheDocument();
     down = false;
     await userEvent.click(screen.getByRole("button", { name: "Try again" }));
-    expect(await screen.findByText("AI judge spend: $0.42 of $15")).toBeInTheDocument();
+    expect(await screen.findByText("AI judge spend: $0.42")).toBeInTheDocument();
   });
 
   it("asks for the latest version of each call and shows no version switch", async () => {

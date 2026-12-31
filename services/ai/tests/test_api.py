@@ -41,10 +41,8 @@ def test_status_with_key_never_shows_it(tmp_path) -> None:
     assert body["ai_enabled"] is True
     assert body["model"] == "claude-sonnet-5-6"
     assert body["judge_spend_usd"] == 0
-    assert body["judge_limit_usd"] == 15
     assert body["total_spend_usd"] == 1.5
-    assert body["project_cap_usd"] == 250
-    assert body["limit_reached"] is False
+    assert not {"judge_limit_usd", "project_cap_usd", "limit_reached", "cap_reached"} & set(body)
     assert KEY not in response.text
 
 

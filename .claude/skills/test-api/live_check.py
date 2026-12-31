@@ -125,9 +125,9 @@ def gateway(base: str) -> None:
 def ai(base: str) -> None:
     """Status, spend report and cost log; no paid call."""
     _, status, raw_status = fetch(base + "/ai/status")
-    check("status has ai_enabled, model, cap_reached",
-          all(k in status for k in ("ai_enabled", "model", "cap_reached")),
-          {k: status.get(k) for k in ("ai_enabled", "model", "cap_reached")})
+    check("status has ai_enabled, model, total_spend_usd",
+          all(k in status for k in ("ai_enabled", "model", "total_spend_usd")),
+          {k: status.get(k) for k in ("ai_enabled", "model", "total_spend_usd")})
     _, log, raw_log = fetch(base + "/ai/cost-log")
     fields = ("model", "purpose", "input_tokens", "output_tokens", "cost_usd")
     check("every cost-log row has model, purpose, tokens and cost",

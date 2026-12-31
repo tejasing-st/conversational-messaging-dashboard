@@ -14,7 +14,7 @@ from fakes import QueueModelClient, failure, parsed_result
 from ai.budget import Budget
 from ai.clients import AnalyticsClient, IngestionClient
 from ai.config import Settings
-from ai.feature_call import CAP_MESSAGE, FeatureError
+from ai.feature_call import FeatureError
 from ai.models import QuestionRequest
 from ai.questions import (
     LENGTH_MESSAGE,
@@ -64,7 +64,7 @@ def _setup(tmp_path, key=KEY, offset=0.0):
     settings = Settings(api_key=key, db_path=tmp_path / "ai.db", spend_offset_usd=offset,
                         analytics_url=A, ingestion_url=I)
     store = Store(settings.db_path)
-    budget = Budget(store, settings.judge_limit_usd, settings.project_cap_usd, offset)
+    budget = Budget(store, offset)
     return settings, store, budget
 
 
@@ -229,16 +229,12 @@ def test_prompt_tells_model_to_pass_unknown_names_through(tmp_path) -> None:
 
 
 @respx.mock
-def test_no_key_and_cap_are_409(tmp_path) -> None:
-    """No key: 'AI questions are off…'. Cap reached: the cap message. Nothing logged."""
+def test_no_key_is_409(tmp_path) -> None:
+    """No key: 'AI questions are off…'. Nothing logged."""
     _backends()
+    setup = _setup(tmp_path, key=None)
     with pytest.raises(FeatureError) as err:
-        ask(tmp_path, None, setup=_setup(tmp_path, key=None))
+        ask(tmp_path, None, setup=setup)
     assert (err.value.status, err.value.message) == (
         409, "AI questions are off. Add a Claude key to turn them on.")
-    (tmp_path / "cap").mkdir(exist_ok=True)
-    setup = _setup(tmp_path / "cap", offset=250.0)
-    with pytest.raises(FeatureError) as err:
-        ask(tmp_path, QueueModelClient([]), setup=setup)
-    assert (err.value.status, err.value.message) == (409, CAP_MESSAGE)
     assert setup[1].list_costs() == []

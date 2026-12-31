@@ -2,8 +2,7 @@
 
 Used only by scripts/rewrite_transcripts.py at build time; the result is saved into
 sample-data/conversations.csv, so normal runs never call the model for this. Each request is
-reserved against the $250 project cap (which counts AI_SPEND_OFFSET_USD) and logged with
-purpose "rewrite". Only the transcript text comes back: steps, outcome and the objection flag
+logged with purpose "rewrite". Only the transcript text comes back: steps, outcome and the objection flag
 are inputs the model must follow, never outputs, so they cannot change.
 """
 
@@ -12,11 +11,11 @@ import time
 
 from pydantic import BaseModel, Field
 
-from ai.budget import Budget, CallQuality, LimitReached, estimate_cost
+from ai.budget import Budget, CallQuality, estimate_cost
 from ai.clients import ServiceUnavailable
 from ai.config import Settings
 from ai.feature_call import elapsed_ms
-from ai.judge import AI_OFF_MESSAGE, CAP_MESSAGE, FAILURE_REASONS, OUTCOME_NAMES, STEP_NAMES, AiOff
+from ai.judge import AI_OFF_MESSAGE, FAILURE_REASONS, OUTCOME_NAMES, STEP_NAMES, AiOff
 from ai.model_client import ClaudeUnavailable, ModelClient
 
 MAX_ITEMS = 120
@@ -25,7 +24,6 @@ PROMPT_VERSION = "rewrite-v1"
 MAX_TOKENS = 2000
 PARALLEL = 8
 COULD_NOT_REWRITE = "AI could not rewrite"
-SKIPPED_REASON = "Not sent: the $250 project cap would be passed."
 
 SYSTEM_PROMPT = """You write realistic sample transcripts of inbound phone calls to a \
 home-services business (heating, cooling, plumbing). You are given the steps the agent took, in \
@@ -63,7 +61,7 @@ class RewriteOutcome(BaseModel):
 
     call_id: str
     transcript: str
-    status: str = Field(description='"rewritten", "failed" or "skipped"')
+    status: str = Field(description='"rewritten" or "failed"')
     reason: str | None = None
 
 
@@ -110,13 +108,12 @@ async def run_rewrites(*, settings: Settings, budget: Budget, model: ModelClient
 
     Args:
         settings: Service settings.
-        budget: Spend guard and cost log.
+        budget: Reservations and the cost log.
         model: Model client (real or fake).
         request: The calls to rewrite.
 
     Returns:
-        One result per item in request order; items not sent because of the cap are
-        "skipped" and keep their original text.
+        One result per item in request order.
 
     Raises:
         AiOff: No key configured.
@@ -125,23 +122,15 @@ async def run_rewrites(*, settings: Settings, budget: Budget, model: ModelClient
     if not settings.ai_enabled:
         raise AiOff(AI_OFF_MESSAGE)
     gate = asyncio.Semaphore(PARALLEL)
-    state = {"cost": 0.0, "capped": False}
+    state = {"cost": 0.0}
 
     async def rewrite_one(item: RewriteItem) -> RewriteOutcome:
-        """Reserve, rewrite and log one transcript; skipped once the cap is reached."""
+        """Reserve, rewrite and log one transcript."""
         async with gate:
-            skipped = RewriteOutcome(call_id=item.call_id, transcript=item.transcript,
-                                     status="skipped", reason=SKIPPED_REASON)
-            if state["capped"]:
-                return skipped
             prompt = build_prompt(item)
-            try:
-                reservation = await budget.reserve(
-                    "rewrite", estimate_cost(settings.model_for("rewrite"),
-                                             SYSTEM_PROMPT + prompt, MAX_TOKENS))
-            except LimitReached:
-                state["capped"] = True
-                return skipped
+            reservation = await budget.reserve(
+                "rewrite", estimate_cost(settings.model_for("rewrite"),
+                                         SYSTEM_PROMPT + prompt, MAX_TOKENS))
             started = time.perf_counter()
             try:
                 result = await model.parse(system=SYSTEM_PROMPT, prompt=prompt,
@@ -161,5 +150,4 @@ async def run_rewrites(*, settings: Settings, budget: Budget, model: ModelClient
                                   status="rewritten")
 
     results = await asyncio.gather(*(rewrite_one(item) for item in request.items))
-    return RewriteResult(results=list(results), cost_usd=state["cost"],
-                         message=CAP_MESSAGE if state["capped"] else None)
+    return RewriteResult(results=list(results), cost_usd=state["cost"])

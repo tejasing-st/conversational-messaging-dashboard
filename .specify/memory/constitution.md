@@ -1,4 +1,9 @@
 <!--
+Sync impact report (1.1.0 -> 1.2.0, 2026-12-30)
+- Principle V: the in-app $250 budget guard is removed (owner decision). Every LLM call is still
+  logged with model, purpose and cost; the API key's own limit applies.
+- Specs updated: spec 3 FR-221, FR-222; spec 4 FR-310, FR-322, FR-323, FR-328.
+
 Sync impact report (1.0.0 -> 1.1.0, 2026-12-30)
 - Principle V expanded: models are chosen per purpose; bulk work defaults to the cheapest model;
   a written justification must use measured eval results and real call volumes.
@@ -42,7 +47,8 @@ makes them pass (Red-Green-Refactor). Core data logic MUST have tests.
 
 - Core dashboard views MUST work without any LLM.
 - Every LLM call MUST be logged with model, purpose, and cost.
-- A hard budget guard MUST block LLM calls that would exceed the $250 API cap.
+- Spend MUST stay visible: total AI spend (logged plus spend outside the app) is reported in
+  the product. The app sets no spending cap of its own; the API key's limit applies.
 - The model MUST be chosen per purpose (for example call summaries, question readings, the
   judge). Bulk or simple work MUST default to the cheapest suitable model; using a costlier model
   for a purpose MUST be justified in writing, with measured eval results (Principle IX) and the
@@ -102,4 +108,4 @@ amendment MUST bump the version using semantic versioning (MAJOR: principle remo
 redefinition; MINOR: new or materially expanded principle; PATCH: clarification). Compliance
 MUST be checked at `/speckit-analyze` and during review.
 
-**Version**: 1.1.0 | **Ratified**: 2026-12-28 | **Last Amended**: 2026-12-30
+**Version**: 1.2.0 | **Ratified**: 2026-12-28 | **Last Amended**: 2026-12-30

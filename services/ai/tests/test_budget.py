@@ -1,10 +1,10 @@
-"""Store and budget tests (spec 3 task T042; research R7, R8; FR-221, FR-222)."""
+"""Store and budget tests (spec 3 task T042; research R7, R8; FR-222)."""
 
 import asyncio
 
 import pytest
 
-from ai.budget import Budget, LimitReached, cost_usd, estimate_cost
+from ai.budget import Budget, cost_usd, estimate_cost
 from ai.store import Store
 
 
@@ -33,7 +33,7 @@ def test_estimate_covers_worst_case() -> None:
 
 def test_record_logs_entry(store) -> None:
     """A recorded call is logged with model, purpose, tokens, cost and call_id."""
-    budget = Budget(store, judge_limit=15, project_cap=250, offset=0)
+    budget = Budget(store)
 
     async def go():
         """Run the concurrent reservations under test."""
@@ -49,49 +49,24 @@ def test_record_logs_entry(store) -> None:
     assert budget.reserved_usd == 0
 
 
-def test_judge_stops_at_judge_limit(store) -> None:
-    """A judge reservation that would pass $15 of judge spend is refused."""
-    store.add_cost("claude-sonnet-5-6", "judge", 0, 0, 14.99, None)
-    budget = Budget(store, judge_limit=15, project_cap=250, offset=0)
-    with pytest.raises(LimitReached) as err:
-        asyncio.run(budget.reserve("judge", 0.02))
-    assert err.value.kind == "judge"
-
-
-def test_rewrite_ignores_judge_limit(store) -> None:
-    """Rewrite calls are not stopped by the judge limit."""
-    store.add_cost("claude-sonnet-5-6", "judge", 0, 0, 15.0, None)
-    budget = Budget(store, judge_limit=15, project_cap=250, offset=0)
-    asyncio.run(budget.reserve("rewrite", 1.0))
-
-
-def test_cap_includes_offset(store) -> None:
-    """All calls stop at $250 counting logged spend plus AI_SPEND_OFFSET_USD."""
-    store.add_cost("claude-sonnet-5-6", "rewrite", 0, 0, 10.0, None)
-    budget = Budget(store, judge_limit=15, project_cap=250, offset=239.99)
-    with pytest.raises(LimitReached) as err:
-        asyncio.run(budget.reserve("rewrite", 0.02))
-    assert err.value.kind == "cap"
-
-
-def test_reservations_count_until_replaced(store) -> None:
-    """Open reservations count toward the limit; recording replaces them by the actual cost."""
-    budget = Budget(store, judge_limit=1.0, project_cap=250, offset=0)
+def test_no_spending_limit(store) -> None:
+    """The app sets no limit (2026-12-30): calls are held even past $250 of logged spend
+    plus outside spend, and past $15 of judge spend."""
+    store.add_cost("claude-sonnet-5-6", "judge", 0, 0, 20.0, None)
+    budget = Budget(store, offset=300.0)
 
     async def go():
-        """Run the concurrent reservations under test."""
-        first = await budget.reserve("judge", 0.6)
-        with pytest.raises(LimitReached):
-            await budget.reserve("judge", 0.6)
-        await budget.record(first, "claude-sonnet-5-6", 1000, 100)
-        await budget.reserve("judge", 0.6)
+        """Hold two calls and check both count as in flight."""
+        await budget.reserve("judge", 1.0)
+        await budget.reserve("rewrite", 1.0)
+        return budget.reserved_usd
 
-    asyncio.run(go())
+    assert asyncio.run(go()) == pytest.approx(2.0)
 
 
 def test_release_frees_reservation(store) -> None:
     """Releasing a reservation (no call made) frees it."""
-    budget = Budget(store, judge_limit=1.0, project_cap=250, offset=0)
+    budget = Budget(store)
 
     async def go():
         """Run the concurrent reservations under test."""

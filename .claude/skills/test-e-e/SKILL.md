@@ -105,7 +105,7 @@ exact expected text and figures that were seen. Add a new suite the same way.
 | ai-scale | ai-e2e | 4: all AI features at volume | Validated $ (D) |
 | upload-errors | bad-files | 1: 7, 8, 9 · 2: 12 · 3: 10 | Validated (D) |
 | service-down | outage | 2: 11 · 3: 13 · 4: 15 | Validated (D) |
-| ai-off | no-key, cap | 3: 7 · 4: 22, 23 | Cap validated (D); no-key not yet validated |
+| ai-off | no-key | 3: 7 · 4: 22 | No-key not yet validated |
 
 ### Validated suites
 
@@ -310,7 +310,7 @@ by" switch.
 
    - "Not answered: 1,055 calls".
    - The "AI judge" section, after a judge run exists, shows:
-     - "AI judge spend: $N of $15". This is a running total of every judge run, not one run
+     - "AI judge spend: $N". This is a running total of every judge run, not one run
        ($0.79 on 2026-12-30), so check the format, not the figure;
      - "Calls in the sample: 100 · scored by AI: 100 · AI could not score: 0";
      - "Agreement with the rules: 65.0%" with "65 of 100 calls the judge scored";
@@ -416,7 +416,8 @@ reading line, an "Answer" table, the confidence rule line and a bar chart when g
 1. sc 13: click **AI spend**, wait 2 s and read the page with `get_page_text`. Expected:
    - "As of <date> UTC".
    - Logged by the app, "Spend outside the app" ($0.00 unless `AI_SPEND_OFFSET_USD` is set),
-     Total, "Cap $250.00" and Left. Total = logged + outside, and Left = $250 − total.
+     and Total, with no Cap or Left line (the app has no cap since 2026-12-30). Total = logged
+     + outside.
    - A **Download report** button.
    - "By purpose" with the 5 fixed rows: AI judge, Transcript rewrite, Questions, AI takeaways,
      Call summaries, plus "Model evaluation" once the golden eval set has been run. "Recent AI calls" uses the same names. They come from the server's
@@ -529,35 +530,6 @@ with the restore (the `upload` suite), then `live_check.py` must pass 20 of 20.
 Not covered in the browser: spec 1 sc 1 (the empty "upload data" state) and spec 3 sc 2 (no
 agents file). Both need an empty database, because the UI can't clear a file type. They are
 covered by the Vitest page tests and `test_agents.py`.
-
-#### ai-off, cap variant (aliases: cap). D. Spec 3 sc 7; spec 4 sc 22, 23. Validated 2026-12-30
-
-Puts the AI service over the $250 cap without spending anything: restart only the AI service
-with a spend offset. No AI call can be made while it runs.
-
-1. Note the cost-log row count. Find the AI process with `lsof -nP -iTCP:8003 -sTCP:LISTEN`
-   and stop only that pid (it must be one this session started, for example under `run.sh`).
-2. Start it in the background from the repository root with the `run.sh` env plus an offset
-   that puts the total over $250 (any value above $250 minus the logged total; 100 works while
-   the logged total is under $150):
-   `cd services/ai && INGESTION_URL=http://localhost:8001 ANALYTICS_URL=http://localhost:8002 AI_DB_PATH="$PWD/data/ai.db" AI_SPEND_OFFSET_USD=100 exec uv run uvicorn ai.main:app --port 8003`.
-   `curl -s localhost:8003/ai/status` shows `"cap_reached":true`.
-3. Expected in the browser (the cap line reads "AI spend has reached the $250 cap. Nothing
-   else will be sent."):
-   - **Dashboard**, AI takeaways opened (saved): the cap line above the saved takeaways, which
-     still load with "Saved takeaways for this data (no new AI cost)."
-   - **Campaign spend**, AI takeaways opened (not saved): the cap line only, no takeaways, no request.
-   - **Ask**: the cap line; **Ask**, every quick question and **Browse questions** are
-     disabled; the dropdowns still answer (Booking rate gives 30.5%).
-   - **Find a call** `c_000001`: the "AI summary" section shows the cap line and the saved
-     summary loads by itself, with no **Summarise this call** button.
-   - **Call quality**: "AI spend has reached the $250 project cap, so no more AI calls will be made.
-     Results so far are kept." The judge results stay and **Score a sample with AI** is
-     disabled.
-   - **AI spend**: "Spend outside the app" shows the offset and Total is over $250.
-4. The cost-log row count is unchanged.
-5. Restore: stop that AI process, start it again without the offset (or restart the whole app
-   with `./stop.sh` and `./run.sh`), and run `live_check.py ai`.
 
 #### service-down (aliases: outage). D. Spec 2 sc 11; spec 3 sc 13; spec 4 sc 15. Validated 2026-12-30
 

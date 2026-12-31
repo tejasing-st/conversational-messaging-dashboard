@@ -33,7 +33,7 @@ def _summary(verdicts, ai_enabled=True, has_run=True, sample_size=None, message=
     """A JudgeSummary as the AI service returns it."""
     return {"ai_enabled": ai_enabled, "has_run": has_run,
             "sample_size": len(verdicts) if sample_size is None else sample_size,
-            "verdicts": verdicts, "judge_spend_usd": 0.42, "judge_limit_usd": 15.0,
+            "verdicts": verdicts, "judge_spend_usd": 0.42,
             "message": message}
 
 

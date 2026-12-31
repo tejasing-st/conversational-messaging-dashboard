@@ -10,9 +10,7 @@ from ai.budget import Budget
 from ai.clients import ServiceUnavailable
 from ai.config import Settings
 from ai.feature_call import (
-    CAP_MESSAGE,
     FEATURES,
-    NEAR_CAP_MESSAGE,
     FeatureError,
     call_model,
     cached,
@@ -31,7 +29,7 @@ def _setup(tmp_path, key="sk-ant-test", offset=0.0):
     """Settings, store and budget for one test."""
     settings = Settings(api_key=key, db_path=tmp_path / "ai.db", spend_offset_usd=offset)
     store = Store(settings.db_path)
-    budget = Budget(store, settings.judge_limit_usd, settings.project_cap_usd, offset)
+    budget = Budget(store, offset)
     return settings, store, budget
 
 
@@ -101,25 +99,12 @@ def test_no_key_is_409_with_feature_message(tmp_path, feature, message) -> None:
     assert store.list_costs() == []
 
 
-def test_cap_is_409(tmp_path) -> None:
-    """Once logged + offset has reached $250, every call is refused with the cap message."""
-    settings, store, budget = _setup(tmp_path, offset=250.0)
-    with pytest.raises(FeatureError) as err:
-        _call(settings, budget, QueueModelClient([]))
-    assert (err.value.status, err.value.message) == (409, CAP_MESSAGE)
-    assert CAP_MESSAGE == "AI spend has reached the $250 cap. Nothing else will be sent."
-
-
-def test_near_cap_is_409_with_its_own_message(tmp_path) -> None:
-    """Under the cap but too close for this call's worst case: refused without claiming the cap
-    was reached (the status still says cap_reached false, so the wording must match it)."""
-    # Questions run on Haiku, so the worst case is a fraction of a cent.
-    settings, store, budget = _setup(tmp_path, offset=249.9999)
-    assert not budget.cap_reached()
-    with pytest.raises(FeatureError) as err:
-        _call(settings, budget, QueueModelClient([]))
-    assert (err.value.status, err.value.message) == (409, NEAR_CAP_MESSAGE)
-    assert store.list_costs() == []
+def test_no_spending_limit(tmp_path) -> None:
+    """The app sets no limit (2026-12-30): with $300 already spent the call is still sent."""
+    settings, store, budget = _setup(tmp_path, offset=300.0)
+    out = _call(settings, budget, QueueModelClient([parsed_result(Out(text="ok"), 1000, 100)]))
+    assert out.parsed == Out(text="ok")
+    assert len(store.list_costs()) == 1
 
 
 def test_claude_unreachable_releases_reservation(tmp_path) -> None:

@@ -42,7 +42,7 @@ Usually you start everything at once with `./run.sh` (or `make dev`) from the re
 | `src/components/RateCell.tsx`, `PageStates.tsx`, `useVersionedView.ts` | Shared rate cell, loading / empty / error states, and the version-mode fetch hook |
 | `src/components/VersionToggle.tsx` | Latest version / all versions switch |
 | `src/pages/CallHistoryPage.tsx` | Every version of one call, with changed fields highlighted, and "Summarise this call" when it has a conversation |
-| `src/pages/AiSpendPage.tsx` | AI spend: totals against the $250 cap, by purpose and by model, the 20 newest AI calls, and "Download report" |
+| `src/pages/AiSpendPage.tsx` | AI spend: totals, by purpose and by model, the 20 newest AI calls, and "Download report" |
 | `src/components/AiTakeaways.tsx`, `CallSummaryPanel.tsx` | AI takeaways panel and call summary panel |
 | `src/components/AiLabel.tsx` | "AI-written" label shown on every block of AI-written text |
 | `src/api/client.ts` | Plain `fetch` client for the gateway and its error type |

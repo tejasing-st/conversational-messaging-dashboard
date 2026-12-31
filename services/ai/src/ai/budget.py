@@ -1,9 +1,9 @@
-"""Cost and budget guards for every AI call (spec 3 research R7, R8; FR-221, FR-222).
+"""Cost logging for every AI call (spec 3 research R7, R8; FR-222).
 
-Before each call a worst-case cost is reserved under a lock. The call is refused when judge
-spend plus open judge reservations would pass the judge limit ($15, judge calls only), or when
-all logged spend plus AI_SPEND_OFFSET_USD plus open reservations would pass the project cap
-($250). After the call the reservation is replaced by the actual cost in the cost log.
+Before each call its worst-case cost is held as a reservation, so in-flight spend is known.
+After the call the reservation is replaced by the actual cost in the cost log, or released when
+no call was made. The app sets no spending limit of its own (removed 2026-12-30): the Claude
+key's own limit applies, and a refused request is reported like any other Claude failure.
 """
 
 import asyncio
@@ -51,19 +51,6 @@ class CallQuality:
     stop_reason: str | None = None
 
 
-class LimitReached(Exception):
-    """Raised when a call would pass the judge limit ("judge") or the project cap ("cap")."""
-
-    def __init__(self, kind: str) -> None:
-        """Create the error.
-
-        Args:
-            kind: "judge" or "cap".
-        """
-        super().__init__(kind)
-        self.kind = kind
-
-
 @dataclass
 class Reservation:
     """Money held for one call until its real cost is known."""
@@ -73,20 +60,16 @@ class Reservation:
 
 
 class Budget:
-    """Holds reservations and checks the limits against the cost log."""
+    """Holds reservations for calls in flight and logs their actual cost."""
 
-    def __init__(self, store: Store, judge_limit: float, project_cap: float, offset: float) -> None:
+    def __init__(self, store: Store, offset: float = 0.0) -> None:
         """Create the budget.
 
         Args:
             store: Where logged spend is read from and written to.
-            judge_limit: Total judge spend allowed across all runs.
-            project_cap: Total AI spend allowed, counting the offset.
-            offset: AI spend outside the app (AI_SPEND_OFFSET_USD).
+            offset: AI spend outside the app (AI_SPEND_OFFSET_USD), added to reported totals.
         """
         self.store = store
-        self.judge_limit = judge_limit
-        self.project_cap = project_cap
         self.offset = offset
         self._open: list[Reservation] = []
         self._lock = asyncio.Lock()
@@ -96,35 +79,17 @@ class Budget:
         """Money held by open reservations."""
         return sum(r.amount for r in self._open)
 
-    def judge_limit_reached(self) -> bool:
-        """True when logged judge spend has reached the judge limit."""
-        return self.store.spend("judge") >= self.judge_limit
-
-    def cap_reached(self) -> bool:
-        """True when logged spend plus the offset has reached the project cap."""
-        return self.store.spend() + self.offset >= self.project_cap
-
     async def reserve(self, purpose: str, amount: float) -> Reservation:
-        """Hold money for a call, or refuse it.
+        """Hold the worst-case cost of a call until its real cost is known.
 
         Args:
-            purpose: "judge" or "rewrite".
+            purpose: The cost-log purpose, for example "judge" or "question".
             amount: Worst-case cost of the call.
 
         Returns:
             The reservation.
-
-        Raises:
-            LimitReached: If the call would pass the judge limit or the project cap.
         """
         async with self._lock:
-            held = self.reserved_usd
-            if self.store.spend() + self.offset + held + amount > self.project_cap:
-                raise LimitReached("cap")
-            if purpose == "judge":
-                held_judge = sum(r.amount for r in self._open if r.purpose == "judge")
-                if self.store.spend("judge") + held_judge + amount > self.judge_limit:
-                    raise LimitReached("judge")
             reservation = Reservation(purpose, amount)
             self._open.append(reservation)
             return reservation

@@ -36,8 +36,7 @@ def create_app(settings: Settings | None = None,
     store = Store(settings.db_path)
     app.state.settings = settings
     app.state.store = store
-    app.state.budget = Budget(store, settings.judge_limit_usd, settings.project_cap_usd,
-                              settings.spend_offset_usd)
+    app.state.budget = Budget(store, settings.spend_offset_usd)
     if model_client is None and settings.ai_enabled:
         model_client = AnthropicModelClient(settings.api_key or "", settings.model)
     app.state.model_client = model_client

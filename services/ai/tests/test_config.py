@@ -42,8 +42,6 @@ def test_other_settings_and_defaults(tmp_path) -> None:
                              env_file=tmp_path / "x.env")
     assert settings.model == "claude-sonnet-5-6"
     assert settings.spend_offset_usd == 12.5
-    assert settings.judge_limit_usd == 15.0
-    assert settings.project_cap_usd == 250.0
     assert settings.analytics_url == "http://localhost:8002"
     assert settings.ingestion_url == "http://localhost:8001"
 

@@ -12,7 +12,7 @@ from typing import Any, Literal
 
 from pydantic import BaseModel, Field
 
-from ai.budget import Budget, CallQuality, LimitReached, estimate_cost
+from ai.budget import Budget, CallQuality, estimate_cost
 from ai.clients import ServiceUnavailable
 from ai.config import Settings
 from ai.feature_call import elapsed_ms
@@ -22,10 +22,6 @@ from ai.store import Store
 
 AI_OFF_MESSAGE = "AI scoring is off. Add a Claude key to turn it on."
 AI_COULD_NOT_SCORE = "AI could not score"
-JUDGE_LIMIT_MESSAGE = ("AI judge spend has reached the $15 limit, so no more calls were scored. "
-                       "Results so far are kept.")
-CAP_MESSAGE = ("AI spend has reached the $250 project cap, so no more AI calls will be made. "
-               "Results so far are kept.")
 # Bump when SYSTEM_PROMPT or build_prompt changes; logged with every call (constitution IX).
 PROMPT_VERSION = "judge-v1"
 MAX_TOKENS = 1000
@@ -107,14 +103,13 @@ async def run_judge(*, settings: Settings, store: Store, budget: Budget, model: 
     Args:
         settings: Service settings.
         store: Where verdicts are kept.
-        budget: Spend guard.
+        budget: Reservations and the cost log.
         model: Model client (real or fake).
         analytics: Client with judge_sample().
         ingestion: Client with call_versions() and conversations().
 
     Returns:
-        Counts, this run's cost and spend so far; limit_reached and message when the judge
-        limit or project cap stopped the run part-way.
+        Counts, this run's cost and judge spend so far.
 
     Raises:
         AiOff: No key configured.
@@ -130,7 +125,6 @@ async def run_judge(*, settings: Settings, store: Store, budget: Budget, model: 
             or stored[(item["call_id"], item["updated_at"])].status != "scored"]
     skipped = len(sample) - len(todo)
     counts = {"scored": 0, "failed": 0, "cost": 0.0}
-    stop: dict[str, str | None] = {"kind": None}
 
     if todo:
         calls_raw, convs_raw = await asyncio.gather(ingestion.call_versions(),
@@ -140,10 +134,8 @@ async def run_judge(*, settings: Settings, store: Store, budget: Budget, model: 
         gate = asyncio.Semaphore(PARALLEL)
 
         async def judge_one(item: dict[str, Any]) -> None:
-            """Reserve, judge and store one sample call; stops early once a limit is reached."""
+            """Reserve, judge and store one sample call."""
             async with gate:
-                if stop["kind"]:
-                    return
                 key = (item["call_id"], item["updated_at"])
                 call, conversation = calls.get(key), convs.get(item["call_id"])
                 if call is None or conversation is None:
@@ -153,13 +145,9 @@ async def run_judge(*, settings: Settings, store: Store, budget: Budget, model: 
                     counts["failed"] += 1
                     return
                 prompt = build_prompt(call, conversation)
-                try:
-                    reservation = await budget.reserve(
-                        "judge", estimate_cost(settings.model_for("judge"),
-                                             SYSTEM_PROMPT + prompt, MAX_TOKENS))
-                except LimitReached as limit:
-                    stop["kind"] = limit.kind
-                    return
+                reservation = await budget.reserve(
+                    "judge", estimate_cost(settings.model_for("judge"),
+                                         SYSTEM_PROMPT + prompt, MAX_TOKENS))
                 started = time.perf_counter()
                 try:
                     result = await model.parse(system=SYSTEM_PROMPT, prompt=prompt,
@@ -186,12 +174,9 @@ async def run_judge(*, settings: Settings, store: Store, budget: Budget, model: 
 
         await asyncio.gather(*(judge_one(item) for item in todo))
 
-    message = {"judge": JUDGE_LIMIT_MESSAGE, "cap": CAP_MESSAGE}.get(stop["kind"] or "")
     return JudgeRunResult(
         scored_now=counts["scored"], skipped_cached=skipped, failed_now=counts["failed"],
         run_cost_usd=counts["cost"], judge_spend_usd=store.spend("judge"),
-        judge_limit_usd=settings.judge_limit_usd, limit_reached=stop["kind"] is not None,
-        message=message,
     )
 
 
@@ -212,8 +197,7 @@ async def judge_summary(*, settings: Settings, store: Store, analytics: Any) -> 
     spend = store.spend("judge")
     if not settings.ai_enabled:
         return JudgeSummary(ai_enabled=False, has_run=False, sample_size=0, verdicts=[],
-                            judge_spend_usd=spend, judge_limit_usd=settings.judge_limit_usd,
-                            message=AI_OFF_MESSAGE)
+                            judge_spend_usd=spend, message=AI_OFF_MESSAGE)
     sample = await analytics.judge_sample()
     stored = store.get_results([(i["call_id"], i["updated_at"]) for i in sample])
     verdicts = []
@@ -223,7 +207,5 @@ async def judge_summary(*, settings: Settings, store: Store, analytics: Any) -> 
             verdicts.append(Verdict(call_id=item["call_id"], updated_at=item["updated_at"],
                                     rule_band=item["rule_band"], status=row.status,
                                     judge_band=row.band, reason=row.reason))
-    message = JUDGE_LIMIT_MESSAGE if spend >= settings.judge_limit_usd else None
     return JudgeSummary(ai_enabled=True, has_run=bool(verdicts), sample_size=len(sample),
-                        verdicts=verdicts, judge_spend_usd=spend,
-                        judge_limit_usd=settings.judge_limit_usd, message=message)
+                        verdicts=verdicts, judge_spend_usd=spend)

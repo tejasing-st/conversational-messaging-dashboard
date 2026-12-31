@@ -10,12 +10,10 @@
  *
  * Every page gets the same panel: a header, one note, then one body that is always a loading
  * placeholder, a message box or the takeaway cards. The panel keeps its takeaways while closed
- * (reopening costs nothing), asks for the AI status each time it opens so the key and cap
- * messages are current, and writes new takeaways when the page's figures change while it is open.
+ * (reopening costs nothing), asks for the AI status each time it opens so the key message is
+ * current, and writes new takeaways when the page's figures change while it is open.
  *
- * With no key the header button is replaced by the "off" text (FR-324). At the $250 cap the panel
- * still opens and asks for the takeaways: saved ones cost nothing and are shown under the cap
- * message; with nothing saved the service refuses and the panel shows the cap message.
+ * With no key the header button is replaced by the "off" text (FR-324).
  */
 import { useCallback, useEffect, useRef, useState } from "react";
 
@@ -35,8 +33,6 @@ export type TakeawaysAgentType = "all" | "human" | "ai";
 
 /** Shown in the panel when no key is set. */
 export const TAKEAWAYS_OFF = "AI takeaways are off. Add a Claude key to turn them on.";
-/** Shown in the panel when the $250 cap is reached (above saved takeaways, or alone). */
-export const TAKEAWAYS_CAP = "AI spend has reached the $250 cap. Nothing else will be sent.";
 /** Shown while the page has no figures to read. */
 export const TAKEAWAYS_NO_FIGURES = "There are no figures on this page yet, so there is nothing to sum up.";
 /** Shown while the AI writes the takeaways. */
@@ -85,7 +81,7 @@ export default function AiTakeaways({ page, versionMode = "latest", agentType = 
     };
   }, []);
 
-  // Ask for the AI status each time the panel opens, so key and cap messages are current.
+  // Ask for the AI status each time the panel opens, so the key message is current.
   useEffect(() => {
     if (!open) return undefined;
     let live = true;
@@ -127,10 +123,7 @@ export default function AiTakeaways({ page, versionMode = "latest", agentType = 
   }, [page, versionMode, agentType]);
 
   const known = typeof status === "object" ? status : null;
-  // At the cap the request still goes out: the service answers saved takeaways for free and
-  // refuses (409) anything new, so only a missing key blocks the request.
   const blocked = known && !known.ai_enabled ? TAKEAWAYS_OFF : null;
-  const atCap = Boolean(known?.cap_reached);
   const ready = open && status !== "loading" && !blocked && available;
 
   // Write takeaways as soon as the panel is open and allowed, unless it already has an answer.
@@ -138,18 +131,6 @@ export default function AiTakeaways({ page, versionMode = "latest", agentType = 
   useEffect(() => {
     if (ready && !result && !error && !busy) run();
   }, [ready, result, error, busy, run]);
-
-  /**
-   * The panel body: the cap message when the cap is reached, then one of a message box, the
-   * loading placeholder, or the cards.
-   * @returns The body.
-   */
-  function body() {
-    const capNote = atCap && !blocked && !error
-      ? <p className="side-panel-message">{TAKEAWAYS_CAP}</p>
-      : null;
-    return <>{capNote}{content()}</>;
-  }
 
   /**
    * One of a message box, the loading placeholder, or the cards.
@@ -162,7 +143,7 @@ export default function AiTakeaways({ page, versionMode = "latest", agentType = 
       return (
         <div role="alert" className="side-panel-message side-panel-error">
           <p>{error.message}</p>
-          {/* 409 means the service refused (off or at the cap): trying again would not help. */}
+          {/* 409 means the service refused (AI is off): trying again would not help. */}
           {error.status !== 409 && <button type="button" onClick={run}>Try again</button>}
         </div>
       );
@@ -224,7 +205,7 @@ export default function AiTakeaways({ page, versionMode = "latest", agentType = 
           note="Next steps written by AI from the figures on this page. Every figure the AI cites is checked against the page."
           onClose={close}
         >
-          {body()}
+          {content()}
         </SidePanel>
       )}
     </>

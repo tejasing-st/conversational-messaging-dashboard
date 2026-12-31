@@ -15,8 +15,7 @@ AI is optional. Everything works without a key. With a Claude key in `.env`, the
 - summarise a call in Find a call (what happened, what went well, what could be better);
 - score a sample of calls with an AI judge on the Call quality page.
 
-The **AI spend** page shows what all of this has cost against a $250 cap, and works with no
-key.
+The **AI spend** page shows what all of this has cost, and works with no key.
 
 ## Quick start
 
@@ -66,17 +65,17 @@ This installs every dependency, starts all services and the UI, and prints the a
 
    ![Call steps: most common conversation step sequences and their booking rates](docs/screenshots/paths.jpg)
 7. **Call quality:** every answered call banded Good, OK or Poor by plain rules. With a key, *Score
-   a sample with AI* runs the AI judge on 100 calls (judge spend is capped at $15).
+   a sample with AI* runs the AI judge on 100 calls.
 
    ![Call quality: Good, OK and Poor bands with AI judge agreement](docs/screenshots/scoring.jpg)
 8. **Find a call:** type a call ID such as `c_000113` to see each version and what changed.
    With a key, *Summarise this call* gives a short AI summary for calls with a conversation.
 
    ![Find a call for c_000113: versions, what changed, and the AI summary](docs/screenshots/call-history-summary.jpg)
-9. **AI spend:** total AI spend against the $250 cap (including any spend outside the app),
+9. **AI spend:** total AI spend (including any spend outside the app),
    broken down by purpose and model, the 20 newest AI calls, and *Download report*.
 
-   ![AI spend: total against the $250 cap and spend by purpose](docs/screenshots/ai-spend.jpg)
+   ![AI spend: total spend and spend by purpose](docs/screenshots/ai-spend.jpg)
 
 Every rate carries a High / Medium / Low confidence badge based on how many calls are behind it
 and how many have no outcome yet.
@@ -90,8 +89,8 @@ ANTHROPIC_API_KEY=your-key-here
 ```
 
 Then restart with `./run.sh`. Only the AI service reads the key. It never appears in logs or
-responses. Every AI call is logged with its tokens and cost. All AI calls stop at a $250 project
-cap. If you spent money outside the app, set `AI_SPEND_OFFSET_USD` to count it toward the cap.
+responses. Every AI call is logged with its tokens and cost. If you spent money outside the app,
+set `AI_SPEND_OFFSET_USD` to add it to the reported total.
 Repeated questions, takeaways and summaries on unchanged data are saved and cost nothing.
 Details: [AI service README](services/ai/README.md).
 
@@ -196,7 +195,7 @@ Defaults work out of the box. Override these with environment variables if neede
 | `AI_URL` | `http://localhost:8003` | Analytics, gateway, `scripts/export_ai_spend.py`, `scripts/run_evals.py` |
 | `ANTHROPIC_API_KEY` | none (AI off) | AI service only; put it in `.env` |
 | `AI_MODEL`, `AI_MODEL_<PURPOSE>` | per purpose: Haiku 5.5 for summaries, questions and rewrites; Sonnet 5.6 for judge and takeaways | AI service ([details](services/ai/README.md#configuration)) |
-| `AI_SPEND_OFFSET_USD` | `0` | AI service: spend outside the app, counted toward the $250 cap |
+| `AI_SPEND_OFFSET_USD` | `0` | AI service: spend outside the app, added to the reported total |
 | `AI_DB_PATH` | `services/ai/data/ai.db` | AI service |
 | `VITE_GATEWAY_URL` | `http://localhost:8000` | UI |
 

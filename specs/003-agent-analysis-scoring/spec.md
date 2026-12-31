@@ -328,12 +328,11 @@ calls behind the figure and missing-outcome share by hand and check the badge an
   judge band, reason), and the run's AI cost.
 - **FR-220**: Judge results MUST be kept and reused for the same call and version, so repeating
   a run or reopening the page adds no AI cost.
-- **FR-221**: AI judge spend MUST stop at $15 in total across all runs; when reached, no further
-  judge call is made and the page says so. The Scoring page MUST show "AI judge spend: $X of
-  $15".
+- **FR-221**: The Scoring page MUST show "AI judge spend: $X", the total of every judge run. The
+  $15 judge limit was removed on 2026-12-30 (owner decision; spec 4 Session 2026-12-30).
 - **FR-222**: Every AI call (judge and rewrite) MUST be logged with model, purpose, tokens and
-  cost, and MUST be blocked if it would take AI spend logged by the app, plus a configured
-  offset for AI used outside the app, past the $250 cap.
+  cost. The app sets no spending cap (the $250 cap was removed on 2026-12-30); a configured
+  offset for AI used outside the app is added to reported totals.
 - **FR-223**: With no AI key, or when the AI service fails, every page MUST still work; the AI
   section MUST show a plain message instead.
 - **FR-224**: The AI key MUST be read from environment settings and never shown, logged or

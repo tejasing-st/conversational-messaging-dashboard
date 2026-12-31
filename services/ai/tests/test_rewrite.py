@@ -28,12 +28,11 @@ def rewritten(text: str, input_tokens: int = 500, output_tokens: int = 300) -> M
                        model=FAKE_MODEL)
 
 
-def _client(tmp_path, key: str | None = KEY, model=None, offset: float = 0.0,
-            cap: float = 250.0) -> TestClient:
+def _client(tmp_path, key: str | None = KEY, model=None, offset: float = 0.0) -> TestClient:
     """Build an AI service client with a fake model and test settings."""
     settings = Settings(api_key=key, model="claude-sonnet-5-6", analytics_url="http://a.test",
                         ingestion_url="http://i.test", db_path=tmp_path / "ai.db",
-                        spend_offset_usd=offset, project_cap_usd=cap)
+                        spend_offset_usd=offset)
     return TestClient(create_app(settings=settings, model_client=model or FakeModelClient()))
 
 
@@ -94,18 +93,15 @@ def test_no_key_is_409(tmp_path) -> None:
     assert fake.requests == []
 
 
-def test_project_cap_with_offset_blocks_rewrites(tmp_path) -> None:
-    """When logged spend plus the offset would pass $250, items are skipped, not sent."""
+def test_no_spending_limit_for_rewrites(tmp_path) -> None:
+    """The app sets no limit (2026-12-30): with $300 already spent every item is still sent."""
     fake = FakeModelClient(lambda _s, _p: rewritten("Agent: ok."))
-    response = _client(tmp_path, model=fake, offset=249.999).post("/ai/rewrites",
-                                                                  json={"items": ITEMS})
+    response = _client(tmp_path, model=fake, offset=300.0).post("/ai/rewrites",
+                                                                json={"items": ITEMS})
     body = response.json()
     assert response.status_code == 200
-    assert fake.requests == []
-    assert {r["status"] for r in body["results"]} == {"skipped"}
-    assert all(r["transcript"] == item["transcript"] for r, item in zip(body["results"], ITEMS))
-    assert "$250" in body["message"]
-    assert body["cost_usd"] == 0
+    assert len(fake.requests) == len(ITEMS)
+    assert {r["status"] for r in body["results"]} == {"rewritten"}
 
 
 def test_too_many_items_is_rejected(tmp_path) -> None:

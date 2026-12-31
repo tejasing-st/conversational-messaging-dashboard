@@ -1,7 +1,7 @@
 /**
  * AI spend page (spec 4 F11, FR-310 to FR-313).
  *
- * Shows what AI has cost against the $250 cap: the totals (including spend outside the app),
+ * Shows what AI has cost: the totals (including spend outside the app),
  * a breakdown by purpose and by model, and the 20 most recent AI calls. "Download report" saves
  * the same figures as markdown. The page needs no Claude key. Every number comes from the
  * gateway; the page only formats it.
@@ -74,7 +74,7 @@ export default function AiSpendPage() {
 }
 
 /**
- * Total spend against the cap, with the app-logged and outside parts.
+ * Total spend, with the app-logged and outside parts.
  * @param props - The report.
  * @returns The totals block.
  */
@@ -83,8 +83,6 @@ function Totals({ report }: { report: SpendReport }) {
     ["Logged by the app", report.logged_usd],
     ["Spend outside the app", report.outside_usd],
     ["Total", report.total_usd],
-    ["Cap", report.cap_usd],
-    ["Left", report.left_usd],
   ];
   return (
     <section aria-label="Totals" style={{ border: "1px solid var(--line)", borderRadius: 8, padding: 12, marginBottom: 16 }}>

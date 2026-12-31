@@ -175,14 +175,14 @@ function JudgePanel({ judge, status, statusError, onChanged }: JudgePanelProps) 
       )}
       {status && (
         <p style={{ fontWeight: 600 }}>
-          {`AI judge spend: ${formatMoney(status.judge_spend_usd)} of ${formatLimit(status.judge_limit_usd)}`}
+          {`AI judge spend: ${formatMoney(status.judge_spend_usd)}`}
         </p>
       )}
       {status?.message && <p>{status.message}</p>}
       {!statusError && !aiOn && !status?.message && judge.message && <p>{judge.message}</p>}
       {aiOn && !judge.available && judge.message && <p>{judge.message}</p>}
       {aiOn && (
-        <button type="button" className="primary" onClick={() => void run()} disabled={running || status.limit_reached}>
+        <button type="button" className="primary" onClick={() => void run()} disabled={running}>
           Score a sample with AI
         </button>
       )}
@@ -254,15 +254,6 @@ function JudgeResults({ judge }: { judge: JudgeSection }) {
       )}
     </>
   );
-}
-
-/**
- * Format the judge limit without cents when whole, e.g. "$15".
- * @param value - Limit in dollars.
- * @returns The formatted limit.
- */
-function formatLimit(value: number): string {
-  return Number.isInteger(value) ? `$${value}` : formatMoney(value);
 }
 
 const tableStyle = { borderCollapse: "collapse", width: "100%" } as const;

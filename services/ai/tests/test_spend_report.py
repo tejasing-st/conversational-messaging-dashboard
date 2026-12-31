@@ -28,21 +28,14 @@ def _fill(store):
 
 
 def test_totals_round_once_at_full_precision(tmp_path) -> None:
-    """Logged, outside, total, cap and left; costs summed at full precision, rounded once."""
+    """Logged, outside and total; costs summed at full precision, rounded once."""
     store = _store(tmp_path)
     _fill(store)
     report = build_report(store, _settings(tmp_path, offset=1.234))
     assert report.logged_usd == 0.05  # 0.0099999 + 0.006 + 0.034 = 0.0499999
     assert report.outside_usd == 1.234
     assert report.total_usd == pytest.approx(1.28)
-    assert report.cap_usd == 250
-    assert report.left_usd == pytest.approx(248.72)
-
-
-def test_left_is_floored_at_zero(tmp_path) -> None:
-    """Spend over the cap leaves $0.00, never a negative amount."""
-    report = build_report(_store(tmp_path), _settings(tmp_path, offset=260.0))
-    assert report.left_usd == 0
+    assert "cap_usd" not in report.model_dump() and "left_usd" not in report.model_dump()
 
 
 def test_by_purpose_lists_all_five_in_order_with_zeros(tmp_path) -> None:
@@ -89,12 +82,12 @@ def test_recent_entries_carry_the_purpose_label(tmp_path) -> None:
 
 
 def test_empty_log(tmp_path) -> None:
-    """No calls: $0.00 spent and $250.00 left."""
+    """No calls: $0.00 spent."""
     report = build_report(_store(tmp_path), _settings(tmp_path))
-    assert (report.logged_usd, report.total_usd, report.left_usd) == (0, 0, 250)
+    assert (report.logged_usd, report.total_usd) == (0, 0)
     assert report.by_model == [] and report.recent == []
     text = render_markdown(report)
-    assert "$0.00" in text and "$250.00" in text
+    assert "$0.00" in text and "Cap" not in text
 
 
 def test_markdown_order_and_figures_match_json(tmp_path) -> None:
@@ -106,7 +99,7 @@ def test_markdown_order_and_figures_match_json(tmp_path) -> None:
     positions = [text.index(s) for s in ("# AI spend", "As of", "Logged by the app",
                                          "## By purpose", "## By model")]
     assert positions == sorted(positions)
-    for figure in ("$0.05", "$1.23", "$1.28", "$250.00", "$248.72", "$0.01", "$0.03"):
+    for figure in ("$0.05", "$1.23", "$1.28", "$0.01", "$0.03"):
         assert figure in text
     assert "| Call summaries | 0 | 0 | 0 | $0.00 |" in text
     assert KEY not in text and KEY not in report.model_dump_json()

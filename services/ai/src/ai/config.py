@@ -29,8 +29,6 @@ DEFAULT_MODELS: dict[str, str] = {
     "judge": SONNET,
     "insights": SONNET,
 }
-JUDGE_LIMIT_USD = 15.0
-PROJECT_CAP_USD = 250.0
 
 
 @dataclass(frozen=True)
@@ -44,8 +42,6 @@ class Settings:
     ingestion_url: str = "http://localhost:8001"
     db_path: Path = DEFAULT_DB_PATH
     spend_offset_usd: float = 0.0
-    judge_limit_usd: float = JUDGE_LIMIT_USD
-    project_cap_usd: float = PROJECT_CAP_USD
 
     @property
     def ai_enabled(self) -> bool:

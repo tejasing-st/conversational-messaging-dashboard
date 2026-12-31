@@ -149,7 +149,7 @@ button.answer-toggle::before { content: none; }
 button.side-panel-close { border: none; background: none; font-size: 22px; line-height: 1; padding: 2px 8px; }
 .side-panel-note { color: var(--soft); font-size: 13px; margin: 6px 0 12px; }
 .side-panel-body { display: flex; flex-direction: column; gap: 10px; }
-/* Every non-list state (off, cap, no figures, error, unchecked) uses the same box. */
+/* Every non-list state (off, no figures, error, unchecked) uses the same box. */
 .side-panel-message {
   margin: 0; padding: 12px 14px; border-radius: 8px;
   background: var(--panel); border: 1px solid var(--line); font-size: 14px;

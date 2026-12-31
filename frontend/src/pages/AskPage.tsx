@@ -43,8 +43,6 @@ type AiStatus = components["schemas"]["AiStatus"];
 export const MAX_QUESTION = 500;
 /** Shown in place of the question box when no key is set. */
 export const QUESTIONS_OFF = "AI questions are off. Add a Claude key to turn them on.";
-/** Shown in place of the question box when the $250 cap is reached. */
-export const CAP_MESSAGE = "AI spend has reached the $250 cap. Nothing else will be sent.";
 /** Added to the notes when the AI read a question as counting every version of a call. */
 export const LATEST_ONLY_NOTE = "Counted the latest version of each call.";
 
@@ -212,7 +210,7 @@ export default function AskPage() {
     );
   }
 
-  const blocked = !status ? null : !status.ai_enabled ? QUESTIONS_OFF : status.cap_reached ? CAP_MESSAGE : null;
+  const blocked = !status ? null : !status.ai_enabled ? QUESTIONS_OFF : null;
   // No status yet (loading or unreachable): the question box waits, the dropdowns still work.
   const closed = blocked !== null || !status;
   const text = question.trim();
@@ -345,7 +343,7 @@ interface QuestionPickerProps {
   groups: QueryOptions["question_groups"];
   /** Called with the picked question; the page fills the box and asks it. */
   onPick: (question: string) => void;
-  /** True while questions are off, at the cap, or a question is being answered. */
+  /** True while questions are off or a question is being answered. */
   disabled: boolean;
 }
 

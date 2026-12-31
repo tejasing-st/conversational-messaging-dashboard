@@ -10,7 +10,7 @@ from fastapi.responses import Response
 from ai.clients import ServiceUnavailable
 from ai.errors import ProblemError
 from ai.feature_call import FeatureError
-from ai.judge import AI_OFF_MESSAGE, CAP_MESSAGE, JUDGE_LIMIT_MESSAGE, AiOff, judge_summary, run_judge
+from ai.judge import AI_OFF_MESSAGE, AiOff, judge_summary, run_judge
 from ai.budget import PRICES
 from ai.models import EvalReport, EvalRequest
 from ai.models import (
@@ -51,22 +51,12 @@ def _unavailable(error: ServiceUnavailable, template: str = UNAVAILABLE) -> Prob
 def ai_status(request: Request) -> AiStatus:
     """Whether AI is on, the model, and spend so far (never the key)."""
     state = request.app.state
-    settings, store, budget = state.settings, state.store, state.budget
-    judge_reached, cap_reached = budget.judge_limit_reached(), budget.cap_reached()
-    message = None
-    if not settings.ai_enabled:
-        message = AI_OFF_MESSAGE
-    elif cap_reached:
-        message = CAP_MESSAGE
-    elif judge_reached:
-        message = JUDGE_LIMIT_MESSAGE
+    settings, store = state.settings, state.store
     return AiStatus(
         ai_enabled=settings.ai_enabled, model=settings.model, models=dict(settings.models),
-        judge_spend_usd=store.spend("judge"), judge_limit_usd=settings.judge_limit_usd,
+        judge_spend_usd=store.spend("judge"),
         total_spend_usd=store.spend() + settings.spend_offset_usd,
-        project_cap_usd=settings.project_cap_usd, limit_reached=judge_reached or cap_reached,
-        cap_reached=cap_reached,
-        message=message,
+        message=None if settings.ai_enabled else AI_OFF_MESSAGE,
     )
 
 
@@ -134,7 +124,7 @@ def cost_log(request: Request) -> list[CostLogEntry]:
 @router.post(
     "/ai/questions",
     response_model=QuestionResult,
-    responses={409: {"model": Problem, "description": "AI is off (no key) or the $250 cap"},
+    responses={409: {"model": Problem, "description": "AI is off (no key)"},
                422: {"model": Problem, "description": "Empty question or over 500 characters"},
                502: {"model": Problem, "description": "Analytics, Ingestion or Claude down"}},
     tags=["ai"],
@@ -156,7 +146,7 @@ async def questions(body: QuestionRequest, request: Request) -> QuestionResult:
 
 @router.get("/ai/spend", response_model=SpendReport, tags=["ai"])
 def spend(request: Request) -> SpendReport:
-    """What AI has cost so far against the $250 cap; works with no key (spec 4 F11)."""
+    """What AI has cost so far; works with no key (spec 4 F11)."""
     state = request.app.state
     return build_report(state.store, state.settings)
 
@@ -179,7 +169,7 @@ def spend_report_markdown(request: Request) -> Response:
 @router.post(
     "/ai/takeaways",
     response_model=TakeawaysResult,
-    responses={409: {"model": Problem, "description": "AI is off, the $250 cap, or no figures"},
+    responses={409: {"model": Problem, "description": "AI is off (no key) or no figures"},
                502: {"model": Problem, "description": "Analytics, Ingestion or Claude down"}},
     tags=["ai"],
 )
@@ -201,7 +191,7 @@ async def takeaways(body: TakeawaysRequest, request: Request) -> TakeawaysResult
     "/ai/call-summaries",
     response_model=CallSummary,
     responses={404: {"model": Problem, "description": "Unknown call or no conversation data"},
-               409: {"model": Problem, "description": "AI is off (no key) or the $250 cap"},
+               409: {"model": Problem, "description": "AI is off (no key)"},
                502: {"model": Problem,
                      "description": "Ingestion or Claude down, or the answer was unusable"}},
     tags=["ai"],
@@ -222,7 +212,7 @@ async def call_summaries(body: CallSummaryRequest, request: Request) -> CallSumm
 @router.post(
     "/ai/evals",
     response_model=EvalReport,
-    responses={409: {"model": Problem, "description": "AI is off (no key) or the $250 cap"},
+    responses={409: {"model": Problem, "description": "AI is off (no key)"},
                422: {"model": Problem, "description": "A model is not in the price table"},
                502: {"model": Problem, "description": "Analytics, Ingestion or Claude down"}},
     tags=["ai"],

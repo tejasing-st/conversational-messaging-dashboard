@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Call dashboard technical design</title>
-<meta name="claude:search" content="Technical design of an inbound call performance dashboard: four REST microservices, a thin React UI and an optional Claude-backed AI service with a hard spend cap. Covers architecture and rejected alternatives, data model and freshness, messy data rules, failure modes, testing, scaling and AI cost. Reads like an architecture decision record with diagrams and tables.">
+<meta name="claude:search" content="Technical design of an inbound call performance dashboard: four REST microservices, a thin React UI and an optional Claude-backed AI service that logs every call's cost. Covers architecture and rejected alternatives, data model and freshness, messy data rules, failure modes, testing, scaling and AI cost. Reads like an architecture decision record with diagrams and tables.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Libre+Caslon+Text:wght@400;700&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
 <style>
@@ -58,8 +58,6 @@ ol.steps li::before{content:counter(s);display:grid;place-items:center;width:30p
 .bar{display:grid;grid-template-columns:minmax(120px,170px) 1fr 64px;gap:12px;align-items:center;font-size:15px}
 .bar i{display:block;height:18px;border-radius:3px;background:var(--lead)}
 .bar b{text-align:right;font-variant-numeric:tabular-nums}
-.cap{height:26px;border-radius:4px;background:var(--line);position:relative;margin:12px 0 6px}
-.cap i{position:absolute;inset:0 auto 0 0;background:var(--ai);border-radius:4px;min-width:3px}
 .risk{border-left:4px solid var(--ai);background:var(--aip);padding:14px 16px;border-radius:0 8px 8px 0;margin-bottom:12px}
 .risk b{color:var(--ai)}
 code{font-size:.9em;background:var(--panel);padding:1px 5px;border-radius:4px;overflow-wrap:anywhere}
@@ -73,12 +71,12 @@ code{font-size:.9em;background:var(--panel);padding:1px 5px;border-radius:4px;ov
 
 <header class="band hero"><div class="wrap">
   <h1>Every figure is computed once, by one service, and AI only ever picks from a list</h1>
-  <p class="lede">An inbound call performance dashboard for marketers: upload call, campaign and location CSVs, then see answer rates, outcomes, spend efficiency, human vs AI agents, conversation paths and call scores. Four FastAPI services and a thin React UI. Claude is optional, logged on every call and stopped by a hard $250 cap.</p>
+  <p class="lede">An inbound call performance dashboard for marketers: upload call, campaign and location CSVs, then see answer rates, outcomes, spend efficiency, human vs AI agents, conversation paths and call scores. Four FastAPI services and a thin React UI. Claude is optional and logged on every call.</p>
   <div class="figs">
     <div><b>4 + 1</b><span>REST services + React UI</span></div>
     <div><b>9</b><span>pages, all usable with no key</span></div>
     <div><b>1,096</b><span>automated tests, none call the model</span></div>
-    <div><b>$153.71</b><span>in-app AI spend of a $250 cap, mostly testing</span></div>
+    <div><b>$153.71</b><span>in-app AI spend, mostly testing</span></div>
     <div><b>5,411</b><span>sample rows, 5,000 calls, 60 days</span></div>
   </div>
 </div></header>
@@ -130,7 +128,7 @@ code{font-size:.9em;background:var(--panel);padding:1px 5px;border-radius:4px;ov
         <text x="1030" y="298" text-anchor="middle" font-size="17" font-weight="700">AI :8003 (optional)</text>
         <text x="920" y="324">only holder of the key</text>
         <text x="920" y="346">saved answers, cost log</text>
-        <text x="920" y="368" font-weight="700">$250 cap · judge $15</text>
+        <text x="920" y="368" font-weight="700">tokens + cost per call</text>
 
         <line x1="468" y1="320" x2="304" y2="320" stroke="currentColor" stroke-width="2" marker-end="url(#m)"/>
         <text x="386" y="310" text-anchor="middle" font-size="12">reads all rows</text>
@@ -218,12 +216,11 @@ code{font-size:.9em;background:var(--panel);padding:1px 5px;border-radius:4px;ov
 </div></section>
 
 <section class="band alt" id="ai"><div class="wrap">
-  <h2>AI cost $153.71 so far, and cannot pass $250</h2>
+  <h2>AI cost $153.71 so far, every call logged</h2>
   <div class="grid2">
     <div>
-      <p>Before each call the AI service reserves a worst-case cost under a lock (input estimated at text length × 1.3, plus full <code>max_tokens</code>). The call runs only if logged spend + outside spend + open reservations stays under the cap. Afterwards the real usage replaces the reservation. The judge has its own $15 limit.</p>
-      <div class="cap" aria-label="$153.71 of $250 used"><i style="width:61.5%"></i></div>
-      <p class="small">$153.71 used of $250 · $96.29 left · 26,768 calls on claude-sonnet-5-6</p>
+      <p>Before each call the AI service holds a worst-case cost (input estimated at text length × 1.3, plus full <code>max_tokens</code>); afterwards the real usage replaces it in the cost log, with model, purpose, prompt version and time. Cheap models do the bulk work, and repeats are saved so they cost nothing.</p>
+      <p class="small">$153.71 used · 26,768 calls on claude-sonnet-5-6</p>
       <h3>What the model sees</h3>
       <p>Only what the feature needs. Questions: the text (500 character limit) and the allowed list. Takeaways: named page figures; every number in a takeaway must match one, or it is dropped. Summaries: transcript and call details; caller hash and tracking number are never sent.</p>
     </div>
@@ -244,7 +241,6 @@ code{font-size:.9em;background:var(--panel);padding:1px 5px;border-radius:4px;ov
     <tbody>
       <tr><td>A service is down or slow</td><td>Plain message naming it, with Try again</td><td>Gateway per-route timeouts, 502 in one error shape</td></tr>
       <tr><td>No Claude key</td><td>"AI questions are off. Add a Claude key…"</td><td>AI routes answer 409; dropdowns and every core page still work</td></tr>
-      <tr><td>Spend cap reached</td><td>"AI spend has reached the $250 cap." (or "too close to the $250 cap" when this call's worst case would pass it)</td><td>Reservation check before every call</td></tr>
       <tr><td>Model refuses, cuts off or returns bad format</td><td>Judge row marked failed with reason; takeaways "unchecked"</td><td>Not saved; retried next run</td></tr>
       <tr><td>Model invents a number</td><td>That takeaway is not shown</td><td>Every number checked against fetched figures</td></tr>
       <tr><td>Page figures change while takeaways load</td><td>Takeaways for what the page now shows</td><td>The older answer is ignored</td></tr>
@@ -258,7 +254,7 @@ code{font-size:.9em;background:var(--panel);padding:1px 5px;border-radius:4px;ov
   <div class="risk"><b>Ask form dropped extra filter values.</b> A filter read with two values showed only the first; it now shows "A + B" and keeps both.</div>
   <div class="risk"><b>AI reads timed out at 12,000 calls.</b> Analytics computed on its event loop; it now uses worker threads, and the AI service waits up to 30 s for page figures.</div>
   <div class="risk"><b>Re-uploaded transcripts kept old summaries.</b> Summaries are now saved per call version and transcript hash.</div>
-  <div class="risk"><b>Near-cap refusal wording</b> and <b>one AI test opening the real database</b>, both fixed with tests.</div>
+  <div class="risk"><b>One AI test opened the real database</b>; fixed with a test.</div>
 </div></section>
 
 <section class="band alt" id="testing"><div class="wrap">

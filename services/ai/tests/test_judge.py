@@ -52,18 +52,17 @@ class FakeIngestion:
         return self.convs
 
 
-def _settings(tmp_path: Path, key: str | None = "sk-test", judge_limit: float = 15.0) -> Settings:
+def _settings(tmp_path: Path, key: str | None = "sk-test") -> Settings:
     """Test settings with a key and a temporary database."""
     return Settings(api_key=key, model="claude-sonnet-5-6", analytics_url="http://a",
-                    ingestion_url="http://i", db_path=tmp_path / "ai.db", spend_offset_usd=0.0,
-                    judge_limit_usd=judge_limit)
+                    ingestion_url="http://i", db_path=tmp_path / "ai.db", spend_offset_usd=0.0)
 
 
-def _run(tmp_path, model, ids=("c1", "c2", "c3"), judge_limit=15.0, store=None):
+def _run(tmp_path, model, ids=("c1", "c2", "c3"), store=None):
     """Run the judge once with the given fakes."""
-    settings = _settings(tmp_path, judge_limit=judge_limit)
+    settings = _settings(tmp_path)
     store = store or Store(settings.db_path)
-    budget = Budget(store, judge_limit=judge_limit, project_cap=250, offset=0)
+    budget = Budget(store)
     result = asyncio.run(run_judge(settings=settings, store=store, budget=budget, model=model,
                                    analytics=FakeAnalytics(list(ids)),
                                    ingestion=FakeIngestion(list(ids))))
@@ -132,16 +131,14 @@ def test_failed_calls_retried_and_replaced(tmp_path) -> None:
     assert store.get_results([("c1", UPDATED)])[("c1", UPDATED)].status == "scored"
 
 
-def test_limit_reached_part_way(tmp_path) -> None:
-    """When the judge limit is reached no further call is made and the result says so."""
-    # Each reservation is ~ (prompt × 1.3) + 1000 output tokens ≈ $0.011 and each call really
-    # costs $0.003, so a $0.012 limit lets the first call through and stops the second.
-    result, store = _run(tmp_path, FakeModelClient(), ids=("c1", "c2", "c3", "c4", "c5"),
-                         judge_limit=0.012)
-    assert result.limit_reached is True
-    assert result.message
-    assert result.scored_now == 1
-    assert len(store.list_costs()) == result.scored_now
+def test_no_judge_spending_limit(tmp_path) -> None:
+    """The app sets no judge limit (2026-12-30): $20 of earlier judge spend still runs all."""
+    settings = _settings(tmp_path)
+    store = Store(settings.db_path)
+    store.add_cost("claude-sonnet-5-6", "judge", 0, 0, 20.0, None)
+    result, store = _run(tmp_path, FakeModelClient(), ids=("c1", "c2", "c3"), store=store)
+    assert result.scored_now == 3
+    assert "limit_reached" not in result.model_dump()
 
 
 def test_no_key_raises_ai_off(tmp_path) -> None:
@@ -150,7 +147,7 @@ def test_no_key_raises_ai_off(tmp_path) -> None:
     store = Store(settings.db_path)
     with pytest.raises(AiOff):
         asyncio.run(run_judge(settings=settings, store=store,
-                              budget=Budget(store, 15, 250, 0), model=FakeModelClient(),
+                              budget=Budget(store), model=FakeModelClient(),
                               analytics=FakeAnalytics(["c1"]), ingestion=FakeIngestion(["c1"])))
 
 
@@ -165,7 +162,7 @@ def test_summary_lists_verdicts_for_current_sample(tmp_path) -> None:
     assert [(v.call_id, v.rule_band, v.status, v.judge_band) for v in summary.verdicts] == [
         ("c1", "Good", "scored", "Good"), ("c2", "Good", "scored", "Good")]
     assert "agreement" not in summary.model_dump()
-    assert summary.judge_limit_usd == 15.0
+    assert "judge_limit_usd" not in summary.model_dump()
 
 
 def test_summary_when_ai_off(tmp_path) -> None:

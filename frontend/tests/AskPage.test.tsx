@@ -11,7 +11,6 @@ import { json } from "./SpendPage.test";
 
 const UNAVAILABLE = "The dashboard can't reach the data right now. Please try again in a minute.";
 const OFF = "AI questions are off. Add a Claude key to turn them on.";
-const CAP = "AI spend has reached the $250 cap. Nothing else will be sent.";
 
 const OPTIONS = {
   metrics: [
@@ -41,8 +40,8 @@ const OPTIONS = {
  */
 function status(overrides: Record<string, unknown> = {}) {
   return {
-    ai_enabled: true, model: "claude-sonnet-5-6", judge_spend_usd: 0, judge_limit_usd: 15,
-    total_spend_usd: 1, project_cap_usd: 250, limit_reached: false, cap_reached: false,
+    ai_enabled: true, model: "claude-sonnet-5-6", judge_spend_usd: 0,
+    total_spend_usd: 1,
     message: null, ...overrides,
   };
 }
@@ -266,19 +265,6 @@ describe("Ask a question page", () => {
     expect(screen.getByLabelText("Your question")).toBeDisabled();
     await userEvent.selectOptions(screen.getByLabelText("Metric"), "calls");
     expect(await screen.findByRole("table", { name: "Answer" })).toBeInTheDocument();
-  });
-
-  it("uses cap_reached, not limit_reached, for the cap message", async () => {
-    vi.stubGlobal("fetch", routes(base({ "GET /api/ai/status": () => json(200, status({ limit_reached: true })) })));
-    const { unmount } = render(<AskPage />);
-    await screen.findByLabelText("Your question");
-    expect(screen.queryByText(CAP)).toBeNull();
-    expect(screen.getByLabelText("Your question")).toBeEnabled();
-    unmount();
-    vi.stubGlobal("fetch", routes(base({ "GET /api/ai/status": () => json(200, status({ limit_reached: true, cap_reached: true })) })));
-    render(<AskPage />);
-    expect(await screen.findByText(CAP)).toBeInTheDocument();
-    expect(screen.getByLabelText("Your question")).toBeDisabled();
   });
 
   it("shows can't reach with Try again when the AI service is down", async () => {

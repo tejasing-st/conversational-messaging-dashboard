@@ -24,7 +24,6 @@ const PURPOSES = [
 function report(overrides: Record<string, unknown> = {}) {
   return {
     as_of: "2026-12-29T14:03:00Z", logged_usd: 1.2, outside_usd: 3.5, total_usd: 4.7,
-    cap_usd: 250, left_usd: 245.3,
     by_purpose: PURPOSES.map(([key, label, calls, cost]) => ({ key, label, calls, input_tokens: calls * 1000, output_tokens: calls * 100, cost_usd: cost })),
     by_model: [{ key: "claude-sonnet-5-6", label: "claude-sonnet-5-6", calls: 6, input_tokens: 6000, output_tokens: 600, cost_usd: 1.2 }],
     recent: Array.from({ length: 20 }, (_, i) => ({ id: 100 - i, at: "2026-12-29T14:00:00Z", model: "claude-sonnet-5-6",
@@ -64,8 +63,8 @@ describe("AI spend page", () => {
     expect(within(totals).getByText("$4.70")).toBeInTheDocument();
     expect(within(totals).getByText("Spend outside the app")).toBeInTheDocument();
     expect(within(totals).getByText("$3.50")).toBeInTheDocument();
-    expect(within(totals).getByText("$250.00")).toBeInTheDocument();
-    expect(within(totals).getByText("$245.30")).toBeInTheDocument();
+    expect(within(totals).queryByText("Cap")).toBeNull();
+    expect(within(totals).queryByText("Left")).toBeNull();
     const purposes = screen.getByRole("table", { name: "By purpose" });
     expect(within(purposes).getAllByRole("row")).toHaveLength(6);
     expect(within(purposes).getByText("Call summaries")).toBeInTheDocument();
@@ -95,12 +94,11 @@ describe("AI spend page", () => {
 
   it("shows zeros and a no-calls line for an empty log", async () => {
     vi.stubGlobal("fetch", vi.fn().mockImplementation(() => Promise.resolve(json(200, report({
-      logged_usd: 0, outside_usd: 0, total_usd: 0, left_usd: 250, by_model: [], recent: [],
+      logged_usd: 0, outside_usd: 0, total_usd: 0, by_model: [], recent: [],
       by_purpose: PURPOSES.map(([key, label]) => ({ key, label, calls: 0, input_tokens: 0, output_tokens: 0, cost_usd: 0 })) })))));
     render(<AiSpendPage />);
     expect(await screen.findByText("No AI calls yet.")).toBeInTheDocument();
     const totals = screen.getByRole("region", { name: "Totals" });
-    expect(within(totals).getByText("Left").nextSibling).toHaveTextContent("$250.00");
     expect(within(totals).getByText("Total").nextSibling).toHaveTextContent("$0.00");
   });
 

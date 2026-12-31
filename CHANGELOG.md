@@ -43,6 +43,13 @@ they are not git tags.
 
 ### Changed
 
+- The app no longer stops AI calls at $250 or judge calls at $15 (owner decision). Every call is
+  still logged with model, purpose, tokens and cost, and the AI spend page shows the total; the
+  Claude key's own limit applies. Removed: the cap and amount-left lines, `cap_reached`,
+  `limit_reached`, `project_cap_usd` and `judge_limit_usd` in the AI API, and the cap messages
+  on every AI feature. Constitution v1.2.0; spec 3 FR-221, FR-222; spec 4 FR-310, FR-322,
+  FR-323, FR-328.
+
 - `.env.example` no longer sets `AI_MODEL`, which put every purpose on Sonnet and overrode the
   per-purpose defaults; it is shown commented out instead.
 

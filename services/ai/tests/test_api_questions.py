@@ -72,16 +72,12 @@ def test_length_is_422(tmp_path) -> None:
 
 
 @respx.mock
-def test_no_key_and_cap_are_409(tmp_path) -> None:
-    """No key and the $250 cap both answer 409 with their messages."""
+def test_no_key_is_409(tmp_path) -> None:
+    """No key answers 409 with the questions-off message."""
     _backends()
     off = _post(_client(tmp_path, None, key=None))
     assert off.status_code == 409
     assert off.json()["message"] == "AI questions are off. Add a Claude key to turn them on."
-    (tmp_path / "cap").mkdir()
-    cap = _post(_client(tmp_path / "cap", QueueModelClient([]), offset=250.0))
-    assert cap.status_code == 409
-    assert cap.json()["message"] == "AI spend has reached the $250 cap. Nothing else will be sent."
 
 
 @respx.mock

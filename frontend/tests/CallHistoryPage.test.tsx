@@ -162,7 +162,6 @@ async function waitForSettled() {
 
 describe("CallHistoryPage AI summary (spec 4 T056)", () => {
   const OFF = "AI summaries are off. Add a Claude key to turn them on.";
-  const CAP = "AI spend has reached the $250 cap. Nothing else will be sent.";
   const SUMMARY = {
     call_id: "c_000113", updated_at: "2026-10-16T21:12:26Z",
     summary: "The caller asked about a repair and became a qualified lead.",
@@ -187,7 +186,7 @@ describe("CallHistoryPage AI summary (spec 4 T056)", () => {
           statusFailures -= 1;
           return Promise.resolve(json(502, { message: UNAVAILABLE, details: { service: "AI" } }));
         }
-        return Promise.resolve(json(200, { ai_enabled: true, cap_reached: false, limit_reached: false, ...opts.status }));
+        return Promise.resolve(json(200, { ai_enabled: true, ...opts.status }));
       }
       if (url.endsWith("/api/ai/call-summaries")) {
         const next = summaries.shift();
@@ -240,38 +239,6 @@ describe("CallHistoryPage AI summary (spec 4 T056)", () => {
     await search(user, "c_000113");
     expect(await screen.findByText(OFF)).toBeInTheDocument();
     expect(screen.queryByRole("button", { name: "Summarise this call" })).toBeNull();
-  });
-
-  it("uses cap_reached, not limit_reached, for the cap message", async () => {
-    vi.stubGlobal("fetch", mockFetch({ status: { limit_reached: true, cap_reached: true } }));
-    const user = userEvent.setup();
-    render(<CallHistoryPage />);
-    await search(user, "c_000113");
-    expect(await screen.findByText(CAP)).toBeInTheDocument();
-  });
-
-  it("at the cap loads and shows the saved summary under the cap message", async () => {
-    vi.stubGlobal("fetch", mockFetch({ status: { cap_reached: true },
-      summaries: [() => json(200, { ...SUMMARY, cached: true, cost_usd: 0 })] }));
-    const user = userEvent.setup();
-    render(<CallHistoryPage />);
-    await search(user, "c_000113");
-    expect(await screen.findByText(SUMMARY.summary)).toBeInTheDocument();
-    expect(screen.getByText(CAP)).toBeInTheDocument();
-    expect(screen.queryByRole("button", { name: "Summarise this call" })).toBeNull();
-  });
-
-  it("at the cap with no saved summary shows only the cap message", async () => {
-    vi.stubGlobal("fetch", mockFetch({ status: { cap_reached: true },
-      summaries: [() => json(409, { message: CAP, details: null })] }));
-    const user = userEvent.setup();
-    render(<CallHistoryPage />);
-    await search(user, "c_000113");
-    const panel = await screen.findByRole("region", { name: "AI summary" });
-    expect(await within(panel).findByText(CAP)).toBeInTheDocument();
-    await waitForSettled();
-    expect(within(panel).queryByRole("alert")).toBeNull();
-    expect(within(panel).getAllByText(CAP)).toHaveLength(1);
   });
 
   it("shows can't reach with Try again when the AI status can't be loaded", async () => {

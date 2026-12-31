@@ -55,7 +55,7 @@ needed.
    | `SITE_ADDRESS` | Your domain, for example `dashboard.example.com` |
    | `BASIC_AUTH_USER` / `BASIC_AUTH_PASSWORD` | The login people will use. Required |
    | `ANTHROPIC_API_KEY` | Optional. Only the `ai` container receives it |
-   | `AI_SPEND_OFFSET_USD` | AI spend made outside the app, counted toward the $250 cap |
+   | `AI_SPEND_OFFSET_USD` | AI spend made outside the app, added to the reported total |
 
 3. Build and start:
 
@@ -90,7 +90,8 @@ machine.
 - **One server.** Ingestion and AI keep their data in SQLite, so each runs as a single
   container. Scaling out would mean moving them to a shared database first.
 - **One shared login.** Basic auth has no per-user accounts or audit trail. Anyone with the
-  login can upload data and use AI features up to the $250 cap. Rotate the password by
+  login can upload data and use AI features. The app sets no spending limit, so set one on the
+  Claude key itself (Claude Console) before deploying with a key. Rotate the password by
   editing `.env` when people leave.
 - **No backups by default.** Copy the two `.db` files on a schedule (cron with the commands
   above, or volume snapshots from your cloud).

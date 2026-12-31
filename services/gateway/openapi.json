@@ -614,7 +614,7 @@
             }
           },
           "409": {
-            "description": "AI is off (no key) or the $250 cap",
+            "description": "AI is off (no key)",
             "content": {
               "application/json": {
                 "schema": {
@@ -652,7 +652,7 @@
           "ai"
         ],
         "summary": "Spend",
-        "description": "What AI has cost so far against the $250 cap; works with no key (spec 4 F11).",
+        "description": "What AI has cost so far; works with no key (spec 4 F11).",
         "operationId": "spend_ai_spend_get",
         "responses": {
           "200": {
@@ -716,7 +716,7 @@
             }
           },
           "409": {
-            "description": "AI is off, the $250 cap, or no figures",
+            "description": "AI is off (no key) or no figures",
             "content": {
               "application/json": {
                 "schema": {
@@ -788,7 +788,7 @@
             }
           },
           "409": {
-            "description": "AI is off (no key) or the $250 cap",
+            "description": "AI is off (no key)",
             "content": {
               "application/json": {
                 "schema": {
@@ -1094,29 +1094,10 @@
             "type": "number",
             "title": "Judge Spend Usd"
           },
-          "judge_limit_usd": {
-            "type": "number",
-            "title": "Judge Limit Usd"
-          },
           "total_spend_usd": {
             "type": "number",
             "title": "Total Spend Usd",
             "description": "Spend logged by the app plus the offset"
-          },
-          "project_cap_usd": {
-            "type": "number",
-            "title": "Project Cap Usd"
-          },
-          "limit_reached": {
-            "type": "boolean",
-            "title": "Limit Reached",
-            "description": "Judge limit or project cap reached"
-          },
-          "cap_reached": {
-            "type": "boolean",
-            "title": "Cap Reached",
-            "description": "Logged spend plus outside spend has reached the $250 cap (spec 4). Spec 4 buttons use this, not limit_reached, which also covers the $15 judge limit",
-            "default": false
           },
           "message": {
             "anyOf": [
@@ -1135,10 +1116,7 @@
           "ai_enabled",
           "model",
           "judge_spend_usd",
-          "judge_limit_usd",
-          "total_spend_usd",
-          "project_cap_usd",
-          "limit_reached"
+          "total_spend_usd"
         ],
         "title": "AiStatus",
         "description": "Whether AI is on and how much has been spent. Never includes the key."
@@ -2238,14 +2216,6 @@
             "type": "number",
             "title": "Judge Spend Usd"
           },
-          "judge_limit_usd": {
-            "type": "number",
-            "title": "Judge Limit Usd"
-          },
-          "limit_reached": {
-            "type": "boolean",
-            "title": "Limit Reached"
-          },
           "message": {
             "anyOf": [
               {
@@ -2264,9 +2234,7 @@
           "skipped_cached",
           "failed_now",
           "run_cost_usd",
-          "judge_spend_usd",
-          "judge_limit_usd",
-          "limit_reached"
+          "judge_spend_usd"
         ],
         "title": "JudgeRunResult",
         "description": "Result of one judge run."
@@ -2410,10 +2378,6 @@
             "type": "number",
             "title": "Judge Spend Usd"
           },
-          "judge_limit_usd": {
-            "type": "number",
-            "title": "Judge Limit Usd"
-          },
           "message": {
             "anyOf": [
               {
@@ -2432,8 +2396,7 @@
           "has_run",
           "sample_size",
           "verdicts",
-          "judge_spend_usd",
-          "judge_limit_usd"
+          "judge_spend_usd"
         ],
         "title": "JudgeSummary",
         "description": "Stored verdicts for the current sample; Analytics works out the agreement rate."
@@ -3421,7 +3384,7 @@
           "status": {
             "type": "string",
             "title": "Status",
-            "description": "\"rewritten\", \"failed\" or \"skipped\""
+            "description": "\"rewritten\" or \"failed\""
           },
           "reason": {
             "anyOf": [
@@ -3606,15 +3569,6 @@
             "title": "Total Usd",
             "description": "Logged plus outside"
           },
-          "cap_usd": {
-            "type": "number",
-            "title": "Cap Usd"
-          },
-          "left_usd": {
-            "type": "number",
-            "title": "Left Usd",
-            "description": "Cap minus total, never below 0"
-          },
           "by_purpose": {
             "items": {
               "$ref": "#/components/schemas/BreakdownRow"
@@ -3654,14 +3608,12 @@
           "logged_usd",
           "outside_usd",
           "total_usd",
-          "cap_usd",
-          "left_usd",
           "by_purpose",
           "by_model",
           "recent"
         ],
         "title": "SpendReport",
-        "description": "What AI has cost so far, against the $250 cap (spec 4 F11)."
+        "description": "What AI has cost so far (spec 4 F11)."
       },
       "SpendRow": {
         "properties": {

@@ -13,7 +13,7 @@ VIEW_KEYS = {"version_mode", "has_data", "empty_message", "conversations_loaded"
              "summaries", "caption", "judge"}
 SUMMARY = {
     "ai_enabled": True, "has_run": True, "sample_size": 2, "judge_spend_usd": 0.01,
-    "judge_limit_usd": 15.0, "message": None,
+    "message": None,
     "verdicts": [
         {"call_id": "h1", "updated_at": "2026-10-12T22:06:37Z", "rule_band": "Good",
          "status": "scored", "judge_band": "Good", "reason": "All steps."},

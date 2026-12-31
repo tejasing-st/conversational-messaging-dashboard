@@ -171,7 +171,7 @@ describe("Paths page AI takeaways", () => {
   it("opens the side panel from the header and asks for paths takeaways", async () => {
     const fetchMock = vi.fn((url: string) => {
       if (url.endsWith("/api/ai/status")) {
-        return Promise.resolve(json(200, { ai_enabled: true, cap_reached: false, limit_reached: false }));
+        return Promise.resolve(json(200, { ai_enabled: true }));
       }
       if (url.endsWith("/api/ai/takeaways")) {
         return Promise.resolve(json(200, { status: "ok", dropped: 0, message: null, cached: false, cost_usd: 0,

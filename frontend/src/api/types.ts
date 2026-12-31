@@ -279,7 +279,7 @@ export interface paths {
         };
         /**
          * Spend
-         * @description What AI has cost so far against the $250 cap; works with no key (spec 4 F11).
+         * @description What AI has cost so far; works with no key (spec 4 F11).
          */
         get: operations["spend_ai_spend_get"];
         put?: never;
@@ -496,26 +496,11 @@ export interface components {
             };
             /** Judge Spend Usd */
             judge_spend_usd: number;
-            /** Judge Limit Usd */
-            judge_limit_usd: number;
             /**
              * Total Spend Usd
              * @description Spend logged by the app plus the offset
              */
             total_spend_usd: number;
-            /** Project Cap Usd */
-            project_cap_usd: number;
-            /**
-             * Limit Reached
-             * @description Judge limit or project cap reached
-             */
-            limit_reached: boolean;
-            /**
-             * Cap Reached
-             * @description Logged spend plus outside spend has reached the $250 cap (spec 4). Spec 4 buttons use this, not limit_reached, which also covers the $15 judge limit
-             * @default false
-             */
-            cap_reached: boolean;
             /** Message */
             message?: string | null;
         };
@@ -1086,10 +1071,6 @@ export interface components {
             run_cost_usd: number;
             /** Judge Spend Usd */
             judge_spend_usd: number;
-            /** Judge Limit Usd */
-            judge_limit_usd: number;
-            /** Limit Reached */
-            limit_reached: boolean;
             /** Message */
             message?: string | null;
         };
@@ -1169,8 +1150,6 @@ export interface components {
             verdicts: components["schemas"]["Verdict"][];
             /** Judge Spend Usd */
             judge_spend_usd: number;
-            /** Judge Limit Usd */
-            judge_limit_usd: number;
             /** Message */
             message?: string | null;
         };
@@ -1617,7 +1596,7 @@ export interface components {
             transcript: string;
             /**
              * Status
-             * @description "rewritten", "failed" or "skipped"
+             * @description "rewritten" or "failed"
              */
             status: string;
             /** Reason */
@@ -1686,7 +1665,7 @@ export interface components {
         SortOrder: "highest" | "lowest";
         /**
          * SpendReport
-         * @description What AI has cost so far, against the $250 cap (spec 4 F11).
+         * @description What AI has cost so far (spec 4 F11).
          */
         SpendReport: {
             /**
@@ -1709,13 +1688,6 @@ export interface components {
              * @description Logged plus outside
              */
             total_usd: number;
-            /** Cap Usd */
-            cap_usd: number;
-            /**
-             * Left Usd
-             * @description Cap minus total, never below 0
-             */
-            left_usd: number;
             /**
              * By Purpose
              * @description All five purposes in fixed order, zeros where unused
@@ -2553,7 +2525,7 @@ export interface operations {
                     "application/json": components["schemas"]["QuestionResult"];
                 };
             };
-            /** @description AI is off (no key) or the $250 cap */
+            /** @description AI is off (no key) */
             409: {
                 headers: {
                     [name: string]: unknown;
@@ -2644,7 +2616,7 @@ export interface operations {
                     "application/json": components["schemas"]["TakeawaysResult"];
                 };
             };
-            /** @description AI is off, the $250 cap, or no figures */
+            /** @description AI is off (no key) or no figures */
             409: {
                 headers: {
                     [name: string]: unknown;
@@ -2704,7 +2676,7 @@ export interface operations {
                     "application/json": components["schemas"]["Problem"];
                 };
             };
-            /** @description AI is off (no key) or the $250 cap */
+            /** @description AI is off (no key) */
             409: {
                 headers: {
                     [name: string]: unknown;

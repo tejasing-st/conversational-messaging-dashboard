@@ -82,7 +82,7 @@ def build_report(store: Store, settings: Settings) -> SpendReport:
 
     Args:
         store: The AI service store (cost log).
-        settings: Settings with the offset and the cap.
+        settings: Settings with the outside-spend offset.
 
     Returns:
         The report.
@@ -96,8 +96,6 @@ def build_report(store: Store, settings: Settings) -> SpendReport:
         logged_usd=_cents(logged),
         outside_usd=settings.spend_offset_usd,
         total_usd=_cents(total),
-        cap_usd=settings.project_cap_usd,
-        left_usd=max(0.0, _cents(settings.project_cap_usd - total)),
         by_purpose=_breakdown(rows, lambda r: r.purpose, purpose_label,
                               purposes + sorted({r.purpose for r in rows} - set(purposes))),
         by_model=_breakdown(rows, lambda r: r.model, lambda k: k),
@@ -137,8 +135,7 @@ def render_markdown(report: SpendReport) -> str:
         f"| Logged by the app | {_money(report.logged_usd)} |",
         f"| Spend outside the app | {_money(report.outside_usd)} |",
         f"| Total | {_money(report.total_usd)} |",
-        f"| Cap | {_money(report.cap_usd)} |",
-        f"| Left | {_money(report.left_usd)} |", "",
+        "",
     ]
     lines += _table("By purpose", "Purpose", report.by_purpose)
     lines += _table("By model", "Model", report.by_model)
